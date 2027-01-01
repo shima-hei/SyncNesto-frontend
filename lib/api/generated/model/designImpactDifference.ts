@@ -6,10 +6,10 @@
  */
 
 export interface DesignImpactDifference {
-  base_version: number;
-  current_version: number;
-  before: string;
   after: string;
-  subject?: string;
+  base_version: number;
+  before: string;
+  current_version: number;
   source_path?: string | null;
+  subject?: string;
 }

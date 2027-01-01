@@ -10,12 +10,12 @@ import type { QaUserRead } from "./qaUserRead";
  * 変更履歴の1件。
  */
 export interface QaChangeLogRead {
-  id: number;
   action: string;
-  field_name: string | null;
-  old_value: unknown | null;
-  new_value: unknown | null;
-  reason: string | null;
   changed_by: QaUserRead | null;
   created_at: string;
+  field_name: string | null;
+  id: number;
+  new_value: unknown | null;
+  old_value: unknown | null;
+  reason: string | null;
 }

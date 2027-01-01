@@ -9,10 +9,10 @@
  * 回答する。
  */
 export interface QaAnswer {
-  version: number;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   answer: string;
+  version: number;
 }

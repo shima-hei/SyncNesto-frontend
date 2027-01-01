@@ -10,9 +10,9 @@ import type { TaskTypeReadSource } from "./taskTypeReadSource";
  * 旧キーも表示でき、標準/旧種別は管理対象としない。
  */
 export interface TaskTypeRead {
+  is_active?: boolean;
   key: string;
   name: string;
   source: TaskTypeReadSource;
-  is_active?: boolean;
   version?: number | null;
 }

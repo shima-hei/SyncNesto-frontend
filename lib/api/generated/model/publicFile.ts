@@ -9,11 +9,11 @@
  * 公開して確認する添付の内容識別。保存先や元資料IDは含めない。
  */
 export interface PublicFile {
-  id: string;
-  filename: string;
-  content_type: string;
   /** @exclusiveMinimum 0 */
   byte_size: number;
   /** @pattern ^[a-f0-9]{64}$ */
   content_digest: string;
+  content_type: string;
+  filename: string;
+  id: string;
 }

@@ -11,8 +11,8 @@ import type { ApprovalDecisionPreviewObservation } from "./approvalDecisionPrevi
  */
 export interface ApprovalDecisionPreview {
   approval_id: string;
-  version: number;
-  review_digest: string;
-  observation: ApprovalDecisionPreviewObservation;
   exception_count: number;
+  observation: ApprovalDecisionPreviewObservation;
+  review_digest: string;
+  version: number;
 }

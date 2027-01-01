@@ -10,13 +10,13 @@ import type { FixedApprovalEventReadObservation } from "./fixedApprovalEventRead
  * 監査ログとは別の、実際の判断イベント。
  */
 export interface FixedApprovalEventRead {
-  id: string;
-  seq: number;
+  action: string;
   actor_id: number;
   actor_name?: string | null;
-  action: string;
-  reason: string | null;
+  id: string;
   observation: FixedApprovalEventReadObservation;
   occurred_at: string;
+  reason: string | null;
   recorded_at: string;
+  seq: number;
 }

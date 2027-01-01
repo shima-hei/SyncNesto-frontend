@@ -9,6 +9,6 @@
  * 章にある有効な個別要件の件数。
  */
 export interface RequirementSectionItemCount {
-  section_id: number;
   count: number;
+  section_id: number;
 }

@@ -10,15 +10,15 @@ import type { RequirementBaselineChange } from "./requirementBaselineChange";
  * 開発基準はそのままに、保存した編集内容との差を表示する。
  */
 export interface RequirementBaselineComparison {
+  baseline_count: number;
   baseline_id: string;
   baseline_label: string;
-  baseline_count: number;
   current_count: number;
+  items: RequirementBaselineChange[];
+  page: number;
+  page_size: number;
   requirement_added: number;
   requirement_changed: number;
   requirement_removed: number;
-  items: RequirementBaselineChange[];
   total: number;
-  page: number;
-  page_size: number;
 }

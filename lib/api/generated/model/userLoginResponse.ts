@@ -9,9 +9,9 @@
  * ログイン成功時のレスポンスschema。
  */
 export interface UserLoginResponse {
+  access_token?: string | null;
   message: string;
   next_step?: string;
   password_change_required?: boolean;
-  access_token?: string | null;
   token_type?: string | null;
 }

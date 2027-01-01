@@ -9,9 +9,6 @@
  * 未登録宛先の本人が初回パスワードを指定する。
  */
 export interface InvitationRegister {
-  request_id: string;
-  /** @minimum 1 */
-  version: number;
   /**
    * @minLength 1
    * @maxLength 255
@@ -22,4 +19,7 @@ export interface InvitationRegister {
    * @maxLength 128
    */
   password: string;
+  request_id: string;
+  /** @minimum 1 */
+  version: number;
 }

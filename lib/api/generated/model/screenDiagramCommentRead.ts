@@ -7,15 +7,15 @@
 import type { CommentImageRead } from "./commentImageRead";
 
 export interface ScreenDiagramCommentRead {
-  images?: CommentImageRead[];
-  id: number;
-  parent_id: number | null;
-  diagram_revision: string;
+  author_avatar_url?: string | null;
   author_id: number;
   author_name?: string;
-  author_avatar_url?: string | null;
   body: string;
-  is_resolved: boolean;
-  version: number;
   created_at: string;
+  diagram_revision: string;
+  id: number;
+  images?: CommentImageRead[];
+  is_resolved: boolean;
+  parent_id: number | null;
+  version: number;
 }

@@ -1298,6 +1298,166 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteUrl =
+  (
+    projectId: number,
+    specificationId: number,
+    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/specifications/${specificationId}?${stringifiedParams}`
+      : `/projects/${projectId}/specifications/${specificationId}`;
+  };
+
+/**
+ * 既存ごみ箱で復元できる論理削除。
+ * @summary Delete Specification
+ */
+export const deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete =
+  async (
+    projectId: number,
+    specificationId: number,
+    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteUrl(
+        projectId,
+        specificationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationKey =
+  () =>
+    [
+      "deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete",
+    ] as const;
+
+export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+        >
+      >,
+      TError,
+      DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+      >
+    >,
+    TError,
+    DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+        >
+      >,
+      DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, specificationId, params } = props ?? {};
+
+      return deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete(
+        projectId,
+        specificationId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+      >
+    >
+  >;
+
+export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables =
+  {
+    projectId: number;
+    specificationId: number;
+    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams;
+  };
+
+/**
+ * 既存ごみ箱で復元できる論理削除。
+ * @summary Delete Specification
+ */
+export const useDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+          >
+        >,
+        TError,
+        DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
+      >
+    >,
+    TError,
+    DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadSpecificationProjectsProjectIdSpecificationsSpecificationIdGetUrl =
   (projectId: number, specificationId: number) => {
     return `/projects/${projectId}/specifications/${specificationId}`;
@@ -1796,315 +1956,6 @@ export const useUpdateSpecificationProjectsProjectIdSpecificationsSpecificationI
       queryClient,
     );
   };
-export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteUrl =
-  (
-    projectId: number,
-    specificationId: number,
-    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/specifications/${specificationId}?${stringifiedParams}`
-      : `/projects/${projectId}/specifications/${specificationId}`;
-  };
-
-/**
- * 既存ごみ箱で復元できる論理削除。
- * @summary Delete Specification
- */
-export const deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete =
-  async (
-    projectId: number,
-    specificationId: number,
-    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteUrl(
-        projectId,
-        specificationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationKey =
-  () =>
-    [
-      "deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete",
-    ] as const;
-
-export const getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-        >
-      >,
-      TError,
-      DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-      >
-    >,
-    TError,
-    DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-        >
-      >,
-      DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, specificationId, params } = props ?? {};
-
-      return deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete(
-        projectId,
-        specificationId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-      >
-    >
-  >;
-
-export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables =
-  {
-    projectId: number;
-    specificationId: number;
-    params: DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams;
-  };
-
-/**
- * 既存ごみ箱で復元できる論理削除。
- * @summary Delete Specification
- */
-export const useDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-          >
-        >,
-        TError,
-        DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDelete
-      >
-    >,
-    TError,
-    DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchUrl =
-  (projectId: number, specificationId: number) => {
-    return `/projects/${projectId}/specifications/${specificationId}/status`;
-  };
-
-/**
- * レビュー依頼・差し戻し・承認を記録する。
- * @summary Update Specification Status
- */
-export const updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch =
-  async (
-    projectId: number,
-    specificationId: number,
-    specificationStatusUpdate: SpecificationStatusUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SpecificationRead> => {
-    return apiClient<SpecificationRead>(
-      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchUrl(
-        projectId,
-        specificationId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(specificationStatusUpdate),
-      },
-    );
-  };
-
-export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationKey =
-  () =>
-    [
-      "updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch",
-    ] as const;
-
-export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-        >
-      >,
-      TError,
-      UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-      >
-    >,
-    TError,
-    UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-        >
-      >,
-      UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables
-    > = (props) => {
-      const { projectId, specificationId, data } = props ?? {};
-
-      return updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch(
-        projectId,
-        specificationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-      >
-    >
-  >;
-export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationBody =
-  BodyType<SpecificationStatusUpdate>;
-export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables =
-  {
-    projectId: number;
-    specificationId: number;
-    data: BodyType<SpecificationStatusUpdate>;
-  };
-
-/**
- * レビュー依頼・差し戻し・承認を記録する。
- * @summary Update Specification Status
- */
-export const useUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-          >
-        >,
-        TError,
-        UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
-      >
-    >,
-    TError,
-    UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetUrl =
   (projectId: number, specificationId: number) => {
     return `/projects/${projectId}/specifications/${specificationId}/approval-request`;
@@ -2445,716 +2296,6 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
       Awaited<
         ReturnType<
           typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetUrl =
-  (projectId: number, specificationId: number) => {
-    return `/projects/${projectId}/specifications/${specificationId}/revisions`;
-  };
-
-/**
- * 最新100版の履歴を取得する。
- * @summary Specification Revisions
- */
-export const specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet =
-  async (
-    projectId: number,
-    specificationId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SpecificationRevisionSummary[]> => {
-    return apiClient<SpecificationRevisionSummary[]>(
-      getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetUrl(
-        projectId,
-        specificationId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryKey =
-  (projectId: number, specificationId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/specifications/${specificationId}/revisions`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    specificationId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryKey(
-        projectId,
-        specificationId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-        >
-      >
-    > = ({ signal }) =>
-      specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet(
-        projectId,
-        specificationId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        specificationId !== null &&
-        specificationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type SpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >
-  >;
-export type SpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 最新100版の履歴を取得する。
- * @summary Specification Revisions
- */
-export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最新100版の履歴を取得する。
- * @summary Specification Revisions
- */
-export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最新100版の履歴を取得する。
- * @summary Specification Revisions
- */
-export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最新100版の履歴を取得する。
- * @summary Specification Revisions
- */
-export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions(
-      projectId,
-      specificationId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetUrl =
-  (projectId: number, specificationId: number, number: number) => {
-    return `/projects/${projectId}/specifications/${specificationId}/revisions/${number}`;
-  };
-
-/**
- * 選択した1版だけを取得する。
- * @summary Read Specification Revision
- */
-export const readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet =
-  async (
-    projectId: number,
-    specificationId: number,
-    number: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SpecificationRevisionRead> => {
-    return apiClient<SpecificationRevisionRead>(
-      getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetUrl(
-        projectId,
-        specificationId,
-        number,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryKey =
-  (projectId: number, specificationId: number, number: number) => {
-    const queryKey = [
-      `/projects/${projectId}/specifications/${specificationId}/revisions/${number}`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    specificationId: number,
-    number: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryKey(
-        projectId,
-        specificationId,
-        number,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-        >
-      >
-    > = ({ signal }) =>
-      readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet(
-        projectId,
-        specificationId,
-        number,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        specificationId !== null &&
-        specificationId !== undefined &&
-        number !== null &&
-        number !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >
-  >;
-export type ReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 選択した1版だけを取得する。
- * @summary Read Specification Revision
- */
-export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  number: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した1版だけを取得する。
- * @summary Read Specification Revision
- */
-export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  number: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した1版だけを取得する。
- * @summary Read Specification Revision
- */
-export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  number: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した1版だけを取得する。
- * @summary Read Specification Revision
- */
-export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  specificationId: number,
-  number: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions(
-      projectId,
-      specificationId,
-      number,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
         >
       >,
       TError
@@ -4830,6 +3971,865 @@ export const useDeleteSpecificationLinkProjectsProjectIdSpecificationsSpecificat
   > => {
     return useMutation(
       getDeleteSpecificationLinkProjectsProjectIdSpecificationsSpecificationIdLinksLinkIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetUrl =
+  (projectId: number, specificationId: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/revisions`;
+  };
+
+/**
+ * 最新100版の履歴を取得する。
+ * @summary Specification Revisions
+ */
+export const specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet =
+  async (
+    projectId: number,
+    specificationId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationRevisionSummary[]> => {
+    return apiClient<SpecificationRevisionSummary[]>(
+      getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetUrl(
+        projectId,
+        specificationId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryKey =
+  (projectId: number, specificationId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/specifications/${specificationId}/revisions`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    specificationId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryKey(
+        projectId,
+        specificationId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >
+    > = ({ signal }) =>
+      specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet(
+        projectId,
+        specificationId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        specificationId !== null &&
+        specificationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type SpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >
+  >;
+export type SpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 最新100版の履歴を取得する。
+ * @summary Specification Revisions
+ */
+export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版の履歴を取得する。
+ * @summary Specification Revisions
+ */
+export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版の履歴を取得する。
+ * @summary Specification Revisions
+ */
+export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版の履歴を取得する。
+ * @summary Specification Revisions
+ */
+export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions(
+      projectId,
+      specificationId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetUrl =
+  (projectId: number, specificationId: number, number: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/revisions/${number}`;
+  };
+
+/**
+ * 選択した1版だけを取得する。
+ * @summary Read Specification Revision
+ */
+export const readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet =
+  async (
+    projectId: number,
+    specificationId: number,
+    number: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationRevisionRead> => {
+    return apiClient<SpecificationRevisionRead>(
+      getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetUrl(
+        projectId,
+        specificationId,
+        number,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryKey =
+  (projectId: number, specificationId: number, number: number) => {
+    const queryKey = [
+      `/projects/${projectId}/specifications/${specificationId}/revisions/${number}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    specificationId: number,
+    number: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryKey(
+        projectId,
+        specificationId,
+        number,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >
+    > = ({ signal }) =>
+      readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet(
+        projectId,
+        specificationId,
+        number,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        specificationId !== null &&
+        specificationId !== undefined &&
+        number !== null &&
+        number !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >
+  >;
+export type ReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 選択した1版だけを取得する。
+ * @summary Read Specification Revision
+ */
+export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  number: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 選択した1版だけを取得する。
+ * @summary Read Specification Revision
+ */
+export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 選択した1版だけを取得する。
+ * @summary Read Specification Revision
+ */
+export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 選択した1版だけを取得する。
+ * @summary Read Specification Revision
+ */
+export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions(
+      projectId,
+      specificationId,
+      number,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchUrl =
+  (projectId: number, specificationId: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/status`;
+  };
+
+/**
+ * レビュー依頼・差し戻し・承認を記録する。
+ * @summary Update Specification Status
+ */
+export const updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch =
+  async (
+    projectId: number,
+    specificationId: number,
+    specificationStatusUpdate: SpecificationStatusUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationRead> => {
+    return apiClient<SpecificationRead>(
+      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchUrl(
+        projectId,
+        specificationId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(specificationStatusUpdate),
+      },
+    );
+  };
+
+export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationKey =
+  () =>
+    [
+      "updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch",
+    ] as const;
+
+export const getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+        >
+      >,
+      TError,
+      UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+      >
+    >,
+    TError,
+    UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+        >
+      >,
+      UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables
+    > = (props) => {
+      const { projectId, specificationId, data } = props ?? {};
+
+      return updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch(
+        projectId,
+        specificationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+      >
+    >
+  >;
+export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationBody =
+  BodyType<SpecificationStatusUpdate>;
+export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables =
+  {
+    projectId: number;
+    specificationId: number;
+    data: BodyType<SpecificationStatusUpdate>;
+  };
+
+/**
+ * レビュー依頼・差し戻し・承認を記録する。
+ * @summary Update Specification Status
+ */
+export const useUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+          >
+        >,
+        TError,
+        UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatch
+      >
+    >,
+    TError,
+    UpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationOptions(
         options,
       ),
       queryClient,

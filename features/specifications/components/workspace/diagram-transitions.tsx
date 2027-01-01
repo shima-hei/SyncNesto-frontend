@@ -601,7 +601,7 @@ export function TransitionList({
               }
             >
               <option value="view">現在の図</option>
-              <option value="project">プロジェクト全体</option>
+              <option value="project">案件全体</option>
             </select>
           )}
           {onAdd && (

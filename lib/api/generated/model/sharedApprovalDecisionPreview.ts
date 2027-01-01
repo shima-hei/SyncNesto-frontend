@@ -10,9 +10,9 @@ import type { SharedApprovalDecisionPreviewBodyComparison } from "./sharedApprov
  * 判断する本人・版・資格・観測結果に束縛した短期確認。
  */
 export interface SharedApprovalDecisionPreview {
-  version: number;
-  review_proof: string;
-  expires_at: string;
   body_comparison: SharedApprovalDecisionPreviewBodyComparison;
   exception_count: number;
+  expires_at: string;
+  review_proof: string;
+  version: number;
 }

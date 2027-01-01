@@ -10,9 +10,9 @@ import type { DocumentTargetType } from "./documentTargetType";
  * 登録した関連。削除された対象や閲覧不可対象はtitleがnull。
  */
 export interface DocumentLinkRead {
-  target_type: DocumentTargetType;
-  target_id: number;
-  title: string | null;
-  requirement_document_id?: number | null;
   id: number;
+  requirement_document_id?: number | null;
+  target_id: number;
+  target_type: DocumentTargetType;
+  title: string | null;
 }

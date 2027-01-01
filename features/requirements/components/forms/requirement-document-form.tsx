@@ -409,9 +409,7 @@ export function RequirementDocumentForm({
                 <div className="grid gap-4 @min-[24rem]/document-form:grid-cols-2">
                   <Field data-invalid={errors.documentCode ? true : undefined}>
                     <FieldLabel htmlFor={documentCodeId}>
-                      {mode === "create"
-                        ? "ドキュメントコード（任意）"
-                        : "ドキュメントコード"}
+                      {mode === "create" ? "文書コード（任意）" : "文書コード"}
                     </FieldLabel>
                     <Input
                       id={documentCodeId}

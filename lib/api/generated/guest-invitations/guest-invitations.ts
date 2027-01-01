@@ -540,300 +540,6 @@ export const useInvitationCreateProjectsProjectIdGuestInvitationsPost = <
     queryClient,
   );
 };
-export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostUrl =
-  (projectId: number, invitationId: string) => {
-    return `/projects/${projectId}/guest-invitations/${invitationId}/resend`;
-  };
-
-/**
- * 旧リンクを無効にし、期限を延ばさず再送する。
- * @summary Invitation Resend
- */
-export const invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost =
-  async (
-    projectId: number,
-    invitationId: string,
-    invitationVersion: InvitationVersion,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<InvitationRead> => {
-    return apiClient<InvitationRead>(
-      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostUrl(
-        projectId,
-        invitationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(invitationVersion),
-      },
-    );
-  };
-
-export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationKey =
-  () =>
-    [
-      "invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost",
-    ] as const;
-
-export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-        >
-      >,
-      TError,
-      InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-      >
-    >,
-    TError,
-    InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-        >
-      >,
-      InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables
-    > = (props) => {
-      const { projectId, invitationId, data } = props ?? {};
-
-      return invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost(
-        projectId,
-        invitationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-      >
-    >
-  >;
-export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationBody =
-  BodyType<InvitationVersion>;
-export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables =
-  {
-    projectId: number;
-    invitationId: string;
-    data: BodyType<InvitationVersion>;
-  };
-
-/**
- * 旧リンクを無効にし、期限を延ばさず再送する。
- * @summary Invitation Resend
- */
-export const useInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-          >
-        >,
-        TError,
-        InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
-      >
-    >,
-    TError,
-    InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostUrl =
-  (projectId: number, invitationId: string) => {
-    return `/projects/${projectId}/guest-invitations/${invitationId}/revoke`;
-  };
-
-/**
- * 受諾前の招待を取り消す。
- * @summary Invitation Revoke
- */
-export const invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost =
-  async (
-    projectId: number,
-    invitationId: string,
-    invitationRevoke: InvitationRevoke,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<InvitationOperation> => {
-    return apiClient<InvitationOperation>(
-      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostUrl(
-        projectId,
-        invitationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(invitationRevoke),
-      },
-    );
-  };
-
-export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationKey =
-  () =>
-    [
-      "invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost",
-    ] as const;
-
-export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-        >
-      >,
-      TError,
-      InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-      >
-    >,
-    TError,
-    InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-        >
-      >,
-      InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables
-    > = (props) => {
-      const { projectId, invitationId, data } = props ?? {};
-
-      return invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost(
-        projectId,
-        invitationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-      >
-    >
-  >;
-export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationBody =
-  BodyType<InvitationRevoke>;
-export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables =
-  { projectId: number; invitationId: string; data: BodyType<InvitationRevoke> };
-
-/**
- * 受諾前の招待を取り消す。
- * @summary Invitation Revoke
- */
-export const useInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-          >
-        >,
-        TError,
-        InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
-      >
-    >,
-    TError,
-    InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetUrl =
   (
     projectId: number,
@@ -1215,3 +921,298 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostUrl =
+  (projectId: number, invitationId: string) => {
+    return `/projects/${projectId}/guest-invitations/${invitationId}/resend`;
+  };
+
+/**
+ * 旧リンクを無効にし、期限を延ばさず再送する。
+ * @summary Invitation Resend
+ */
+export const invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost =
+  async (
+    projectId: number,
+    invitationId: string,
+    invitationVersion: InvitationVersion,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<InvitationRead> => {
+    return apiClient<InvitationRead>(
+      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostUrl(
+        projectId,
+        invitationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(invitationVersion),
+      },
+    );
+  };
+
+export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationKey =
+  () =>
+    [
+      "invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost",
+    ] as const;
+
+export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+        >
+      >,
+      TError,
+      InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+      >
+    >,
+    TError,
+    InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+        >
+      >,
+      InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables
+    > = (props) => {
+      const { projectId, invitationId, data } = props ?? {};
+
+      return invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost(
+        projectId,
+        invitationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+      >
+    >
+  >;
+export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationBody =
+  BodyType<InvitationVersion>;
+export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables =
+  {
+    projectId: number;
+    invitationId: string;
+    data: BodyType<InvitationVersion>;
+  };
+
+/**
+ * 旧リンクを無効にし、期限を延ばさず再送する。
+ * @summary Invitation Resend
+ */
+export const useInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+          >
+        >,
+        TError,
+        InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof invitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPost
+      >
+    >,
+    TError,
+    InvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostUrl =
+  (projectId: number, invitationId: string) => {
+    return `/projects/${projectId}/guest-invitations/${invitationId}/revoke`;
+  };
+
+/**
+ * 受諾前の招待を取り消す。
+ * @summary Invitation Revoke
+ */
+export const invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost =
+  async (
+    projectId: number,
+    invitationId: string,
+    invitationRevoke: InvitationRevoke,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<InvitationOperation> => {
+    return apiClient<InvitationOperation>(
+      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostUrl(
+        projectId,
+        invitationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(invitationRevoke),
+      },
+    );
+  };
+
+export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationKey =
+  () =>
+    [
+      "invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost",
+    ] as const;
+
+export const getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+        >
+      >,
+      TError,
+      InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+      >
+    >,
+    TError,
+    InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+        >
+      >,
+      InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables
+    > = (props) => {
+      const { projectId, invitationId, data } = props ?? {};
+
+      return invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost(
+        projectId,
+        invitationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+      >
+    >
+  >;
+export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationBody =
+  BodyType<InvitationRevoke>;
+export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables =
+  { projectId: number; invitationId: string; data: BodyType<InvitationRevoke> };
+
+/**
+ * 受諾前の招待を取り消す。
+ * @summary Invitation Revoke
+ */
+export const useInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+          >
+        >,
+        TError,
+        InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof invitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePost
+      >
+    >,
+    TError,
+    InvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRevokePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };

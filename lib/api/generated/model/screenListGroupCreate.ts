@@ -6,11 +6,11 @@
  */
 
 export interface ScreenListGroupCreate {
-  request_id: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
   parent_id?: string | null;
+  request_id: string;
 }

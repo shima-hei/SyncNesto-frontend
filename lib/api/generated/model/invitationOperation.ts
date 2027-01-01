@@ -9,8 +9,8 @@
  * 秘密を含まず、同一操作の再送時にも同じ結果を返す。
  */
 export interface InvitationOperation {
+  delivery_state?: string | null;
   id: string;
   state: string;
   version: number;
-  delivery_state?: string | null;
 }

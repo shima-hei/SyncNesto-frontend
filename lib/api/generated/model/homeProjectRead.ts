@@ -11,7 +11,7 @@ import type { HomeProjectTaskSummary } from "./homeProjectTaskSummary";
  */
 export interface HomeProjectRead {
   id: number;
-  project_code: string;
   name: string;
+  project_code: string;
   tasks: HomeProjectTaskSummary | null;
 }

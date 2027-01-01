@@ -9,14 +9,14 @@
  * 種類ごとの明細の1行。
  */
 export interface OverviewAttentionItem {
-  kind: string;
   code: string;
-  title: string;
-  state: string;
-  target_id: string;
-  document_id?: number | null;
   design_id?: number | null;
+  document_id?: number | null;
+  due_date?: string | null;
+  kind: string;
   /** 担当者。Q&Aは回答待ちなら回答者、確認待ちなら質問者 */
   owner_name?: string | null;
-  due_date?: string | null;
+  state: string;
+  target_id: string;
+  title: string;
 }

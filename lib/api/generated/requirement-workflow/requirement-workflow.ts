@@ -117,6 +117,2416 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetUrl =
+  (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison`;
+  };
+
+/**
+ * 現在の開発基準と保存済みの編集内容の変更点を取得する。
+ * @summary Read Requirement Baseline Comparison
+ */
+export const readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet =
+  async (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementBaselineComparison | null> => {
+    return apiClient<RequirementBaselineComparison | null>(
+      getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetUrl(
+        projectId,
+        documentId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryKey =
+  (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryKey(
+        projectId,
+        documentId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet(
+        projectId,
+        documentId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >
+  >;
+export type ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在の開発基準と保存済みの編集内容の変更点を取得する。
+ * @summary Read Requirement Baseline Comparison
+ */
+export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params:
+    | undefined
+    | ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の開発基準と保存済みの編集内容の変更点を取得する。
+ * @summary Read Requirement Baseline Comparison
+ */
+export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の開発基準と保存済みの編集内容の変更点を取得する。
+ * @summary Read Requirement Baseline Comparison
+ */
+export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の開発基準と保存済みの編集内容の変更点を取得する。
+ * @summary Read Requirement Baseline Comparison
+ */
+export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions(
+      projectId,
+      documentId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-baseline`;
+  };
+
+/**
+ * 最後に正式承認された開発基準を取得する。
+ * @summary Read Requirement Formal Approval Baseline
+ */
+export const readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementWorkflowRead | null> => {
+    return apiClient<RequirementWorkflowRead | null>(
+      getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-baseline`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >
+  >;
+export type ReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 最後に正式承認された開発基準を取得する。
+ * @summary Read Requirement Formal Approval Baseline
+ */
+export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最後に正式承認された開発基準を取得する。
+ * @summary Read Requirement Formal Approval Baseline
+ */
+export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最後に正式承認された開発基準を取得する。
+ * @summary Read Requirement Formal Approval Baseline
+ */
+export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最後に正式承認された開発基準を取得する。
+ * @summary Read Requirement Formal Approval Baseline
+ */
+export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions(
+      projectId,
+      documentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-requests`;
+  };
+
+/**
+ * 確認した条件を再検証し、文書全体を版として固定して申請する。
+ * @summary Create Requirement Formal Approval
+ */
+export const createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost =
+  async (
+    projectId: number,
+    documentId: number,
+    requirementFormalApprovalCreate: RequirementFormalApprovalCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementWorkflowRead> => {
+    return apiClient<RequirementWorkflowRead>(
+      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementFormalApprovalCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationKey =
+  () =>
+    [
+      "createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost",
+    ] as const;
+
+export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+        >
+      >,
+      TError,
+      CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+      >
+    >,
+    TError,
+    CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+        >
+      >,
+      CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+      >
+    >
+  >;
+export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationBody =
+  BodyType<RequirementFormalApprovalCreate>;
+export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    data: BodyType<RequirementFormalApprovalCreate>;
+  };
+
+/**
+ * 確認した条件を再検証し、文書全体を版として固定して申請する。
+ * @summary Create Requirement Formal Approval
+ */
+export const useCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+          >
+        >,
+        TError,
+        CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
+      >
+    >,
+    TError,
+    CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-requests/preview`;
+  };
+
+/**
+ * 文書全体・承認者・申請前の条件を確認する。
+ * @summary Preview Requirement Formal Approval
+ */
+export const previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost =
+  async (
+    projectId: number,
+    documentId: number,
+    requirementFormalApprovalInput: RequirementFormalApprovalInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementFormalApprovalPreview> => {
+    return apiClient<RequirementFormalApprovalPreview>(
+      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementFormalApprovalInput),
+      },
+    );
+  };
+
+export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationKey =
+  () =>
+    [
+      "previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost",
+    ] as const;
+
+export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+        >
+      >,
+      TError,
+      PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+        >
+      >,
+      PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+      >
+    >
+  >;
+export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationBody =
+  BodyType<RequirementFormalApprovalInput>;
+export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    data: BodyType<RequirementFormalApprovalInput>;
+  };
+
+/**
+ * 文書全体・承認者・申請前の条件を確認する。
+ * @summary Preview Requirement Formal Approval
+ */
+export const usePreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+          >
+        >,
+        TError,
+        PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetUrl =
+  (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-documents/${documentId}/review-management?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-documents/${documentId}/review-management`;
+  };
+
+/**
+ * 担当者、正式承認、指摘と未決事項の集計を表示する。
+ * @summary Read Requirement Review Management
+ */
+export const readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet =
+  async (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementReviewManagementRead> => {
+    return apiClient<RequirementReviewManagementRead>(
+      getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetUrl(
+        projectId,
+        documentId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryKey =
+  (
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents/${documentId}/review-management`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryKey(
+        projectId,
+        documentId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet(
+        projectId,
+        documentId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >
+  >;
+export type ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 担当者、正式承認、指摘と未決事項の集計を表示する。
+ * @summary Read Requirement Review Management
+ */
+export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params:
+    | undefined
+    | ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 担当者、正式承認、指摘と未決事項の集計を表示する。
+ * @summary Read Requirement Review Management
+ */
+export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 担当者、正式承認、指摘と未決事項の集計を表示する。
+ * @summary Read Requirement Review Management
+ */
+export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 担当者、正式承認、指摘と未決事項の集計を表示する。
+ * @summary Read Requirement Review Management
+ */
+export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions(
+      projectId,
+      documentId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/review-requests`;
+  };
+
+/**
+ * 確認済みの版・依頼・担当者を一括で作成する。
+ * @summary Create Requirement Review
+ */
+export const createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost =
+  async (
+    projectId: number,
+    documentId: number,
+    requirementReviewRequestCreate: RequirementReviewRequestCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementWorkflowRead> => {
+    return apiClient<RequirementWorkflowRead>(
+      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementReviewRequestCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationKey =
+  () =>
+    [
+      "createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost",
+    ] as const;
+
+export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+        >
+      >,
+      TError,
+      CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+      >
+    >,
+    TError,
+    CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+        >
+      >,
+      CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+      >
+    >
+  >;
+export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationBody =
+  BodyType<RequirementReviewRequestCreate>;
+export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    data: BodyType<RequirementReviewRequestCreate>;
+  };
+
+/**
+ * 確認済みの版・依頼・担当者を一括で作成する。
+ * @summary Create Requirement Review
+ */
+export const useCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+          >
+        >,
+        TError,
+        CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
+      >
+    >,
+    TError,
+    CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/review-requests/preview`;
+  };
+
+/**
+ * 版を保存せずに、レビュー対象と担当者を確認する。
+ * @summary Preview Requirement Review
+ */
+export const previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost =
+  async (
+    projectId: number,
+    documentId: number,
+    requirementReviewInput: RequirementReviewInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementReviewPreview> => {
+    return apiClient<RequirementReviewPreview>(
+      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementReviewInput),
+      },
+    );
+  };
+
+export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationKey =
+  () =>
+    [
+      "previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost",
+    ] as const;
+
+export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+        >
+      >,
+      TError,
+      PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+        >
+      >,
+      PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+      >
+    >
+  >;
+export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationBody =
+  BodyType<RequirementReviewInput>;
+export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    data: BodyType<RequirementReviewInput>;
+  };
+
+/**
+ * 版を保存せずに、レビュー対象と担当者を確認する。
+ * @summary Preview Requirement Review
+ */
+export const usePreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+          >
+        >,
+        TError,
+        PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetUrl =
+  (
+    projectId: number,
+    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-workflow?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-workflow`;
+  };
+
+/**
+ * 案件または定義書の依頼を、担当・発行者で絞って取得する。
+ * @summary List Requirement Workflow
+ */
+export const listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet =
+  async (
+    projectId: number,
+    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementWorkflowList> => {
+    return apiClient<RequirementWorkflowList>(
+      getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryKey =
+  (
+    projectId: number,
+    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-workflow`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >
+  >;
+export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 案件または定義書の依頼を、担当・発行者で絞って取得する。
+ * @summary List Requirement Workflow
+ */
+export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    | undefined
+    | ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 案件または定義書の依頼を、担当・発行者で絞って取得する。
+ * @summary List Requirement Workflow
+ */
+export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 案件または定義書の依頼を、担当・発行者で絞って取得する。
+ * @summary List Requirement Workflow
+ */
+export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 案件または定義書の依頼を、担当・発行者で絞って取得する。
+ * @summary List Requirement Workflow
+ */
+export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/requirement-workflow/formal-approval-recipients`;
+  };
+
+/**
+ * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
+ * @summary List Formal Approval Recipients
+ */
+export const listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet =
+  async (
+    projectId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementWorkflowRecipient[]> => {
+    return apiClient<RequirementWorkflowRecipient[]>(
+      getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryKey =
+  (projectId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-workflow/formal-approval-recipients`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryKey(
+        projectId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >
+    > = ({ signal }) =>
+      listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet(
+        projectId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >
+  >;
+export type ListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
+ * @summary List Formal Approval Recipients
+ */
+export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
+ * @summary List Formal Approval Recipients
+ */
+export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
+ * @summary List Formal Approval Recipients
+ */
+export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
+ * @summary List Formal Approval Recipients
+ */
+export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGetUrl =
   (
     projectId: number,
@@ -812,2416 +3222,6 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
       Awaited<
         ReturnType<
           typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/requirement-workflow/formal-approval-recipients`;
-  };
-
-/**
- * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
- * @summary List Formal Approval Recipients
- */
-export const listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet =
-  async (
-    projectId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementWorkflowRecipient[]> => {
-    return apiClient<RequirementWorkflowRecipient[]>(
-      getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryKey =
-  (projectId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-workflow/formal-approval-recipients`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryKey(
-        projectId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-        >
-      >
-    > = ({ signal }) =>
-      listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet(
-        projectId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >
-  >;
-export type ListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
- * @summary List Formal Approval Recipients
- */
-export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
- * @summary List Formal Approval Recipients
- */
-export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
- * @summary List Formal Approval Recipients
- */
-export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
- * @summary List Formal Approval Recipients
- */
-export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions(
-      projectId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-requests/preview`;
-  };
-
-/**
- * 文書全体・承認者・申請前の条件を確認する。
- * @summary Preview Requirement Formal Approval
- */
-export const previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost =
-  async (
-    projectId: number,
-    documentId: number,
-    requirementFormalApprovalInput: RequirementFormalApprovalInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementFormalApprovalPreview> => {
-    return apiClient<RequirementFormalApprovalPreview>(
-      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementFormalApprovalInput),
-      },
-    );
-  };
-
-export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationKey =
-  () =>
-    [
-      "previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost",
-    ] as const;
-
-export const getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-        >
-      >,
-      TError,
-      PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-        >
-      >,
-      PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-      >
-    >
-  >;
-export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationBody =
-  BodyType<RequirementFormalApprovalInput>;
-export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    data: BodyType<RequirementFormalApprovalInput>;
-  };
-
-/**
- * 文書全体・承認者・申請前の条件を確認する。
- * @summary Preview Requirement Formal Approval
- */
-export const usePreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-          >
-        >,
-        TError,
-        PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-requests`;
-  };
-
-/**
- * 確認した条件を再検証し、文書全体を版として固定して申請する。
- * @summary Create Requirement Formal Approval
- */
-export const createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost =
-  async (
-    projectId: number,
-    documentId: number,
-    requirementFormalApprovalCreate: RequirementFormalApprovalCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementWorkflowRead> => {
-    return apiClient<RequirementWorkflowRead>(
-      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementFormalApprovalCreate),
-      },
-    );
-  };
-
-export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationKey =
-  () =>
-    [
-      "createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost",
-    ] as const;
-
-export const getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-        >
-      >,
-      TError,
-      CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-      >
-    >,
-    TError,
-    CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-        >
-      >,
-      CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-      >
-    >
-  >;
-export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationBody =
-  BodyType<RequirementFormalApprovalCreate>;
-export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    data: BodyType<RequirementFormalApprovalCreate>;
-  };
-
-/**
- * 確認した条件を再検証し、文書全体を版として固定して申請する。
- * @summary Create Requirement Formal Approval
- */
-export const useCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-          >
-        >,
-        TError,
-        CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPost
-      >
-    >,
-    TError,
-    CreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateRequirementFormalApprovalProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalRequestsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-baseline`;
-  };
-
-/**
- * 最後に正式承認された開発基準を取得する。
- * @summary Read Requirement Formal Approval Baseline
- */
-export const readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementWorkflowRead | null> => {
-    return apiClient<RequirementWorkflowRead | null>(
-      getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryKey =
-  (projectId: number, documentId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-baseline`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >
-  >;
-export type ReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 最後に正式承認された開発基準を取得する。
- * @summary Read Requirement Formal Approval Baseline
- */
-export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最後に正式承認された開発基準を取得する。
- * @summary Read Requirement Formal Approval Baseline
- */
-export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最後に正式承認された開発基準を取得する。
- * @summary Read Requirement Formal Approval Baseline
- */
-export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 最後に正式承認された開発基準を取得する。
- * @summary Read Requirement Formal Approval Baseline
- */
-export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/review-requests/preview`;
-  };
-
-/**
- * 版を保存せずに、レビュー対象と担当者を確認する。
- * @summary Preview Requirement Review
- */
-export const previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost =
-  async (
-    projectId: number,
-    documentId: number,
-    requirementReviewInput: RequirementReviewInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementReviewPreview> => {
-    return apiClient<RequirementReviewPreview>(
-      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementReviewInput),
-      },
-    );
-  };
-
-export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationKey =
-  () =>
-    [
-      "previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost",
-    ] as const;
-
-export const getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-        >
-      >,
-      TError,
-      PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-        >
-      >,
-      PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-      >
-    >
-  >;
-export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationBody =
-  BodyType<RequirementReviewInput>;
-export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    data: BodyType<RequirementReviewInput>;
-  };
-
-/**
- * 版を保存せずに、レビュー対象と担当者を確認する。
- * @summary Preview Requirement Review
- */
-export const usePreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-          >
-        >,
-        TError,
-        PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/review-requests`;
-  };
-
-/**
- * 確認済みの版・依頼・担当者を一括で作成する。
- * @summary Create Requirement Review
- */
-export const createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost =
-  async (
-    projectId: number,
-    documentId: number,
-    requirementReviewRequestCreate: RequirementReviewRequestCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementWorkflowRead> => {
-    return apiClient<RequirementWorkflowRead>(
-      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementReviewRequestCreate),
-      },
-    );
-  };
-
-export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationKey =
-  () =>
-    [
-      "createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost",
-    ] as const;
-
-export const getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-        >
-      >,
-      TError,
-      CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-      >
-    >,
-    TError,
-    CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-        >
-      >,
-      CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-      >
-    >
-  >;
-export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationBody =
-  BodyType<RequirementReviewRequestCreate>;
-export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    data: BodyType<RequirementReviewRequestCreate>;
-  };
-
-/**
- * 確認済みの版・依頼・担当者を一括で作成する。
- * @summary Create Requirement Review
- */
-export const useCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-          >
-        >,
-        TError,
-        CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPost
-      >
-    >,
-    TError,
-    CreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateRequirementReviewProjectsProjectIdRequirementDocumentsDocumentIdReviewRequestsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetUrl =
-  (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-documents/${documentId}/review-management?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-documents/${documentId}/review-management`;
-  };
-
-/**
- * 担当者、正式承認、指摘と未決事項の集計を表示する。
- * @summary Read Requirement Review Management
- */
-export const readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet =
-  async (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementReviewManagementRead> => {
-    return apiClient<RequirementReviewManagementRead>(
-      getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetUrl(
-        projectId,
-        documentId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryKey =
-  (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-documents/${documentId}/review-management`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryKey(
-        projectId,
-        documentId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet(
-        projectId,
-        documentId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >
-  >;
-export type ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 担当者、正式承認、指摘と未決事項の集計を表示する。
- * @summary Read Requirement Review Management
- */
-export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params:
-    | undefined
-    | ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 担当者、正式承認、指摘と未決事項の集計を表示する。
- * @summary Read Requirement Review Management
- */
-export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 担当者、正式承認、指摘と未決事項の集計を表示する。
- * @summary Read Requirement Review Management
- */
-export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 担当者、正式承認、指摘と未決事項の集計を表示する。
- * @summary Read Requirement Review Management
- */
-export function useReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions(
-      projectId,
-      documentId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetUrl =
-  (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison`;
-  };
-
-/**
- * 現在の開発基準と保存済みの編集内容の変更点を取得する。
- * @summary Read Requirement Baseline Comparison
- */
-export const readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet =
-  async (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementBaselineComparison | null> => {
-    return apiClient<RequirementBaselineComparison | null>(
-      getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetUrl(
-        projectId,
-        documentId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryKey =
-  (
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryKey(
-        projectId,
-        documentId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet(
-        projectId,
-        documentId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >
-  >;
-export type ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在の開発基準と保存済みの編集内容の変更点を取得する。
- * @summary Read Requirement Baseline Comparison
- */
-export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params:
-    | undefined
-    | ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在の開発基準と保存済みの編集内容の変更点を取得する。
- * @summary Read Requirement Baseline Comparison
- */
-export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在の開発基準と保存済みの編集内容の変更点を取得する。
- * @summary Read Requirement Baseline Comparison
- */
-export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 現在の開発基準と保存済みの編集内容の変更点を取得する。
- * @summary Read Requirement Baseline Comparison
- */
-export function useReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions(
-      projectId,
-      documentId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetUrl =
-  (
-    projectId: number,
-    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-workflow?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-workflow`;
-  };
-
-/**
- * 案件または定義書の依頼を、担当・発行者で絞って取得する。
- * @summary List Requirement Workflow
- */
-export const listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet =
-  async (
-    projectId: number,
-    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementWorkflowList> => {
-    return apiClient<RequirementWorkflowList>(
-      getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryKey =
-  (
-    projectId: number,
-    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-workflow`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >
-  >;
-export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 案件または定義書の依頼を、担当・発行者で絞って取得する。
- * @summary List Requirement Workflow
- */
-export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    | undefined
-    | ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 案件または定義書の依頼を、担当・発行者で絞って取得する。
- * @summary List Requirement Workflow
- */
-export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 案件または定義書の依頼を、担当・発行者で絞って取得する。
- * @summary List Requirement Workflow
- */
-export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 案件または定義書の依頼を、担当・発行者で絞って取得する。
- * @summary List Requirement Workflow
- */
-export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
         >
       >,
       TError
@@ -4460,6 +4460,308 @@ export const useDecideRequirementFormalApprovalProjectsProjectIdRequirementWorkf
       queryClient,
     );
   };
+export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-workflow/${requestId}/review-confirm-remaining`;
+  };
+
+/**
+ * 修正依頼中を除く残りの要件をまとめて確認する。
+ * @summary Confirm Remaining Workflow Review Items
+ */
+export const confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost =
+  async (
+    projectId: number,
+    requestId: string,
+    requirementReviewVersionInput: RequirementReviewVersionInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementReviewProgress> => {
+    return apiClient<RequirementReviewProgress>(
+      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostUrl(
+        projectId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementReviewVersionInput),
+      },
+    );
+  };
+
+export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationKey =
+  () =>
+    [
+      "confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost",
+    ] as const;
+
+export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+        >
+      >,
+      TError,
+      ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+      >
+    >,
+    TError,
+    ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+        >
+      >,
+      ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+      >
+    >
+  >;
+export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationBody =
+  BodyType<RequirementReviewVersionInput>;
+export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables =
+  {
+    projectId: number;
+    requestId: string;
+    data: BodyType<RequirementReviewVersionInput>;
+  };
+
+/**
+ * 修正依頼中を除く残りの要件をまとめて確認する。
+ * @summary Confirm Remaining Workflow Review Items
+ */
+export const useConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+          >
+        >,
+        TError,
+        ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
+      >
+    >,
+    TError,
+    ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutUrl =
+  (projectId: number, requestId: string, nodeId: string) => {
+    return `/projects/${projectId}/requirement-workflow/${requestId}/review-items/${nodeId}`;
+  };
+
+/**
+ * 個別要件の本人確認を保存する、または取り消す。
+ * @summary Put Workflow Review Item
+ */
+export const putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut =
+  async (
+    projectId: number,
+    requestId: string,
+    nodeId: string,
+    requirementReviewConfirmationInput: RequirementReviewConfirmationInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementReviewProgress> => {
+    return apiClient<RequirementReviewProgress>(
+      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutUrl(
+        projectId,
+        requestId,
+        nodeId,
+      ),
+      {
+        ...options,
+        method: "PUT",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementReviewConfirmationInput),
+      },
+    );
+  };
+
+export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationKey =
+  () =>
+    [
+      "putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut",
+    ] as const;
+
+export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+        >
+      >,
+      TError,
+      PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+      >
+    >,
+    TError,
+    PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+        >
+      >,
+      PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables
+    > = (props) => {
+      const { projectId, requestId, nodeId, data } = props ?? {};
+
+      return putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut(
+        projectId,
+        requestId,
+        nodeId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+      >
+    >
+  >;
+export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationBody =
+  BodyType<RequirementReviewConfirmationInput>;
+export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables =
+  {
+    projectId: number;
+    requestId: string;
+    nodeId: string;
+    data: BodyType<RequirementReviewConfirmationInput>;
+  };
+
+/**
+ * 個別要件の本人確認を保存する、または取り消す。
+ * @summary Put Workflow Review Item
+ */
+export const usePutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+          >
+        >,
+        TError,
+        PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
+      >
+    >,
+    TError,
+    PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGetUrl =
   (
     projectId: number,
@@ -4851,308 +5153,6 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutUrl =
-  (projectId: number, requestId: string, nodeId: string) => {
-    return `/projects/${projectId}/requirement-workflow/${requestId}/review-items/${nodeId}`;
-  };
-
-/**
- * 個別要件の本人確認を保存する、または取り消す。
- * @summary Put Workflow Review Item
- */
-export const putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut =
-  async (
-    projectId: number,
-    requestId: string,
-    nodeId: string,
-    requirementReviewConfirmationInput: RequirementReviewConfirmationInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementReviewProgress> => {
-    return apiClient<RequirementReviewProgress>(
-      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutUrl(
-        projectId,
-        requestId,
-        nodeId,
-      ),
-      {
-        ...options,
-        method: "PUT",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementReviewConfirmationInput),
-      },
-    );
-  };
-
-export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationKey =
-  () =>
-    [
-      "putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut",
-    ] as const;
-
-export const getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-        >
-      >,
-      TError,
-      PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-      >
-    >,
-    TError,
-    PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-        >
-      >,
-      PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables
-    > = (props) => {
-      const { projectId, requestId, nodeId, data } = props ?? {};
-
-      return putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut(
-        projectId,
-        requestId,
-        nodeId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-      >
-    >
-  >;
-export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationBody =
-  BodyType<RequirementReviewConfirmationInput>;
-export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationError =
-  ErrorType<HTTPValidationError>;
-export type PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables =
-  {
-    projectId: number;
-    requestId: string;
-    nodeId: string;
-    data: BodyType<RequirementReviewConfirmationInput>;
-  };
-
-/**
- * 個別要件の本人確認を保存する、または取り消す。
- * @summary Put Workflow Review Item
- */
-export const usePutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-          >
-        >,
-        TError,
-        PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof putWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPut
-      >
-    >,
-    TError,
-    PutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPutWorkflowReviewItemProjectsProjectIdRequirementWorkflowRequestIdReviewItemsNodeIdPutMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-workflow/${requestId}/review-confirm-remaining`;
-  };
-
-/**
- * 修正依頼中を除く残りの要件をまとめて確認する。
- * @summary Confirm Remaining Workflow Review Items
- */
-export const confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost =
-  async (
-    projectId: number,
-    requestId: string,
-    requirementReviewVersionInput: RequirementReviewVersionInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementReviewProgress> => {
-    return apiClient<RequirementReviewProgress>(
-      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementReviewVersionInput),
-      },
-    );
-  };
-
-export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationKey =
-  () =>
-    [
-      "confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost",
-    ] as const;
-
-export const getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-        >
-      >,
-      TError,
-      ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-      >
-    >,
-    TError,
-    ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-        >
-      >,
-      ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-      >
-    >
-  >;
-export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationBody =
-  BodyType<RequirementReviewVersionInput>;
-export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables =
-  {
-    projectId: number;
-    requestId: string;
-    data: BodyType<RequirementReviewVersionInput>;
-  };
-
-/**
- * 修正依頼中を除く残りの要件をまとめて確認する。
- * @summary Confirm Remaining Workflow Review Items
- */
-export const useConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-          >
-        >,
-        TError,
-        ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof confirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPost
-      >
-    >,
-    TError,
-    ConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getConfirmRemainingWorkflowReviewItemsProjectsProjectIdRequirementWorkflowRequestIdReviewConfirmRemainingPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getSubmitWorkflowReviewResultProjectsProjectIdRequirementWorkflowRequestIdReviewResultPostUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/requirement-workflow/${requestId}/review-result`;

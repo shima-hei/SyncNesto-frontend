@@ -11,7 +11,7 @@ import type { UserListItem } from "./userListItem";
  */
 export interface UserListResponse {
   items: UserListItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

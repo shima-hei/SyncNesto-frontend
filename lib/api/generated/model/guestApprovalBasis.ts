@@ -10,7 +10,7 @@
  */
 export interface GuestApprovalBasis {
   node_id: string;
-  title: string;
-  state: string;
   reason?: string | null;
+  state: string;
+  title: string;
 }

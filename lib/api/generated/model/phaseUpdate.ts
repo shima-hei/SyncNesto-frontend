@@ -10,12 +10,12 @@ import type { PhaseUpdateColor } from "./phaseUpdateColor";
  * version付き部分更新。
  */
 export interface PhaseUpdate {
-  /** @minimum 1 */
-  version: number;
-  name?: string | null;
-  sort_order?: number | null;
   archived?: boolean | null;
   color?: PhaseUpdateColor;
   description?: string | null;
+  name?: string | null;
   reserve_minutes?: number | null;
+  sort_order?: number | null;
+  /** @minimum 1 */
+  version: number;
 }

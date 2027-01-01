@@ -5,19 +5,21 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
-import type { QaCommentCreateAudience } from "./qaCommentCreateAudience";
+import type { QaCommentPostAudience } from "./qaCommentPostAudience";
 
 /**
- * コメント。顧客公開の質問だけ顧客向けを選べる。
+ * 画面からの投稿。MCPの入力には画像を含めない。
  */
-export interface QaCommentCreate {
+export interface QaCommentPost {
+  audience?: QaCommentPostAudience;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   body: string;
-  parent_comment_id?: number | null;
-  audience?: QaCommentCreateAudience;
+  /** @maxItems 4 */
+  image_ids?: string[];
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
+  parent_comment_id?: number | null;
 }

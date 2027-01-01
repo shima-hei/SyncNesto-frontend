@@ -12,22 +12,22 @@ import type { TestCaseReadStatus } from "./testCaseReadStatus";
  * ケースと設計変更の影響。
  */
 export interface TestCaseRead {
-  /** @minimum 1 */
-  version: number;
-  status: TestCaseReadStatus;
+  acknowledged_source?: TestCaseReadAcknowledgedSource;
+  active: boolean;
   /** @maxLength 20000 */
   actual_result?: string;
+  design_id: number;
+  executed_at?: string | null;
+  executed_by?: number | null;
+  executed_by_avatar_url?: string | null;
+  executed_by_name?: string | null;
+  id: string;
+  item_pattern_id: string | null;
   /** @maxLength 20000 */
   notes?: string;
-  id: string;
-  design_id: number;
-  item_pattern_id: string | null;
   source: TestCaseReadSource;
-  acknowledged_source?: TestCaseReadAcknowledgedSource;
   stale: boolean;
-  active: boolean;
-  executed_by?: number | null;
-  executed_by_name?: string | null;
-  executed_by_avatar_url?: string | null;
-  executed_at?: string | null;
+  status: TestCaseReadStatus;
+  /** @minimum 1 */
+  version: number;
 }

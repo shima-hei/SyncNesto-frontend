@@ -10,8 +10,8 @@ import type { PreservationFile } from "./preservationFile";
  * bytesのhashとは区別する、選択構成の確認結果。
  */
 export interface PreservationPreview {
-  release_id: string;
-  plan_digest: string;
   files: PreservationFile[];
+  plan_digest: string;
+  release_id: string;
   total_bytes: number;
 }

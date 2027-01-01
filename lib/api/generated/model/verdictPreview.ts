@@ -9,16 +9,16 @@ import type { VerdictPreviewEntriesItem } from "./verdictPreviewEntriesItem";
 import type { VerdictPreviewReadiness } from "./verdictPreviewReadiness";
 
 export interface VerdictPreview {
-  preview_digest: string;
-  plan_id: string;
-  plan_version: number;
-  source_requirement_id: number;
-  subject_digest: string;
   checklist_digest: string;
-  judge_id: number;
-  judge_name: string;
-  readiness: VerdictPreviewReadiness;
   comparison: VerdictPreviewComparison;
   entries: VerdictPreviewEntriesItem[];
   file_count: number;
+  judge_id: number;
+  judge_name: string;
+  plan_id: string;
+  plan_version: number;
+  preview_digest: string;
+  readiness: VerdictPreviewReadiness;
+  source_requirement_id: number;
+  subject_digest: string;
 }

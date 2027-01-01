@@ -9,6 +9,6 @@
  * 1日分の期限の件数。
  */
 export interface HomeDueDay {
-  date: string;
   count: number;
+  date: string;
 }

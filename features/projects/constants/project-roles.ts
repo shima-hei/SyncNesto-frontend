@@ -3,7 +3,7 @@ import { PROJECT_ROLE_KEYS } from "@/features/auth/constants/roles";
 export const PROJECT_ROLE_OPTIONS = [
   {
     value: PROJECT_ROLE_KEYS.projectAdmin,
-    label: "プロジェクト管理者",
+    label: "案件管理者",
   },
   {
     value: PROJECT_ROLE_KEYS.manager,

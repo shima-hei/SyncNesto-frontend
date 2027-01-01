@@ -11,7 +11,7 @@ import type { PreservationRead } from "./preservationRead";
  */
 export interface PreservationList {
   items: PreservationRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

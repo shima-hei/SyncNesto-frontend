@@ -11,7 +11,7 @@ import type { RequirementApprovalRead } from "./requirementApprovalRead";
  */
 export interface RequirementApprovalListResponse {
   items: RequirementApprovalRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

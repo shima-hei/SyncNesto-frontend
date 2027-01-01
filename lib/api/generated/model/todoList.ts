@@ -10,10 +10,10 @@ import type { TodoRead } from "./todoRead";
  * 一覧と完了件数。
  */
 export interface TodoList {
-  items: TodoRead[];
-  total: number;
-  open_count: number;
   done_count: number;
+  items: TodoRead[];
+  open_count: number;
   page: number;
   page_size: number;
+  total: number;
 }

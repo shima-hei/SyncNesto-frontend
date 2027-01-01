@@ -6,8 +6,8 @@ export default async function Page() {
 
   return (
     <ProjectListPage
-      title="プロジェクト管理"
-      description="プロジェクトの登録、編集、削除、メンバー管理を行います。"
+      title="案件管理"
+      description="案件の登録、編集、削除、メンバー管理を行います。"
       detailBasePath="/projects/management"
       createHref="/projects/management/new"
     />

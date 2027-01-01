@@ -47,9 +47,9 @@ export function AccountReadonlyInfo({
         value={tenant ? TENANT_ROLE_LABELS[tenant.role_key] : "なし"}
       />
       <div className="flex flex-col gap-1 md:col-span-2">
-        <dt className="text-muted-foreground">プロジェクト内の役割</dt>
+        <dt className="text-muted-foreground">案件内の役割</dt>
         <dd>
-          各プロジェクトのメンバー画面で確認できます。業務データの操作範囲は、プロジェクトごとの役割で決まります。
+          各案件のメンバー画面で確認できます。業務データの操作範囲は、案件ごとの役割で決まります。
         </dd>
       </div>
     </dl>

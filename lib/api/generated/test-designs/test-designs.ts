@@ -625,6 +625,165 @@ export const useBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost 
       queryClient,
     );
   };
+export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteUrl =
+  (
+    projectId: number,
+    designId: number,
+    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/test-designs/${designId}?${stringifiedParams}`
+      : `/projects/${projectId}/test-designs/${designId}`;
+  };
+
+/**
+ * 設計書を削除する。
+ * @summary Delete Test Design
+ */
+export const deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete =
+  async (
+    projectId: number,
+    designId: number,
+    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteUrl(
+        projectId,
+        designId,
+        params,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationKey =
+  () => ["deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete"] as const;
+
+export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+        >
+      >,
+      TError,
+      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+      >
+    >,
+    TError,
+    DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+        >
+      >,
+      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, designId, params } = props ?? {};
+
+      return deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete(
+        projectId,
+        designId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+      >
+    >
+  >;
+
+export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams;
+  };
+
+/**
+ * 設計書を削除する。
+ * @summary Delete Test Design
+ */
+export const useDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+        >
+      >,
+      TError,
+      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
+    >
+  >,
+  TError,
+  DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getReadTestDesignProjectsProjectIdTestDesignsDesignIdGetUrl = (
   projectId: number,
   designId: number,
@@ -1086,314 +1245,6 @@ export const useUpdateTestDesignProjectsProjectIdTestDesignsDesignIdPut = <
     queryClient,
   );
 };
-export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteUrl =
-  (
-    projectId: number,
-    designId: number,
-    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/test-designs/${designId}?${stringifiedParams}`
-      : `/projects/${projectId}/test-designs/${designId}`;
-  };
-
-/**
- * 設計書を削除する。
- * @summary Delete Test Design
- */
-export const deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete =
-  async (
-    projectId: number,
-    designId: number,
-    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteUrl(
-        projectId,
-        designId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationKey =
-  () => ["deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete"] as const;
-
-export const getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-        >
-      >,
-      TError,
-      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-      >
-    >,
-    TError,
-    DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-        >
-      >,
-      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, designId, params } = props ?? {};
-
-      return deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete(
-        projectId,
-        designId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-      >
-    >
-  >;
-
-export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    params: DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams;
-  };
-
-/**
- * 設計書を削除する。
- * @summary Delete Test Design
- */
-export const useDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-        >
-      >,
-      TError,
-      DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof deleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete
-    >
-  >,
-  TError,
-  DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl =
-  (projectId: number, designId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/expected-selections`;
-  };
-
-/**
- * 設計書の版を照合し、期待値の選択だけを保存する。
- * @summary Patch Expected Selections
- */
-export const patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
-  async (
-    projectId: number,
-    designId: number,
-    expectedSelectionPatch: ExpectedSelectionPatch,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<ExpectedSelectionResult> => {
-    return apiClient<ExpectedSelectionResult>(
-      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl(
-        projectId,
-        designId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(expectedSelectionPatch),
-      },
-    );
-  };
-
-export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey =
-  () =>
-    [
-      "patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch",
-    ] as const;
-
-export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-        >
-      >,
-      TError,
-      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-      >
-    >,
-    TError,
-    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-        >
-      >,
-      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables
-    > = (props) => {
-      const { projectId, designId, data } = props ?? {};
-
-      return patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch(
-        projectId,
-        designId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-      >
-    >
-  >;
-export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationBody =
-  BodyType<ExpectedSelectionPatch>;
-export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    data: BodyType<ExpectedSelectionPatch>;
-  };
-
-/**
- * 設計書の版を照合し、期待値の選択だけを保存する。
- * @summary Patch Expected Selections
- */
-export const usePatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-          >
-        >,
-        TError,
-        PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
-      >
-    >,
-    TError,
-    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGetUrl = (
   projectId: number,
   designId: number,
@@ -2182,6 +2033,155 @@ export const useRefreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRe
   > => {
     return useMutation(
       getRefreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefreshPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/expected-selections`;
+  };
+
+/**
+ * 設計書の版を照合し、期待値の選択だけを保存する。
+ * @summary Patch Expected Selections
+ */
+export const patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
+  async (
+    projectId: number,
+    designId: number,
+    expectedSelectionPatch: ExpectedSelectionPatch,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ExpectedSelectionResult> => {
+    return apiClient<ExpectedSelectionResult>(
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl(
+        projectId,
+        designId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(expectedSelectionPatch),
+      },
+    );
+  };
+
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey =
+  () =>
+    [
+      "patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch",
+    ] as const;
+
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+        >
+      >,
+      TError,
+      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >,
+    TError,
+    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+        >
+      >,
+      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables
+    > = (props) => {
+      const { projectId, designId, data } = props ?? {};
+
+      return patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch(
+        projectId,
+        designId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >
+  >;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationBody =
+  BodyType<ExpectedSelectionPatch>;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    data: BodyType<ExpectedSelectionPatch>;
+  };
+
+/**
+ * 設計書の版を照合し、期待値の選択だけを保存する。
+ * @summary Patch Expected Selections
+ */
+export const usePatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+          >
+        >,
+        TError,
+        PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >,
+    TError,
+    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions(
         options,
       ),
       queryClient,

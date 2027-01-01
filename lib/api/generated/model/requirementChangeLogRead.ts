@@ -15,16 +15,16 @@ import type { RequirementChangeLogReadTargetType } from "./requirementChangeLogR
  * 要件定義変更履歴読み取り時に返すschema。
  */
 export interface RequirementChangeLogRead {
-  id: number;
-  document_id?: number | null;
-  target_type: RequirementChangeLogReadTargetType;
-  target_id: number;
   action: RequirementChangeLogReadAction;
-  field_name?: RequirementChangeLogReadFieldName;
-  old_value?: RequirementChangeLogReadOldValue;
-  new_value?: RequirementChangeLogReadNewValue;
-  reason?: string | null;
+  changed_at: string;
   changed_by?: number | null;
   changed_by_user?: ChangeLogUserRead | null;
-  changed_at: string;
+  document_id?: number | null;
+  field_name?: RequirementChangeLogReadFieldName;
+  id: number;
+  new_value?: RequirementChangeLogReadNewValue;
+  old_value?: RequirementChangeLogReadOldValue;
+  reason?: string | null;
+  target_id: number;
+  target_type: RequirementChangeLogReadTargetType;
 }

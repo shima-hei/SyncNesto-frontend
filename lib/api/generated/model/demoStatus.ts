@@ -9,8 +9,8 @@
  * キャッシュ名前空間と延長できない終了時刻。
  */
 export interface DemoStatus {
+  absolute_expires_at: string;
+  expires_at: string;
   id: string;
   tenant_id: number;
-  expires_at: string;
-  absolute_expires_at: string;
 }

@@ -6,8 +6,8 @@
  */
 
 export interface VerdictReview {
-  /** @exclusiveMinimum 0 */
-  version: number;
   /** @minimum 0 */
   review_version: number;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

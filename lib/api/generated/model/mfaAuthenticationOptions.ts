@@ -10,9 +10,9 @@ import type { PasskeyDescriptor } from "./passkeyDescriptor";
  * ブラウザへ渡すWebAuthn追加認証契約。
  */
 export interface MfaAuthenticationOptions {
+  allowCredentials: PasskeyDescriptor[];
   challenge: string;
   rpId: string;
   timeout?: number;
-  allowCredentials: PasskeyDescriptor[];
   userVerification?: "required";
 }

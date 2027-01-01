@@ -13,16 +13,16 @@ import type { RequirementFormalApprovalException } from "./requirementFormalAppr
 export interface RequirementFormalApprovalInput {
   /** @exclusiveMinimum 0 */
   document_version: number;
+  due_on?: string | null;
+  /** @maxItems 100 */
+  exceptions?: RequirementFormalApprovalException[];
+  /** @maxItems 20 */
+  included_sources?: ArtifactSource[];
+  note?: string | null;
   /**
    * @minItems 1
    * @maxItems 25
    * @items.exclusiveMinimum 0
    */
   participant_ids: number[];
-  due_on?: string | null;
-  note?: string | null;
-  /** @maxItems 20 */
-  included_sources?: ArtifactSource[];
-  /** @maxItems 100 */
-  exceptions?: RequirementFormalApprovalException[];
 }

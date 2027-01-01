@@ -8,7 +8,7 @@ import type { SharedLayoutUse } from "./sharedLayoutUse";
 
 export interface SharedLayoutUses {
   items: SharedLayoutUse[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

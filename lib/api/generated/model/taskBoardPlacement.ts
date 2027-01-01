@@ -9,10 +9,10 @@
  * カードを同じ列内または別列の指定位置へ移す。
  */
 export interface TaskBoardPlacement {
+  after_anchor?: boolean;
+  anchor_task_id?: number | null;
+  change_reason?: string | null;
   status: string;
   /** @exclusiveMinimum 0 */
   version: number;
-  anchor_task_id?: number | null;
-  after_anchor?: boolean;
-  change_reason?: string | null;
 }

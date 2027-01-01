@@ -103,993 +103,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetUrl =
-  (projectId: number, designId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/requirement-links`;
-  };
-
-/**
- * テスト設計書から関連要件を取得する。
- * @summary List Design Requirement Links
- */
-export const listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet =
-  async (
-    projectId: number,
-    designId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTestItemRead[]> => {
-    return apiClient<RequirementTestItemRead[]>(
-      getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetUrl(
-        projectId,
-        designId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryKey =
-  (projectId: number, designId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/test-designs/${designId}/requirement-links`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    designId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryKey(
-        projectId,
-        designId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-        >
-      >
-    > = ({ signal }) =>
-      listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet(
-        projectId,
-        designId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        designId !== null &&
-        designId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >
-  >;
-export type ListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * テスト設計書から関連要件を取得する。
- * @summary List Design Requirement Links
- */
-export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * テスト設計書から関連要件を取得する。
- * @summary List Design Requirement Links
- */
-export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * テスト設計書から関連要件を取得する。
- * @summary List Design Requirement Links
- */
-export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * テスト設計書から関連要件を取得する。
- * @summary List Design Requirement Links
- */
-export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryOptions(
-      projectId,
-      designId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostUrl =
-  (projectId: number, designId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/requirement-links`;
-  };
-
-/**
- * 要件とテスト項目を関連付ける。
- * @summary Create Design Requirement Link
- */
-export const createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost =
-  async (
-    projectId: number,
-    designId: number,
-    requirementTestItemCreate: RequirementTestItemCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTestItemRead> => {
-    return apiClient<RequirementTestItemRead>(
-      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostUrl(
-        projectId,
-        designId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementTestItemCreate),
-      },
-    );
-  };
-
-export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationKey =
-  () =>
-    [
-      "createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost",
-    ] as const;
-
-export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-        >
-      >,
-      TError,
-      CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-      >
-    >,
-    TError,
-    CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-        >
-      >,
-      CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables
-    > = (props) => {
-      const { projectId, designId, data } = props ?? {};
-
-      return createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost(
-        projectId,
-        designId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-      >
-    >
-  >;
-export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationBody =
-  BodyType<RequirementTestItemCreate>;
-export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    data: BodyType<RequirementTestItemCreate>;
-  };
-
-/**
- * 要件とテスト項目を関連付ける。
- * @summary Create Design Requirement Link
- */
-export const useCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-          >
-        >,
-        TError,
-        CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
-      >
-    >,
-    TError,
-    CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteUrl =
-  (projectId: number, designId: number, linkId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/requirement-links/${linkId}`;
-  };
-
-/**
- * 指定した関連だけを解除する。
- * @summary Delete Design Requirement Link
- */
-export const deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete =
-  async (
-    projectId: number,
-    designId: number,
-    linkId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteUrl(
-        projectId,
-        designId,
-        linkId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationKey =
-  () =>
-    [
-      "deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete",
-    ] as const;
-
-export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-        >
-      >,
-      TError,
-      DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-      >
-    >,
-    TError,
-    DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-        >
-      >,
-      DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, designId, linkId } = props ?? {};
-
-      return deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete(
-        projectId,
-        designId,
-        linkId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-      >
-    >
-  >;
-
-export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables =
-  { projectId: number; designId: number; linkId: number };
-
-/**
- * 指定した関連だけを解除する。
- * @summary Delete Design Requirement Link
- */
-export const useDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-          >
-        >,
-        TError,
-        DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
-      >
-    >,
-    TError,
-    DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/test-items`;
-  };
-
-/**
- * 要件から関連するテスト項目を取得する。
- * @summary List Requirement Test Items
- */
-export const listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet =
-  async (
-    projectId: number,
-    requirementId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTestItemRead[]> => {
-    return apiClient<RequirementTestItemRead[]>(
-      getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetUrl(
-        projectId,
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryKey =
-  (projectId: number, requirementId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/requirements/${requirementId}/test-items`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryKey(
-        projectId,
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet(
-        projectId,
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requirementId !== null &&
-        requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >
-  >;
-export type ListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件から関連するテスト項目を取得する。
- * @summary List Requirement Test Items
- */
-export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件から関連するテスト項目を取得する。
- * @summary List Requirement Test Items
- */
-export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件から関連するテスト項目を取得する。
- * @summary List Requirement Test Items
- */
-export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件から関連するテスト項目を取得する。
- * @summary List Requirement Test Items
- */
-export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryOptions(
-      projectId,
-      requirementId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getRequirementTestCoverageProjectsProjectIdRequirementTestCoverageGetUrl =
   (
     projectId: number,
@@ -1456,25 +469,25 @@ export function useRequirementTestCoverageProjectsProjectIdRequirementTestCovera
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetUrl =
-  (projectId: number, designId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/comments`;
+export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/test-items`;
   };
 
 /**
- * 設計書内のコメントを取得する。
- * @summary List Test Design Comments
+ * 要件から関連するテスト項目を取得する。
+ * @summary List Requirement Test Items
  */
-export const listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet =
+export const listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet =
   async (
     projectId: number,
-    designId: number,
+    requirementId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentRead[]> => {
-    return apiClient<TestDesignCommentRead[]>(
-      getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetUrl(
+  ): Promise<RequirementTestItemRead[]> => {
+    return apiClient<RequirementTestItemRead[]>(
+      getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetUrl(
         projectId,
-        designId,
+        requirementId,
       ),
       {
         ...options,
@@ -1483,39 +496,39 @@ export const listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsG
     );
   };
 
-export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryKey =
-  (projectId: number, designId: number) => {
+export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryKey =
+  (projectId: number, requirementId: number) => {
     const queryKey = [
-      `/projects/${projectId}/test-designs/${designId}/comments`,
+      `/projects/${projectId}/requirements/${requirementId}/test-items`,
     ] as const;
     return queryKey as DataTag<
       typeof queryKey,
       Awaited<
         ReturnType<
-          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
         >
       >,
       ErrorType<HTTPValidationError>
     >;
   };
 
-export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryOptions =
+export const getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     projectId: number,
-    designId: number,
+    requirementId: number,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
             >
           >,
           TError,
@@ -1529,21 +542,21 @@ export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommen
 
     const queryKey =
       queryOptions?.queryKey ??
-      getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryKey(
+      getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryKey(
         projectId,
-        designId,
+        requirementId,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
         >
       >
     > = ({ signal }) =>
-      listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet(
+      listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet(
         projectId,
-        designId,
+        requirementId,
         { signal, ...requestOptions },
       );
 
@@ -1553,13 +566,13 @@ export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommen
       enabled:
         projectId !== null &&
         projectId !== undefined &&
-        designId !== null &&
-        designId !== undefined,
+        requirementId !== null &&
+        requirementId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
         >
       >,
       TError,
@@ -1569,7 +582,7 @@ export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommen
         QueryKey,
         Awaited<
           ReturnType<
-            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
           >
         >,
         TError
@@ -1577,37 +590,37 @@ export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommen
     };
   };
 
-export type ListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryResult =
+export type ListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >
   >;
-export type ListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryError =
+export type ListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 設計書内のコメントを取得する。
- * @summary List Test Design Comments
+ * 要件から関連するテスト項目を取得する。
+ * @summary List Requirement Test Items
  */
-export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
   TData = Awaited<
     ReturnType<
-      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  designId: number,
+  requirementId: number,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
           >
         >,
         TError,
@@ -1618,13 +631,13 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
             >
           >
         >,
@@ -1638,32 +651,32 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
     QueryKey,
     Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >,
     TError
   >;
 };
 /**
- * 設計書内のコメントを取得する。
- * @summary List Test Design Comments
+ * 要件から関連するテスト項目を取得する。
+ * @summary List Requirement Test Items
  */
-export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
   TData = Awaited<
     ReturnType<
-      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  designId: number,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
           >
         >,
         TError,
@@ -1674,13 +687,13 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+              typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
             >
           >
         >,
@@ -1694,32 +707,32 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
     QueryKey,
     Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >,
     TError
   >;
 };
 /**
- * 設計書内のコメントを取得する。
- * @summary List Test Design Comments
+ * 要件から関連するテスト項目を取得する。
+ * @summary List Requirement Test Items
  */
-export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
   TData = Awaited<
     ReturnType<
-      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  designId: number,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
           >
         >,
         TError,
@@ -1734,32 +747,32 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
     QueryKey,
     Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >,
     TError
   >;
 };
 /**
- * 設計書内のコメントを取得する。
- * @summary List Test Design Comments
+ * 要件から関連するテスト項目を取得する。
+ * @summary List Requirement Test Items
  */
-export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+export function useListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet<
   TData = Awaited<
     ReturnType<
-      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  designId: number,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
           >
         >,
         TError,
@@ -1774,16 +787,16 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
     QueryKey,
     Awaited<
       ReturnType<
-        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
       >
     >,
     TError
   >;
 } {
   const queryOptions =
-    getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryOptions(
+    getListRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGetQueryOptions(
       projectId,
-      designId,
+      requirementId,
       options,
     );
 
@@ -1795,1220 +808,7 @@ export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCom
       QueryKey,
       Awaited<
         ReturnType<
-          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostUrl =
-  (projectId: number, designId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/comments`;
-  };
-
-/**
- * 設計対象へコメントまたは返信を投稿する。
- * @summary Create Test Design Comment
- */
-export const createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost =
-  async (
-    projectId: number,
-    designId: number,
-    testDesignCommentCreate: TestDesignCommentCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentRead> => {
-    return apiClient<TestDesignCommentRead>(
-      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostUrl(
-        projectId,
-        designId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(testDesignCommentCreate),
-      },
-    );
-  };
-
-export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationKey =
-  () =>
-    [
-      "createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost",
-    ] as const;
-
-export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-        >
-      >,
-      TError,
-      CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-      >
-    >,
-    TError,
-    CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-        >
-      >,
-      CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables
-    > = (props) => {
-      const { projectId, designId, data } = props ?? {};
-
-      return createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost(
-        projectId,
-        designId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-      >
-    >
-  >;
-export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationBody =
-  BodyType<TestDesignCommentCreate>;
-export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    data: BodyType<TestDesignCommentCreate>;
-  };
-
-/**
- * 設計対象へコメントまたは返信を投稿する。
- * @summary Create Test Design Comment
- */
-export const useCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-          >
-        >,
-        TError,
-        CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
-      >
-    >,
-    TError,
-    CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchUrl =
-  (projectId: number, designId: number, commentId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/comments/${commentId}`;
-  };
-
-/**
- * コメント本文または解決状態を更新する。
- * @summary Update Test Design Comment
- */
-export const updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch =
-  async (
-    projectId: number,
-    designId: number,
-    commentId: number,
-    testDesignCommentUpdate: TestDesignCommentUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentRead> => {
-    return apiClient<TestDesignCommentRead>(
-      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchUrl(
-        projectId,
-        designId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(testDesignCommentUpdate),
-      },
-    );
-  };
-
-export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationKey =
-  () =>
-    [
-      "updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch",
-    ] as const;
-
-export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-        >
-      >,
-      TError,
-      UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-      >
-    >,
-    TError,
-    UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-        >
-      >,
-      UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, designId, commentId, data } = props ?? {};
-
-      return updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch(
-        projectId,
-        designId,
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-      >
-    >
-  >;
-export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationBody =
-  BodyType<TestDesignCommentUpdate>;
-export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    commentId: number;
-    data: BodyType<TestDesignCommentUpdate>;
-  };
-
-/**
- * コメント本文または解決状態を更新する。
- * @summary Update Test Design Comment
- */
-export const useUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-          >
-        >,
-        TError,
-        UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
-      >
-    >,
-    TError,
-    UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteUrl =
-  (
-    projectId: number,
-    designId: number,
-    commentId: number,
-    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/test-designs/${designId}/comments/${commentId}?${stringifiedParams}`
-      : `/projects/${projectId}/test-designs/${designId}/comments/${commentId}`;
-  };
-
-/**
- * 投稿者またはモデレーターがコメントを論理削除する。
- * @summary Delete Test Design Comment
- */
-export const deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete =
-  async (
-    projectId: number,
-    designId: number,
-    commentId: number,
-    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentRead> => {
-    return apiClient<TestDesignCommentRead>(
-      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteUrl(
-        projectId,
-        designId,
-        commentId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationKey =
-  () =>
-    [
-      "deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete",
-    ] as const;
-
-export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-        >
-      >,
-      TError,
-      DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-        >
-      >,
-      DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, designId, commentId, params } = props ?? {};
-
-      return deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete(
-        projectId,
-        designId,
-        commentId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-      >
-    >
-  >;
-
-export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    commentId: number;
-    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams;
-  };
-
-/**
- * 投稿者またはモデレーターがコメントを論理削除する。
- * @summary Delete Test Design Comment
- */
-export const useDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-          >
-        >,
-        TError,
-        DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl =
-  (
-    projectId: number,
-    designId: number,
-    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      const explodeParameters = ["comment_ids"];
-
-      if (Array.isArray(value) && explodeParameters.includes(key)) {
-        value.forEach((v) => {
-          normalizedParams.append(key, v === null ? "null" : String(v));
-        });
-        return;
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/test-designs/${designId}/comment-activity?${stringifiedParams}`
-      : `/projects/${projectId}/test-designs/${designId}/comment-activity`;
-  };
-
-/**
- * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
- * @summary List Test Design Comment Activity
- */
-export const listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet =
-  async (
-    projectId: number,
-    designId: number,
-    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentActivityRead[]> => {
-    return apiClient<TestDesignCommentActivityRead[]>(
-      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl(
-        projectId,
-        designId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey =
-  (
-    projectId: number,
-    designId: number,
-    params?: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/test-designs/${designId}/comment-activity`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    designId: number,
-    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey(
-        projectId,
-        designId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-        >
-      >
-    > = ({ signal }) =>
-      listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet(
-        projectId,
-        designId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        designId !== null &&
-        designId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >
-  >;
-export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
- * @summary List Test Design Comment Activity
- */
-export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
- * @summary List Test Design Comment Activity
- */
-export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
- * @summary List Test Design Comment Activity
- */
-export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
- * @summary List Test Design Comment Activity
- */
-export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions(
-      projectId,
-      designId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetUrl =
-  (projectId: number, designId: number, commentId: number) => {
-    return `/projects/${projectId}/test-designs/${designId}/comments/${commentId}/changes`;
-  };
-
-/**
- * コメントの変更履歴を取得する。
- * @summary List Test Design Comment Changes
- */
-export const listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet =
-  async (
-    projectId: number,
-    designId: number,
-    commentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestDesignCommentChangeRead[]> => {
-    return apiClient<TestDesignCommentChangeRead[]>(
-      getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetUrl(
-        projectId,
-        designId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryKey =
-  (projectId: number, designId: number, commentId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/test-designs/${designId}/comments/${commentId}/changes`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    designId: number,
-    commentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryKey(
-        projectId,
-        designId,
-        commentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-        >
-      >
-    > = ({ signal }) =>
-      listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet(
-        projectId,
-        designId,
-        commentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        designId !== null &&
-        designId !== undefined &&
-        commentId !== null &&
-        commentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >
-  >;
-export type ListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * コメントの変更履歴を取得する。
- * @summary List Test Design Comment Changes
- */
-export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  commentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * コメントの変更履歴を取得する。
- * @summary List Test Design Comment Changes
- */
-export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  commentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * コメントの変更履歴を取得する。
- * @summary List Test Design Comment Changes
- */
-export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  commentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * コメントの変更履歴を取得する。
- * @summary List Test Design Comment Changes
- */
-export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  designId: number,
-  commentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryOptions(
-      projectId,
-      designId,
-      commentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          typeof listRequirementTestItemsProjectsProjectIdRequirementsRequirementIdTestItemsGet
         >
       >,
       TError
@@ -3926,6 +1726,489 @@ export const useUploadTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseI
       queryClient,
     );
   };
+export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostUrl =
+  (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+  ) => {
+    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/upload-complete`;
+  };
+
+/**
+ * 権限を再確認して直接送信された証跡を検証・登録する。
+ * @summary Complete Test Evidence Upload
+ */
+export const completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost =
+  async (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+    fileUploadComplete: FileUploadComplete,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestEvidenceRead> => {
+    return apiClient<TestEvidenceRead>(
+      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostUrl(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadComplete),
+      },
+    );
+  };
+
+export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationKey =
+  () =>
+    [
+      "completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost",
+    ] as const;
+
+export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+        >
+      >,
+      TError,
+      CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+        >
+      >,
+      CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables
+    > = (props) => {
+      const { projectId, designId, caseId, executionId, data } = props ?? {};
+
+      return completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+      >
+    >
+  >;
+export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationBody =
+  BodyType<FileUploadComplete>;
+export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    caseId: string;
+    executionId: string;
+    data: BodyType<FileUploadComplete>;
+  };
+
+/**
+ * 権限を再確認して直接送信された証跡を検証・登録する。
+ * @summary Complete Test Evidence Upload
+ */
+export const useCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+          >
+        >,
+        TError,
+        CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostUrl =
+  (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+  ) => {
+    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/upload-plan`;
+  };
+
+/**
+ * 所属と権限を確認して証跡の送信方式を返す。
+ * @summary Plan Test Evidence Upload
+ */
+export const planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost =
+  async (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+    fileUploadRequest: FileUploadRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostUrl(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
+      },
+    );
+  };
+
+export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationKey =
+  () =>
+    [
+      "planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost",
+    ] as const;
+
+export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+        >
+      >,
+      TError,
+      PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+      >
+    >,
+    TError,
+    PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+        >
+      >,
+      PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables
+    > = (props) => {
+      const { projectId, designId, caseId, executionId, data } = props ?? {};
+
+      return planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+      >
+    >
+  >;
+export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    caseId: string;
+    executionId: string;
+    data: BodyType<FileUploadRequest>;
+  };
+
+/**
+ * 所属と権限を確認して証跡の送信方式を返す。
+ * @summary Plan Test Evidence Upload
+ */
+export const usePlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+          >
+        >,
+        TError,
+        PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+      >
+    >,
+    TError,
+    PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteUrl =
+  (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+    evidenceId: string,
+  ) => {
+    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/${evidenceId}`;
+  };
+
+/**
+ * 明示的に指定された証跡を一覧から削除する。
+ * @summary Delete Test Evidence
+ */
+export const deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete =
+  async (
+    projectId: number,
+    designId: number,
+    caseId: string,
+    executionId: string,
+    evidenceId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteUrl(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+        evidenceId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationKey =
+  () =>
+    [
+      "deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete",
+    ] as const;
+
+export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+        >
+      >,
+      TError,
+      DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+      >
+    >,
+    TError,
+    DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+        >
+      >,
+      DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, designId, caseId, executionId, evidenceId } =
+        props ?? {};
+
+      return deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete(
+        projectId,
+        designId,
+        caseId,
+        executionId,
+        evidenceId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+      >
+    >
+  >;
+
+export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    caseId: string;
+    executionId: string;
+    evidenceId: string;
+  };
+
+/**
+ * 明示的に指定された証跡を一覧から削除する。
+ * @summary Delete Test Evidence
+ */
+export const useDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+          >
+        >,
+        TError,
+        DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+      >
+    >,
+    TError,
+    DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getDownloadTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDownloadGetUrl =
   (
     projectId: number,
@@ -4323,35 +2606,760 @@ export function useDownloadTestEvidenceProjectsProjectIdTestDesignsDesignIdCases
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostUrl =
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl =
   (
     projectId: number,
     designId: number,
-    caseId: string,
-    executionId: string,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
   ) => {
-    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/upload-plan`;
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["comment_ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/test-designs/${designId}/comment-activity?${stringifiedParams}`
+      : `/projects/${projectId}/test-designs/${designId}/comment-activity`;
   };
 
 /**
- * 所属と権限を確認して証跡の送信方式を返す。
- * @summary Plan Test Evidence Upload
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
  */
-export const planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost =
+export const listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet =
   async (
     projectId: number,
     designId: number,
-    caseId: string,
-    executionId: string,
-    fileUploadRequest: FileUploadRequest,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostUrl(
+  ): Promise<TestDesignCommentActivityRead[]> => {
+    return apiClient<TestDesignCommentActivityRead[]>(
+      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl(
         projectId,
         designId,
-        caseId,
-        executionId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey =
+  (
+    projectId: number,
+    designId: number,
+    params?: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/test-designs/${designId}/comment-activity`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    designId: number,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey(
+        projectId,
+        designId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >
+    > = ({ signal }) =>
+      listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet(
+        projectId,
+        designId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        designId !== null &&
+        designId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >
+  >;
+export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions(
+      projectId,
+      designId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/comments`;
+  };
+
+/**
+ * 設計書内のコメントを取得する。
+ * @summary List Test Design Comments
+ */
+export const listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet =
+  async (
+    projectId: number,
+    designId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignCommentRead[]> => {
+    return apiClient<TestDesignCommentRead[]>(
+      getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetUrl(
+        projectId,
+        designId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryKey =
+  (projectId: number, designId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/test-designs/${designId}/comments`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    designId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryKey(
+        projectId,
+        designId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        >
+      >
+    > = ({ signal }) =>
+      listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet(
+        projectId,
+        designId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        designId !== null &&
+        designId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >
+  >;
+export type ListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 設計書内のコメントを取得する。
+ * @summary List Test Design Comments
+ */
+export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 設計書内のコメントを取得する。
+ * @summary List Test Design Comments
+ */
+export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 設計書内のコメントを取得する。
+ * @summary List Test Design Comments
+ */
+export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 設計書内のコメントを取得する。
+ * @summary List Test Design Comments
+ */
+export function useListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGetQueryOptions(
+      projectId,
+      designId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentsProjectsProjectIdTestDesignsDesignIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/comments`;
+  };
+
+/**
+ * 設計対象へコメントまたは返信を投稿する。
+ * @summary Create Test Design Comment
+ */
+export const createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost =
+  async (
+    projectId: number,
+    designId: number,
+    testDesignCommentCreate: TestDesignCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignCommentRead> => {
+    return apiClient<TestDesignCommentRead>(
+      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostUrl(
+        projectId,
+        designId,
       ),
       {
         ...options,
@@ -4360,42 +3368,42 @@ export const planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCase
           { "Content-Type": "application/json" },
           options?.headers,
         ),
-        body: JSON.stringify(fileUploadRequest),
+        body: JSON.stringify(testDesignCommentCreate),
       },
     );
   };
 
-export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationKey =
+export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationKey =
   () =>
     [
-      "planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost",
+      "createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost",
     ] as const;
 
-export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationOptions =
+export const getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+          typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
         >
       >,
       TError,
-      PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+      CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
       >
     >,
     TError,
-    PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+    CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationKey();
+      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -4407,18 +3415,16 @@ export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesC
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+          typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
         >
       >,
-      PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables
+      CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables
     > = (props) => {
-      const { projectId, designId, caseId, executionId, data } = props ?? {};
+      const { projectId, designId, data } = props ?? {};
 
-      return planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost(
+      return createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost(
         projectId,
         designId,
-        caseId,
-        executionId,
         data,
         requestOptions,
       );
@@ -4427,42 +3433,40 @@ export const getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesC
     return { mutationFn, ...mutationOptions };
   };
 
-export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationResult =
+export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
       >
     >
   >;
-export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationError =
+export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationBody =
+  BodyType<TestDesignCommentCreate>;
+export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationError =
   ErrorType<HTTPValidationError>;
-export type PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables =
+export type CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables =
   {
     projectId: number;
     designId: number;
-    caseId: string;
-    executionId: string;
-    data: BodyType<FileUploadRequest>;
+    data: BodyType<TestDesignCommentCreate>;
   };
 
 /**
- * 所属と権限を確認して証跡の送信方式を返す。
- * @summary Plan Test Evidence Upload
+ * 設計対象へコメントまたは返信を投稿する。
+ * @summary Create Test Design Comment
  */
-export const usePlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost =
+export const useCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+            typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
           >
         >,
         TError,
-        PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+        CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -4471,213 +3475,60 @@ export const usePlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesC
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof planTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPost
+        typeof createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost
       >
     >,
     TError,
-    PlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationVariables,
+    CreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getPlanTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadPlanPostMutationOptions(
+      getCreateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPostMutationOptions(
         options,
       ),
       queryClient,
     );
   };
-export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostUrl =
+export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteUrl =
   (
     projectId: number,
     designId: number,
-    caseId: string,
-    executionId: string,
+    commentId: number,
+    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams,
   ) => {
-    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/upload-complete`;
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/test-designs/${designId}/comments/${commentId}?${stringifiedParams}`
+      : `/projects/${projectId}/test-designs/${designId}/comments/${commentId}`;
   };
 
 /**
- * 権限を再確認して直接送信された証跡を検証・登録する。
- * @summary Complete Test Evidence Upload
+ * 投稿者またはモデレーターがコメントを論理削除する。
+ * @summary Delete Test Design Comment
  */
-export const completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost =
+export const deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete =
   async (
     projectId: number,
     designId: number,
-    caseId: string,
-    executionId: string,
-    fileUploadComplete: FileUploadComplete,
+    commentId: number,
+    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<TestEvidenceRead> => {
-    return apiClient<TestEvidenceRead>(
-      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostUrl(
+  ): Promise<TestDesignCommentRead> => {
+    return apiClient<TestDesignCommentRead>(
+      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteUrl(
         projectId,
         designId,
-        caseId,
-        executionId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadComplete),
-      },
-    );
-  };
-
-export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationKey =
-  () =>
-    [
-      "completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost",
-    ] as const;
-
-export const getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-        >
-      >,
-      TError,
-      CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-        >
-      >,
-      CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables
-    > = (props) => {
-      const { projectId, designId, caseId, executionId, data } = props ?? {};
-
-      return completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost(
-        projectId,
-        designId,
-        caseId,
-        executionId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-      >
-    >
-  >;
-export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationBody =
-  BodyType<FileUploadComplete>;
-export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables =
-  {
-    projectId: number;
-    designId: number;
-    caseId: string;
-    executionId: string;
-    data: BodyType<FileUploadComplete>;
-  };
-
-/**
- * 権限を再確認して直接送信された証跡を検証・登録する。
- * @summary Complete Test Evidence Upload
- */
-export const useCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-          >
-        >,
-        TError,
-        CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof completeTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCompleteTestEvidenceUploadProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceUploadCompletePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteUrl =
-  (
-    projectId: number,
-    designId: number,
-    caseId: string,
-    executionId: string,
-    evidenceId: string,
-  ) => {
-    return `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/executions/${executionId}/evidence/${evidenceId}`;
-  };
-
-/**
- * 明示的に指定された証跡を一覧から削除する。
- * @summary Delete Test Evidence
- */
-export const deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete =
-  async (
-    projectId: number,
-    designId: number,
-    caseId: string,
-    executionId: string,
-    evidenceId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteUrl(
-        projectId,
-        designId,
-        caseId,
-        executionId,
-        evidenceId,
+        commentId,
+        params,
       ),
       {
         ...options,
@@ -4686,37 +3537,37 @@ export const deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdEx
     );
   };
 
-export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationKey =
+export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationKey =
   () =>
     [
-      "deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete",
+      "deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete",
     ] as const;
 
-export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationOptions =
+export const getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+          typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
         >
       >,
       TError,
-      DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+      DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
       >
     >,
     TError,
-    DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+    DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationKey();
+      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -4728,20 +3579,18 @@ export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseI
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+          typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
         >
       >,
-      DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables
+      DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables
     > = (props) => {
-      const { projectId, designId, caseId, executionId, evidenceId } =
-        props ?? {};
+      const { projectId, designId, commentId, params } = props ?? {};
 
-      return deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete(
+      return deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete(
         projectId,
         designId,
-        caseId,
-        executionId,
-        evidenceId,
+        commentId,
+        params,
         requestOptions,
       );
     };
@@ -4749,41 +3598,40 @@ export const getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseI
     return { mutationFn, ...mutationOptions };
   };
 
-export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationResult =
+export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
       >
     >
   >;
 
-export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationError =
+export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
-export type DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables =
+export type DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables =
   {
     projectId: number;
     designId: number;
-    caseId: string;
-    executionId: string;
-    evidenceId: string;
+    commentId: number;
+    params: DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteParams;
   };
 
 /**
- * 明示的に指定された証跡を一覧から削除する。
- * @summary Delete Test Evidence
+ * 投稿者またはモデレーターがコメントを論理削除する。
+ * @summary Delete Test Design Comment
  */
-export const useDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete =
+export const useDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+            typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
           >
         >,
         TError,
-        DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+        DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -4792,15 +3640,1167 @@ export const useDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseI
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof deleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDelete
+        typeof deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete
       >
     >,
     TError,
-    DeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationVariables,
+    DeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationVariables,
     TContext
   > => {
     return useMutation(
-      getDeleteTestEvidenceProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsExecutionIdEvidenceEvidenceIdDeleteMutationOptions(
+      getDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchUrl =
+  (projectId: number, designId: number, commentId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/comments/${commentId}`;
+  };
+
+/**
+ * コメント本文または解決状態を更新する。
+ * @summary Update Test Design Comment
+ */
+export const updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch =
+  async (
+    projectId: number,
+    designId: number,
+    commentId: number,
+    testDesignCommentUpdate: TestDesignCommentUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignCommentRead> => {
+    return apiClient<TestDesignCommentRead>(
+      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchUrl(
+        projectId,
+        designId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(testDesignCommentUpdate),
+      },
+    );
+  };
+
+export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationKey =
+  () =>
+    [
+      "updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch",
+    ] as const;
+
+export const getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+        >
+      >,
+      TError,
+      UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+        >
+      >,
+      UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, designId, commentId, data } = props ?? {};
+
+      return updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch(
+        projectId,
+        designId,
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+      >
+    >
+  >;
+export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationBody =
+  BodyType<TestDesignCommentUpdate>;
+export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    commentId: number;
+    data: BodyType<TestDesignCommentUpdate>;
+  };
+
+/**
+ * コメント本文または解決状態を更新する。
+ * @summary Update Test Design Comment
+ */
+export const useUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+          >
+        >,
+        TError,
+        UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    UpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetUrl =
+  (projectId: number, designId: number, commentId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/comments/${commentId}/changes`;
+  };
+
+/**
+ * コメントの変更履歴を取得する。
+ * @summary List Test Design Comment Changes
+ */
+export const listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet =
+  async (
+    projectId: number,
+    designId: number,
+    commentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignCommentChangeRead[]> => {
+    return apiClient<TestDesignCommentChangeRead[]>(
+      getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetUrl(
+        projectId,
+        designId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryKey =
+  (projectId: number, designId: number, commentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/test-designs/${designId}/comments/${commentId}/changes`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    designId: number,
+    commentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryKey(
+        projectId,
+        designId,
+        commentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+        >
+      >
+    > = ({ signal }) =>
+      listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet(
+        projectId,
+        designId,
+        commentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        designId !== null &&
+        designId !== undefined &&
+        commentId !== null &&
+        commentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >
+  >;
+export type ListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * コメントの変更履歴を取得する。
+ * @summary List Test Design Comment Changes
+ */
+export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  commentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * コメントの変更履歴を取得する。
+ * @summary List Test Design Comment Changes
+ */
+export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  commentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * コメントの変更履歴を取得する。
+ * @summary List Test Design Comment Changes
+ */
+export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  commentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * コメントの変更履歴を取得する。
+ * @summary List Test Design Comment Changes
+ */
+export function useListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  commentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetQueryOptions(
+      projectId,
+      designId,
+      commentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/requirement-links`;
+  };
+
+/**
+ * テスト設計書から関連要件を取得する。
+ * @summary List Design Requirement Links
+ */
+export const listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet =
+  async (
+    projectId: number,
+    designId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTestItemRead[]> => {
+    return apiClient<RequirementTestItemRead[]>(
+      getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetUrl(
+        projectId,
+        designId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryKey =
+  (projectId: number, designId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/test-designs/${designId}/requirement-links`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    designId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryKey(
+        projectId,
+        designId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+        >
+      >
+    > = ({ signal }) =>
+      listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet(
+        projectId,
+        designId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        designId !== null &&
+        designId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >
+  >;
+export type ListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * テスト設計書から関連要件を取得する。
+ * @summary List Design Requirement Links
+ */
+export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * テスト設計書から関連要件を取得する。
+ * @summary List Design Requirement Links
+ */
+export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * テスト設計書から関連要件を取得する。
+ * @summary List Design Requirement Links
+ */
+export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * テスト設計書から関連要件を取得する。
+ * @summary List Design Requirement Links
+ */
+export function useListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGetQueryOptions(
+      projectId,
+      designId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/requirement-links`;
+  };
+
+/**
+ * 要件とテスト項目を関連付ける。
+ * @summary Create Design Requirement Link
+ */
+export const createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost =
+  async (
+    projectId: number,
+    designId: number,
+    requirementTestItemCreate: RequirementTestItemCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTestItemRead> => {
+    return apiClient<RequirementTestItemRead>(
+      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostUrl(
+        projectId,
+        designId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementTestItemCreate),
+      },
+    );
+  };
+
+export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationKey =
+  () =>
+    [
+      "createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost",
+    ] as const;
+
+export const getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+        >
+      >,
+      TError,
+      CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+      >
+    >,
+    TError,
+    CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+        >
+      >,
+      CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables
+    > = (props) => {
+      const { projectId, designId, data } = props ?? {};
+
+      return createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost(
+        projectId,
+        designId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+      >
+    >
+  >;
+export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationBody =
+  BodyType<RequirementTestItemCreate>;
+export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    data: BodyType<RequirementTestItemCreate>;
+  };
+
+/**
+ * 要件とテスト項目を関連付ける。
+ * @summary Create Design Requirement Link
+ */
+export const useCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+          >
+        >,
+        TError,
+        CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost
+      >
+    >,
+    TError,
+    CreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteUrl =
+  (projectId: number, designId: number, linkId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/requirement-links/${linkId}`;
+  };
+
+/**
+ * 指定した関連だけを解除する。
+ * @summary Delete Design Requirement Link
+ */
+export const deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete =
+  async (
+    projectId: number,
+    designId: number,
+    linkId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteUrl(
+        projectId,
+        designId,
+        linkId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationKey =
+  () =>
+    [
+      "deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete",
+    ] as const;
+
+export const getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+        >
+      >,
+      TError,
+      DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+      >
+    >,
+    TError,
+    DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+        >
+      >,
+      DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, designId, linkId } = props ?? {};
+
+      return deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete(
+        projectId,
+        designId,
+        linkId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+      >
+    >
+  >;
+
+export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables =
+  { projectId: number; designId: number; linkId: number };
+
+/**
+ * 指定した関連だけを解除する。
+ * @summary Delete Design Requirement Link
+ */
+export const useDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+          >
+        >,
+        TError,
+        DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete
+      >
+    >,
+    TError,
+    DeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDeleteMutationOptions(
         options,
       ),
       queryClient,

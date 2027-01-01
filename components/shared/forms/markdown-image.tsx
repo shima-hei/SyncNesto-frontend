@@ -21,12 +21,12 @@ import {
   getTenantSelectionSnapshot,
   subscribeTenantSelection,
 } from "@/lib/api/tenant-context";
+import { externalImageHost } from "@/lib/external-images";
 import { bodyImageId, bodyImagePrefix } from "@/lib/markdown-body-images";
+import { ExternalImageGate } from "./external-image-gate";
 
-export const PublicationImageScope = createContext<{
-  publicationId: string;
-  nodeId: string;
-} | null>(null);
+// 招待ゲストの画面では、通常の本文画像APIの代わりに共有用の取得先を使う。
+export const SharedImagePath = createContext<string | null>(null);
 
 export function MarkdownImage({
   src,
@@ -39,7 +39,7 @@ export function MarkdownImage({
   inert?: boolean;
   thumbnail?: boolean;
 }) {
-  const publication = useContext(PublicationImageScope);
+  const sharedPath = useContext(SharedImagePath);
   const tenant = useSyncExternalStore(
     subscribeTenantSelection,
     getTenantSelectionSnapshot,
@@ -60,9 +60,7 @@ export function MarkdownImage({
   }
   const id = bodyImageId(src);
   if (id) {
-    const path = publication
-      ? `/shared/publications/${publication.publicationId}/nodes/${publication.nodeId}/body-images/${id}`
-      : `/body-images/${id}`;
+    const path = `${sharedPath ?? "/body-images"}/${id}`;
     return (
       <AuthorizedImage
         key={`${tenant}:${path}`}
@@ -80,7 +78,16 @@ export function MarkdownImage({
       </span>
     );
   }
-  return <ExternalImage key={src} src={src} alt={alt} label={label} />;
+  return (
+    <ExternalImageGate
+      key={src}
+      source={src}
+      label={alt || "画像"}
+      host={externalImageHost(src)}
+    >
+      <ExternalImage src={src} alt={alt} label={label} />
+    </ExternalImageGate>
+  );
 }
 
 function ExternalImage({
@@ -180,7 +187,7 @@ function AuthorizedImage({
     return (
       <span
         ref={anchor}
-        className="block h-6 w-full overflow-hidden rounded-sm border bg-muted/35"
+        className="block h-18 w-full overflow-hidden rounded-sm border bg-muted/35"
         data-anchor-ignore=""
         data-anchor-image=""
       >

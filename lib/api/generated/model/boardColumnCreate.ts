@@ -9,9 +9,9 @@
  * ボード列作成リクエストで受け取るschema。
  */
 export interface BoardColumnCreate {
-  name: string;
-  status_key: string;
-  sort_order?: number;
-  wip_limit?: number | null;
   is_done_column?: boolean;
+  name: string;
+  sort_order?: number;
+  status_key: string;
+  wip_limit?: number | null;
 }

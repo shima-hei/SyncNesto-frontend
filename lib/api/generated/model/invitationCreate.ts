@@ -9,12 +9,12 @@
  * 参加期限とメールの宛先だけで始める。
  */
 export interface InvitationCreate {
-  request_id: string;
-  email: string;
   /**
    * @minLength 1
    * @maxLength 255
    */
   display_label: string;
+  email: string;
   participation_expires_at: string;
+  request_id: string;
 }

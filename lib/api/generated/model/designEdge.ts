@@ -12,16 +12,16 @@ import type { ScreenEdgePlacementRead } from "./screenEdgePlacementRead";
  * 遷移・外部キー・論理関連から導出した接続線。
  */
 export interface DesignEdge {
-  id: string;
-  source_id: number;
-  target_id: number;
-  name: string;
-  kind: DesignEdgeKind;
-  condition?: string;
-  mode?: DesignEdgeMode;
   common?: boolean;
+  condition?: string;
   event_pending?: boolean;
-  source_columns?: string[];
-  target_columns?: string[];
+  id: string;
+  kind: DesignEdgeKind;
+  mode?: DesignEdgeMode;
+  name: string;
   route_placement?: ScreenEdgePlacementRead | null;
+  source_columns?: string[];
+  source_id: number;
+  target_columns?: string[];
+  target_id: number;
 }

@@ -9,8 +9,8 @@
  * 要件レビュー更新リクエストで受け取るschema。
  */
 export interface RequirementReviewUpdate {
-  reviewer_id?: number | null;
-  status?: string | null;
   comment?: string | null;
   reviewed_at?: string | null;
+  reviewer_id?: number | null;
+  status?: string | null;
 }

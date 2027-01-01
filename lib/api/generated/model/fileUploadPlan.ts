@@ -11,9 +11,9 @@ import type { FileUploadPlanMode } from "./fileUploadPlanMode";
  * サーバー経由または短期URLによる直接送信の指示。
  */
 export interface FileUploadPlan {
-  mode: FileUploadPlanMode;
-  url?: string | null;
-  headers?: FileUploadPlanHeaders;
-  upload_token?: string | null;
   expires_in?: number | null;
+  headers?: FileUploadPlanHeaders;
+  mode: FileUploadPlanMode;
+  upload_token?: string | null;
+  url?: string | null;
 }

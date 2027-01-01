@@ -12,7 +12,7 @@ import type { TaskRead } from "./taskRead";
  * ガントチャート取得レスポンスschema。
  */
 export interface GanttResponse {
-  tasks: TaskRead[];
   dependencies: TaskDependencyRead[];
   milestones: MilestoneRead[];
+  tasks: TaskRead[];
 }

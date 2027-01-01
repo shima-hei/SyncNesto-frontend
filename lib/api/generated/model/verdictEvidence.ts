@@ -6,6 +6,6 @@
  */
 
 export interface VerdictEvidence {
-  set_id: string;
   entry_id: string;
+  set_id: string;
 }

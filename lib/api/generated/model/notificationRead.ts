@@ -14,16 +14,16 @@ import type { NotificationType } from "./notificationType";
  * 宛先本人だけが取得できる通知。
  */
 export interface NotificationRead {
-  id: number;
-  type: NotificationType;
   actor_user_id: number | null;
-  project_id: number | null;
-  target_type: NotificationTargetType;
-  target_id: string;
-  snapshot: NotificationSnapshot;
   context: NotificationContext;
-  target_status: NotificationReadTargetStatus;
-  is_read: boolean;
-  read_at: string | null;
   created_at: string;
+  id: number;
+  is_read: boolean;
+  project_id: number | null;
+  read_at: string | null;
+  snapshot: NotificationSnapshot;
+  target_id: string;
+  target_status: NotificationReadTargetStatus;
+  target_type: NotificationTargetType;
+  type: NotificationType;
 }

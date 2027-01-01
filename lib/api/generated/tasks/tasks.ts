@@ -135,430 +135,51 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl =
-  (projectId: number, taskId: number) => {
-    return `/projects/${projectId}/tasks/${taskId}/board-placement`;
-  };
-
-/**
- * 列と送り先のカードを指定して並べ替える。
- * @summary Place Task On Board
- */
-export const placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
-  async (
-    projectId: number,
-    taskId: number,
-    taskBoardPlacement: TaskBoardPlacement,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TaskRead> => {
-    return apiClient<TaskRead>(
-      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl(
-        projectId,
-        taskId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(taskBoardPlacement),
-      },
-    );
-  };
-
-export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey =
-  () =>
-    ["placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost"] as const;
-
-export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-        >
-      >,
-      TError,
-      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-      >
-    >,
-    TError,
-    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-        >
-      >,
-      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables
-    > = (props) => {
-      const { projectId, taskId, data } = props ?? {};
-
-      return placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost(
-        projectId,
-        taskId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-      >
-    >
-  >;
-export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationBody =
-  BodyType<TaskBoardPlacement>;
-export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables =
-  { projectId: number; taskId: number; data: BodyType<TaskBoardPlacement> };
-
-/**
- * 列と送り先のカードを指定して並べ替える。
- * @summary Place Task On Board
- */
-export const usePlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-          >
-        >,
-        TError,
-        PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
-      >
-    >,
-    TError,
-    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListBoardsProjectsProjectIdBoardsGetUrl = (
-  projectId: number,
+export const getDeleteBoardColumnBoardColumnsColumnIdDeleteUrl = (
+  columnId: number,
 ) => {
-  return `/projects/${projectId}/boards`;
+  return `/board-columns/${columnId}`;
 };
 
 /**
- * プロジェクト内ボード一覧を取得する。
- * @summary List Boards
+ * ボード列を論理削除する。
+ * @summary Delete Board Column
  */
-export const listBoardsProjectsProjectIdBoardsGet = async (
-  projectId: number,
+export const deleteBoardColumnBoardColumnsColumnIdDelete = async (
+  columnId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<BoardRead[]> => {
-  return apiClient<BoardRead[]>(
-    getListBoardsProjectsProjectIdBoardsGetUrl(projectId),
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteBoardColumnBoardColumnsColumnIdDeleteUrl(columnId),
     {
       ...options,
-      method: "GET",
+      method: "DELETE",
     },
   );
 };
 
-export const getListBoardsProjectsProjectIdBoardsGetQueryKey = (
-  projectId: number,
-) => {
-  const queryKey = [`/projects/${projectId}/boards`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
+export const getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationKey = () =>
+  ["deleteBoardColumnBoardColumnsColumnIdDelete"] as const;
 
-export const getListBoardsProjectsProjectIdBoardsGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListBoardsProjectsProjectIdBoardsGetQueryKey(projectId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
-  > = ({ signal }) =>
-    listBoardsProjectsProjectIdBoardsGet(projectId, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-      TError
-    >;
-  };
-};
-
-export type ListBoardsProjectsProjectIdBoardsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
->;
-export type ListBoardsProjectsProjectIdBoardsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * プロジェクト内ボード一覧を取得する。
- * @summary List Boards
- */
-export function useListBoardsProjectsProjectIdBoardsGet<
-  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内ボード一覧を取得する。
- * @summary List Boards
- */
-export function useListBoardsProjectsProjectIdBoardsGet<
-  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内ボード一覧を取得する。
- * @summary List Boards
- */
-export function useListBoardsProjectsProjectIdBoardsGet<
-  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内ボード一覧を取得する。
- * @summary List Boards
- */
-export function useListBoardsProjectsProjectIdBoardsGet<
-  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-    TError
-  >;
-} {
-  const queryOptions = getListBoardsProjectsProjectIdBoardsGetQueryOptions(
-    projectId,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateBoardProjectsProjectIdBoardsPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/boards`;
-};
-
-/**
- * プロジェクト内にボードを作成する。
- * @summary Create Board
- */
-export const createBoardProjectsProjectIdBoardsPost = async (
-  projectId: number,
-  boardCreate: BoardCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<BoardRead> => {
-  return apiClient<BoardRead>(
-    getCreateBoardProjectsProjectIdBoardsPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(boardCreate),
-    },
-  );
-};
-
-export const getCreateBoardProjectsProjectIdBoardsPostMutationKey = () =>
-  ["createBoardProjectsProjectIdBoardsPost"] as const;
-
-export const getCreateBoardProjectsProjectIdBoardsPostMutationOptions = <
+export const getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
+    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
     TError,
-    CreateBoardProjectsProjectIdBoardsPostMutationVariables,
+    DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
+  Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
   TError,
-  CreateBoardProjectsProjectIdBoardsPostMutationVariables,
+  DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
   TContext
 > => {
-  const mutationKey = getCreateBoardProjectsProjectIdBoardsPostMutationKey();
+  const mutationKey =
+    getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -568,13 +189,127 @@ export const getCreateBoardProjectsProjectIdBoardsPostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
-    CreateBoardProjectsProjectIdBoardsPostMutationVariables
+    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
+    DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables
   > = (props) => {
-    const { projectId, data } = props ?? {};
+    const { columnId } = props ?? {};
 
-    return createBoardProjectsProjectIdBoardsPost(
-      projectId,
+    return deleteBoardColumnBoardColumnsColumnIdDelete(
+      columnId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>
+  >;
+
+export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables = {
+  columnId: number;
+};
+
+/**
+ * ボード列を論理削除する。
+ * @summary Delete Board Column
+ */
+export const useDeleteBoardColumnBoardColumnsColumnIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
+      TError,
+      DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
+  TError,
+  DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getUpdateBoardColumnBoardColumnsColumnIdPatchUrl = (
+  columnId: number,
+) => {
+  return `/board-columns/${columnId}`;
+};
+
+/**
+ * ボード列を更新する。
+ * @summary Update Board Column
+ */
+export const updateBoardColumnBoardColumnsColumnIdPatch = async (
+  columnId: number,
+  boardColumnUpdate: BoardColumnUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BoardColumnRead> => {
+  return apiClient<BoardColumnRead>(
+    getUpdateBoardColumnBoardColumnsColumnIdPatchUrl(columnId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(boardColumnUpdate),
+    },
+  );
+};
+
+export const getUpdateBoardColumnBoardColumnsColumnIdPatchMutationKey = () =>
+  ["updateBoardColumnBoardColumnsColumnIdPatch"] as const;
+
+export const getUpdateBoardColumnBoardColumnsColumnIdPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
+    TError,
+    UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
+  TError,
+  UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getUpdateBoardColumnBoardColumnsColumnIdPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
+    UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables
+  > = (props) => {
+    const { columnId, data } = props ?? {};
+
+    return updateBoardColumnBoardColumnsColumnIdPatch(
+      columnId,
       data,
       requestOptions,
     );
@@ -583,44 +318,143 @@ export const getCreateBoardProjectsProjectIdBoardsPostMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateBoardProjectsProjectIdBoardsPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>
->;
-export type CreateBoardProjectsProjectIdBoardsPostMutationBody =
-  BodyType<BoardCreate>;
-export type CreateBoardProjectsProjectIdBoardsPostMutationError =
+export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>
+  >;
+export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationBody =
+  BodyType<BoardColumnUpdate>;
+export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type CreateBoardProjectsProjectIdBoardsPostMutationVariables = {
-  projectId: number;
-  data: BodyType<BoardCreate>;
+export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables = {
+  columnId: number;
+  data: BodyType<BoardColumnUpdate>;
 };
 
 /**
- * プロジェクト内にボードを作成する。
- * @summary Create Board
+ * ボード列を更新する。
+ * @summary Update Board Column
  */
-export const useCreateBoardProjectsProjectIdBoardsPost = <
+export const useUpdateBoardColumnBoardColumnsColumnIdPatch = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
+      Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
       TError,
-      CreateBoardProjectsProjectIdBoardsPostMutationVariables,
+      UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
+  Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
   TError,
-  CreateBoardProjectsProjectIdBoardsPostMutationVariables,
+  UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
   TContext
 > => {
   return useMutation(
-    getCreateBoardProjectsProjectIdBoardsPostMutationOptions(options),
+    getUpdateBoardColumnBoardColumnsColumnIdPatchMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteBoardBoardsBoardIdDeleteUrl = (boardId: number) => {
+  return `/boards/${boardId}`;
+};
+
+/**
+ * ボードを論理削除する。
+ * @summary Delete Board
+ */
+export const deleteBoardBoardsBoardIdDelete = async (
+  boardId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(getDeleteBoardBoardsBoardIdDeleteUrl(boardId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBoardBoardsBoardIdDeleteMutationKey = () =>
+  ["deleteBoardBoardsBoardIdDelete"] as const;
+
+export const getDeleteBoardBoardsBoardIdDeleteMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
+    TError,
+    DeleteBoardBoardsBoardIdDeleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
+  TError,
+  DeleteBoardBoardsBoardIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteBoardBoardsBoardIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
+    DeleteBoardBoardsBoardIdDeleteMutationVariables
+  > = (props) => {
+    const { boardId } = props ?? {};
+
+    return deleteBoardBoardsBoardIdDelete(boardId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBoardBoardsBoardIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>
+>;
+
+export type DeleteBoardBoardsBoardIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteBoardBoardsBoardIdDeleteMutationVariables = {
+  boardId: number;
+};
+
+/**
+ * ボードを論理削除する。
+ * @summary Delete Board
+ */
+export const useDeleteBoardBoardsBoardIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
+      TError,
+      DeleteBoardBoardsBoardIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
+  TError,
+  DeleteBoardBoardsBoardIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteBoardBoardsBoardIdDeleteMutationOptions(options),
     queryClient,
   );
 };
@@ -946,104 +780,6 @@ export const useUpdateBoardBoardsBoardIdPatch = <
 > => {
   return useMutation(
     getUpdateBoardBoardsBoardIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteBoardBoardsBoardIdDeleteUrl = (boardId: number) => {
-  return `/boards/${boardId}`;
-};
-
-/**
- * ボードを論理削除する。
- * @summary Delete Board
- */
-export const deleteBoardBoardsBoardIdDelete = async (
-  boardId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getDeleteBoardBoardsBoardIdDeleteUrl(boardId), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteBoardBoardsBoardIdDeleteMutationKey = () =>
-  ["deleteBoardBoardsBoardIdDelete"] as const;
-
-export const getDeleteBoardBoardsBoardIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
-    TError,
-    DeleteBoardBoardsBoardIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
-  TError,
-  DeleteBoardBoardsBoardIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteBoardBoardsBoardIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
-    DeleteBoardBoardsBoardIdDeleteMutationVariables
-  > = (props) => {
-    const { boardId } = props ?? {};
-
-    return deleteBoardBoardsBoardIdDelete(boardId, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteBoardBoardsBoardIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>
->;
-
-export type DeleteBoardBoardsBoardIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteBoardBoardsBoardIdDeleteMutationVariables = {
-  boardId: number;
-};
-
-/**
- * ボードを論理削除する。
- * @summary Delete Board
- */
-export const useDeleteBoardBoardsBoardIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
-      TError,
-      DeleteBoardBoardsBoardIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteBoardBoardsBoardIdDelete>>,
-  TError,
-  DeleteBoardBoardsBoardIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteBoardBoardsBoardIdDeleteMutationOptions(options),
     queryClient,
   );
 };
@@ -1394,231 +1130,6 @@ export const useCreateBoardColumnBoardsBoardIdColumnsPost = <
     queryClient,
   );
 };
-export const getUpdateBoardColumnBoardColumnsColumnIdPatchUrl = (
-  columnId: number,
-) => {
-  return `/board-columns/${columnId}`;
-};
-
-/**
- * ボード列を更新する。
- * @summary Update Board Column
- */
-export const updateBoardColumnBoardColumnsColumnIdPatch = async (
-  columnId: number,
-  boardColumnUpdate: BoardColumnUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<BoardColumnRead> => {
-  return apiClient<BoardColumnRead>(
-    getUpdateBoardColumnBoardColumnsColumnIdPatchUrl(columnId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(boardColumnUpdate),
-    },
-  );
-};
-
-export const getUpdateBoardColumnBoardColumnsColumnIdPatchMutationKey = () =>
-  ["updateBoardColumnBoardColumnsColumnIdPatch"] as const;
-
-export const getUpdateBoardColumnBoardColumnsColumnIdPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
-    TError,
-    UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
-  TError,
-  UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getUpdateBoardColumnBoardColumnsColumnIdPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
-    UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables
-  > = (props) => {
-    const { columnId, data } = props ?? {};
-
-    return updateBoardColumnBoardColumnsColumnIdPatch(
-      columnId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>
-  >;
-export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationBody =
-  BodyType<BoardColumnUpdate>;
-export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables = {
-  columnId: number;
-  data: BodyType<BoardColumnUpdate>;
-};
-
-/**
- * ボード列を更新する。
- * @summary Update Board Column
- */
-export const useUpdateBoardColumnBoardColumnsColumnIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
-      TError,
-      UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateBoardColumnBoardColumnsColumnIdPatch>>,
-  TError,
-  UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateBoardColumnBoardColumnsColumnIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteBoardColumnBoardColumnsColumnIdDeleteUrl = (
-  columnId: number,
-) => {
-  return `/board-columns/${columnId}`;
-};
-
-/**
- * ボード列を論理削除する。
- * @summary Delete Board Column
- */
-export const deleteBoardColumnBoardColumnsColumnIdDelete = async (
-  columnId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteBoardColumnBoardColumnsColumnIdDeleteUrl(columnId),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
-
-export const getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationKey = () =>
-  ["deleteBoardColumnBoardColumnsColumnIdDelete"] as const;
-
-export const getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
-    TError,
-    DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
-  TError,
-  DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
-    DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables
-  > = (props) => {
-    const { columnId } = props ?? {};
-
-    return deleteBoardColumnBoardColumnsColumnIdDelete(
-      columnId,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>
-  >;
-
-export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables = {
-  columnId: number;
-};
-
-/**
- * ボード列を論理削除する。
- * @summary Delete Board Column
- */
-export const useDeleteBoardColumnBoardColumnsColumnIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
-      TError,
-      DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteBoardColumnBoardColumnsColumnIdDelete>>,
-  TError,
-  DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteBoardColumnBoardColumnsColumnIdDeleteMutationOptions(options),
-    queryClient,
-  );
-};
 export const getMoveTaskBoardsBoardIdTasksTaskIdMovePostUrl = (
   boardId: number,
   taskId: number,
@@ -1739,292 +1250,130 @@ export const useMoveTaskBoardsBoardIdTasksTaskIdMovePost = <
     queryClient,
   );
 };
-export const getListTaskChangeLogsTasksTaskIdChangeLogsGetUrl = (
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+export const getDeleteMilestoneMilestonesMilestoneIdDeleteUrl = (
+  milestoneId: number,
 ) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/tasks/${taskId}/change-logs?${stringifiedParams}`
-    : `/tasks/${taskId}/change-logs`;
+  return `/milestones/${milestoneId}`;
 };
 
 /**
- * タスク変更履歴一覧を取得する。
- * @summary List Task Change Logs
+ * マイルストーンを論理削除する。
+ * @summary Delete Milestone
  */
-export const listTaskChangeLogsTasksTaskIdChangeLogsGet = async (
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+export const deleteMilestoneMilestonesMilestoneIdDelete = async (
+  milestoneId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<TaskChangeLogListResponse> => {
-  return apiClient<TaskChangeLogListResponse>(
-    getListTaskChangeLogsTasksTaskIdChangeLogsGetUrl(taskId, params),
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteMilestoneMilestonesMilestoneIdDeleteUrl(milestoneId),
     {
       ...options,
-      method: "GET",
+      method: "DELETE",
     },
   );
 };
 
-export const getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryKey = (
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-) => {
-  const queryKey = [
-    `/tasks/${taskId}/change-logs`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
+export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationKey = () =>
+  ["deleteMilestoneMilestonesMilestoneIdDelete"] as const;
 
-export const getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-  >,
+export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryKey(taskId, params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
-  > = ({ signal }) =>
-    listTaskChangeLogsTasksTaskIdChangeLogsGet(taskId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: taskId !== null && taskId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
     TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-      TError
-    >;
-  };
-};
+    DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+  TError,
+  DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getDeleteMilestoneMilestonesMilestoneIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
->;
-export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryError =
-  ErrorType<HTTPValidationError>;
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+    DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables
+  > = (props) => {
+    const { milestoneId } = props ?? {};
 
-/**
- * タスク変更履歴一覧を取得する。
- * @summary List Task Change Logs
- */
-export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params: undefined | ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-          >,
-          TError,
-          Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-    TError
-  >;
-};
-/**
- * タスク変更履歴一覧を取得する。
- * @summary List Task Change Logs
- */
-export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-          >,
-          TError,
-          Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-    TError
-  >;
-};
-/**
- * タスク変更履歴一覧を取得する。
- * @summary List Task Change Logs
- */
-export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-    TError
-  >;
-};
-/**
- * タスク変更履歴一覧を取得する。
- * @summary List Task Change Logs
- */
-export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryOptions(
-      taskId,
-      params,
-      options,
+    return deleteMilestoneMilestonesMilestoneIdDelete(
+      milestoneId,
+      requestOptions,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
-      TError
-    >;
   };
 
-  return withQueryKey(query, queryOptions.queryKey);
-}
+  return { mutationFn, ...mutationOptions };
+};
 
-export const getListTaskCommentsTasksTaskIdCommentsGetUrl = (
-  taskId: number,
-) => {
-  return `/tasks/${taskId}/comments`;
+export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>
+  >;
+
+export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables = {
+  milestoneId: number;
 };
 
 /**
- * タスクコメント一覧を取得する。
- * @summary List Task Comments
+ * マイルストーンを論理削除する。
+ * @summary Delete Milestone
  */
-export const listTaskCommentsTasksTaskIdCommentsGet = async (
-  taskId: number,
+export const useDeleteMilestoneMilestonesMilestoneIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+      TError,
+      DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+  TError,
+  DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getReadMilestoneMilestonesMilestoneIdGetUrl = (
+  milestoneId: number,
+) => {
+  return `/milestones/${milestoneId}`;
+};
+
+/**
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
+ */
+export const readMilestoneMilestonesMilestoneIdGet = async (
+  milestoneId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<TaskCommentRead[]> => {
-  return apiClient<TaskCommentRead[]>(
-    getListTaskCommentsTasksTaskIdCommentsGetUrl(taskId),
+): Promise<MilestoneRead> => {
+  return apiClient<MilestoneRead>(
+    getReadMilestoneMilestonesMilestoneIdGetUrl(milestoneId),
     {
       ...options,
       method: "GET",
@@ -2032,26 +1381,26 @@ export const listTaskCommentsTasksTaskIdCommentsGet = async (
   );
 };
 
-export const getListTaskCommentsTasksTaskIdCommentsGetQueryKey = (
-  taskId: number,
+export const getReadMilestoneMilestonesMilestoneIdGetQueryKey = (
+  milestoneId: number,
 ) => {
-  const queryKey = [`/tasks/${taskId}/comments`] as const;
+  const queryKey = [`/milestones/${milestoneId}`] as const;
   return queryKey as DataTag<
     typeof queryKey,
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     ErrorType<HTTPValidationError>
   >;
 };
 
-export const getListTaskCommentsTasksTaskIdCommentsGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+export const getReadMilestoneMilestonesMilestoneIdGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  milestoneId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
         TError,
         TData
       >
@@ -2063,12 +1412,12 @@ export const getListTaskCommentsTasksTaskIdCommentsGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getListTaskCommentsTasksTaskIdCommentsGetQueryKey(taskId);
+    getReadMilestoneMilestonesMilestoneIdGetQueryKey(milestoneId);
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
   > = ({ signal }) =>
-    listTaskCommentsTasksTaskIdCommentsGet(taskId, {
+    readMilestoneMilestonesMilestoneIdGet(milestoneId, {
       signal,
       ...requestOptions,
     });
@@ -2076,49 +1425,49 @@ export const getListTaskCommentsTasksTaskIdCommentsGetQueryOptions = <
   return {
     queryKey,
     queryFn,
-    enabled: taskId !== null && taskId !== undefined,
+    enabled: milestoneId !== null && milestoneId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     TError,
     TData
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+      Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
       TError
     >;
   };
 };
 
-export type ListTaskCommentsTasksTaskIdCommentsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+export type ReadMilestoneMilestonesMilestoneIdGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
 >;
-export type ListTaskCommentsTasksTaskIdCommentsGetQueryError =
+export type ReadMilestoneMilestonesMilestoneIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * タスクコメント一覧を取得する。
- * @summary List Task Comments
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
  */
-export function useListTaskCommentsTasksTaskIdCommentsGet<
-  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+export function useReadMilestoneMilestonesMilestoneIdGet<
+  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  milestoneId: number,
   options: {
     query: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
         TError,
         TData
       >
     > &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
           TError,
-          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
         >,
         "initialData"
       >;
@@ -2128,32 +1477,32 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     TError
   >;
 };
 /**
- * タスクコメント一覧を取得する。
- * @summary List Task Comments
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
  */
-export function useListTaskCommentsTasksTaskIdCommentsGet<
-  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+export function useReadMilestoneMilestonesMilestoneIdGet<
+  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  milestoneId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
         TError,
         TData
       >
     > &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
           TError,
-          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
         >,
         "initialData"
       >;
@@ -2163,23 +1512,23 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     TError
   >;
 };
 /**
- * タスクコメント一覧を取得する。
- * @summary List Task Comments
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
  */
-export function useListTaskCommentsTasksTaskIdCommentsGet<
-  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+export function useReadMilestoneMilestonesMilestoneIdGet<
+  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  milestoneId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
         TError,
         TData
       >
@@ -2190,23 +1539,23 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     TError
   >;
 };
 /**
- * タスクコメント一覧を取得する。
- * @summary List Task Comments
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
  */
-export function useListTaskCommentsTasksTaskIdCommentsGet<
-  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+export function useReadMilestoneMilestonesMilestoneIdGet<
+  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  milestoneId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
         TError,
         TData
       >
@@ -2217,12 +1566,12 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
     TError
   >;
 } {
-  const queryOptions = getListTaskCommentsTasksTaskIdCommentsGetQueryOptions(
-    taskId,
+  const queryOptions = getReadMilestoneMilestonesMilestoneIdGetQueryOptions(
+    milestoneId,
     options,
   );
 
@@ -2232,7 +1581,7 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+      Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
       TError
     >;
   };
@@ -2240,139 +1589,23 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getCreateTaskCommentTasksTaskIdCommentsPostUrl = (
-  taskId: number,
+export const getUpdateMilestoneMilestonesMilestoneIdPatchUrl = (
+  milestoneId: number,
 ) => {
-  return `/tasks/${taskId}/comments`;
+  return `/milestones/${milestoneId}`;
 };
 
 /**
- * タスクコメントを作成する。
- * @summary Create Task Comment
+ * マイルストーンを更新する。
+ * @summary Update Milestone
  */
-export const createTaskCommentTasksTaskIdCommentsPost = async (
-  taskId: number,
-  taskCommentCreate: TaskCommentCreate,
+export const updateMilestoneMilestonesMilestoneIdPatch = async (
+  milestoneId: number,
+  milestoneUpdate: MilestoneUpdate,
   options?: Parameters<typeof apiClient>[1],
-): Promise<TaskCommentRead> => {
-  return apiClient<TaskCommentRead>(
-    getCreateTaskCommentTasksTaskIdCommentsPostUrl(taskId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskCommentCreate),
-    },
-  );
-};
-
-export const getCreateTaskCommentTasksTaskIdCommentsPostMutationKey = () =>
-  ["createTaskCommentTasksTaskIdCommentsPost"] as const;
-
-export const getCreateTaskCommentTasksTaskIdCommentsPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
-    TError,
-    CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
-  TError,
-  CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCreateTaskCommentTasksTaskIdCommentsPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
-    CreateTaskCommentTasksTaskIdCommentsPostMutationVariables
-  > = (props) => {
-    const { taskId, data } = props ?? {};
-
-    return createTaskCommentTasksTaskIdCommentsPost(
-      taskId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateTaskCommentTasksTaskIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>
-  >;
-export type CreateTaskCommentTasksTaskIdCommentsPostMutationBody =
-  BodyType<TaskCommentCreate>;
-export type CreateTaskCommentTasksTaskIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTaskCommentTasksTaskIdCommentsPostMutationVariables = {
-  taskId: number;
-  data: BodyType<TaskCommentCreate>;
-};
-
-/**
- * タスクコメントを作成する。
- * @summary Create Task Comment
- */
-export const useCreateTaskCommentTasksTaskIdCommentsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
-      TError,
-      CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
-  TError,
-  CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateTaskCommentTasksTaskIdCommentsPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateTaskCommentTaskCommentsCommentIdPatchUrl = (
-  commentId: number,
-) => {
-  return `/task-comments/${commentId}`;
-};
-
-/**
- * タスクコメントを更新する。
- * @summary Update Task Comment
- */
-export const updateTaskCommentTaskCommentsCommentIdPatch = async (
-  commentId: number,
-  taskCommentUpdate: TaskCommentUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskCommentRead> => {
-  return apiClient<TaskCommentRead>(
-    getUpdateTaskCommentTaskCommentsCommentIdPatchUrl(commentId),
+): Promise<MilestoneRead> => {
+  return apiClient<MilestoneRead>(
+    getUpdateMilestoneMilestonesMilestoneIdPatchUrl(milestoneId),
     {
       ...options,
       method: "PATCH",
@@ -2380,33 +1613,32 @@ export const updateTaskCommentTaskCommentsCommentIdPatch = async (
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(taskCommentUpdate),
+      body: JSON.stringify(milestoneUpdate),
     },
   );
 };
 
-export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationKey = () =>
-  ["updateTaskCommentTaskCommentsCommentIdPatch"] as const;
+export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationKey = () =>
+  ["updateMilestoneMilestonesMilestoneIdPatch"] as const;
 
-export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions = <
+export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
     TError,
-    UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+    UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+  Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
   TError,
-  UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+  UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
   TContext
 > => {
-  const mutationKey =
-    getUpdateTaskCommentTaskCommentsCommentIdPatchMutationKey();
+  const mutationKey = getUpdateMilestoneMilestonesMilestoneIdPatchMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -2416,13 +1648,13 @@ export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
-    UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables
+    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
+    UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables
   > = (props) => {
-    const { commentId, data } = props ?? {};
+    const { milestoneId, data } = props ?? {};
 
-    return updateTaskCommentTaskCommentsCommentIdPatch(
-      commentId,
+    return updateMilestoneMilestonesMilestoneIdPatch(
+      milestoneId,
       data,
       requestOptions,
     );
@@ -2431,420 +1663,64 @@ export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationResult =
+export type UpdateMilestoneMilestonesMilestoneIdPatchMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>
+    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>
   >;
-export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationBody =
-  BodyType<TaskCommentUpdate>;
-export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationError =
+export type UpdateMilestoneMilestonesMilestoneIdPatchMutationBody =
+  BodyType<MilestoneUpdate>;
+export type UpdateMilestoneMilestonesMilestoneIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables = {
-  commentId: number;
-  data: BodyType<TaskCommentUpdate>;
+export type UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables = {
+  milestoneId: number;
+  data: BodyType<MilestoneUpdate>;
 };
 
 /**
- * タスクコメントを更新する。
- * @summary Update Task Comment
+ * マイルストーンを更新する。
+ * @summary Update Milestone
  */
-export const useUpdateTaskCommentTaskCommentsCommentIdPatch = <
+export const useUpdateMilestoneMilestonesMilestoneIdPatch = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+      Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
       TError,
-      UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+      UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+  Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
   TError,
-  UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+  UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
   TContext
 > => {
   return useMutation(
-    getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions(options),
+    getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions(options),
     queryClient,
   );
 };
-export const getDeleteTaskCommentTaskCommentsCommentIdDeleteUrl = (
-  commentId: number,
+export const getListBoardsProjectsProjectIdBoardsGetUrl = (
+  projectId: number,
 ) => {
-  return `/task-comments/${commentId}`;
+  return `/projects/${projectId}/boards`;
 };
 
 /**
- * タスクコメントを論理削除する。
- * @summary Delete Task Comment
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
  */
-export const deleteTaskCommentTaskCommentsCommentIdDelete = async (
-  commentId: number,
+export const listBoardsProjectsProjectIdBoardsGet = async (
+  projectId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteTaskCommentTaskCommentsCommentIdDeleteUrl(commentId),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
-
-export const getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationKey = () =>
-  ["deleteTaskCommentTaskCommentsCommentIdDelete"] as const;
-
-export const getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
-    TError,
-    DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
-  TError,
-  DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
-    DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables
-  > = (props) => {
-    const { commentId } = props ?? {};
-
-    return deleteTaskCommentTaskCommentsCommentIdDelete(
-      commentId,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>
-  >;
-
-export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables = {
-  commentId: number;
-};
-
-/**
- * タスクコメントを論理削除する。
- * @summary Delete Task Comment
- */
-export const useDeleteTaskCommentTaskCommentsCommentIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
-      TError,
-      DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
-  TError,
-  DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationOptions(options),
-    queryClient,
-  );
-};
-export const getResolveTaskCommentTaskCommentsCommentIdResolvePostUrl = (
-  commentId: number,
-) => {
-  return `/task-comments/${commentId}/resolve`;
-};
-
-/**
- * タスクコメントを解決済みにする。
- * @summary Resolve Task Comment
- */
-export const resolveTaskCommentTaskCommentsCommentIdResolvePost = async (
-  commentId: number,
-  taskCommentStateUpdate: TaskCommentStateUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskCommentRead> => {
-  return apiClient<TaskCommentRead>(
-    getResolveTaskCommentTaskCommentsCommentIdResolvePostUrl(commentId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskCommentStateUpdate),
-    },
-  );
-};
-
-export const getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationKey =
-  () => ["resolveTaskCommentTaskCommentsCommentIdResolvePost"] as const;
-
-export const getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-      >,
-      TError,
-      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-    >,
-    TError,
-    ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-      >,
-      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables
-    > = (props) => {
-      const { commentId, data } = props ?? {};
-
-      return resolveTaskCommentTaskCommentsCommentIdResolvePost(
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-    >
-  >;
-export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationBody =
-  BodyType<TaskCommentStateUpdate>;
-export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables =
-  { commentId: number; data: BodyType<TaskCommentStateUpdate> };
-
-/**
- * タスクコメントを解決済みにする。
- * @summary Resolve Task Comment
- */
-export const useResolveTaskCommentTaskCommentsCommentIdResolvePost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-      >,
-      TError,
-      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
-  >,
-  TError,
-  ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getReopenTaskCommentTaskCommentsCommentIdReopenPostUrl = (
-  commentId: number,
-) => {
-  return `/task-comments/${commentId}/reopen`;
-};
-
-/**
- * タスクコメントを未解決に戻す。
- * @summary Reopen Task Comment
- */
-export const reopenTaskCommentTaskCommentsCommentIdReopenPost = async (
-  commentId: number,
-  taskCommentStateUpdate: TaskCommentStateUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskCommentRead> => {
-  return apiClient<TaskCommentRead>(
-    getReopenTaskCommentTaskCommentsCommentIdReopenPostUrl(commentId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskCommentStateUpdate),
-    },
-  );
-};
-
-export const getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationKey =
-  () => ["reopenTaskCommentTaskCommentsCommentIdReopenPost"] as const;
-
-export const getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
-      >,
-      TError,
-      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
-    >,
-    TError,
-    ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
-      >,
-      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables
-    > = (props) => {
-      const { commentId, data } = props ?? {};
-
-      return reopenTaskCommentTaskCommentsCommentIdReopenPost(
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>>
-  >;
-export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationBody =
-  BodyType<TaskCommentStateUpdate>;
-export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables =
-  { commentId: number; data: BodyType<TaskCommentStateUpdate> };
-
-/**
- * タスクコメントを未解決に戻す。
- * @summary Reopen Task Comment
- */
-export const useReopenTaskCommentTaskCommentsCommentIdReopenPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
-      >,
-      TError,
-      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>>,
-  TError,
-  ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getListTaskDependenciesTasksTaskIdDependenciesGetUrl = (
-  taskId: number,
-) => {
-  return `/tasks/${taskId}/dependencies`;
-};
-
-/**
- * タスク依存関係一覧を取得する。
- * @summary List Task Dependencies
- */
-export const listTaskDependenciesTasksTaskIdDependenciesGet = async (
-  taskId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskDependencyRead[]> => {
-  return apiClient<TaskDependencyRead[]>(
-    getListTaskDependenciesTasksTaskIdDependenciesGetUrl(taskId),
+): Promise<BoardRead[]> => {
+  return apiClient<BoardRead[]>(
+    getListBoardsProjectsProjectIdBoardsGetUrl(projectId),
     {
       ...options,
       method: "GET",
@@ -2852,30 +1728,26 @@ export const listTaskDependenciesTasksTaskIdDependenciesGet = async (
   );
 };
 
-export const getListTaskDependenciesTasksTaskIdDependenciesGetQueryKey = (
-  taskId: number,
+export const getListBoardsProjectsProjectIdBoardsGetQueryKey = (
+  projectId: number,
 ) => {
-  const queryKey = [`/tasks/${taskId}/dependencies`] as const;
+  const queryKey = [`/projects/${projectId}/boards`] as const;
   return queryKey as DataTag<
     typeof queryKey,
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     ErrorType<HTTPValidationError>
   >;
 };
 
-export const getListTaskDependenciesTasksTaskIdDependenciesGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-  >,
+export const getListBoardsProjectsProjectIdBoardsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  taskId: number,
+  projectId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-        >,
+        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
         TError,
         TData
       >
@@ -2887,674 +1759,12 @@ export const getListTaskDependenciesTasksTaskIdDependenciesGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getListTaskDependenciesTasksTaskIdDependenciesGetQueryKey(taskId);
+    getListBoardsProjectsProjectIdBoardsGetQueryKey(projectId);
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
   > = ({ signal }) =>
-    listTaskDependenciesTasksTaskIdDependenciesGet(taskId, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: taskId !== null && taskId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-      >,
-      TError
-    >;
-  };
-};
-
-export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>
-  >;
-export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * タスク依存関係一覧を取得する。
- * @summary List Task Dependencies
- */
-export function useListTaskDependenciesTasksTaskIdDependenciesGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
-    TError
-  >;
-};
-/**
- * タスク依存関係一覧を取得する。
- * @summary List Task Dependencies
- */
-export function useListTaskDependenciesTasksTaskIdDependenciesGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
-    TError
-  >;
-};
-/**
- * タスク依存関係一覧を取得する。
- * @summary List Task Dependencies
- */
-export function useListTaskDependenciesTasksTaskIdDependenciesGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
-    TError
-  >;
-};
-/**
- * タスク依存関係一覧を取得する。
- * @summary List Task Dependencies
- */
-export function useListTaskDependenciesTasksTaskIdDependenciesGet<
-  TData = Awaited<
-    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListTaskDependenciesTasksTaskIdDependenciesGetQueryOptions(
-      taskId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateTaskDependencyTasksTaskIdDependenciesPostUrl = (
-  taskId: number,
-) => {
-  return `/tasks/${taskId}/dependencies`;
-};
-
-/**
- * タスク依存関係を作成する。
- * @summary Create Task Dependency
- */
-export const createTaskDependencyTasksTaskIdDependenciesPost = async (
-  taskId: number,
-  taskDependencyCreate: TaskDependencyCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskDependencyRead> => {
-  return apiClient<TaskDependencyRead>(
-    getCreateTaskDependencyTasksTaskIdDependenciesPostUrl(taskId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskDependencyCreate),
-    },
-  );
-};
-
-export const getCreateTaskDependencyTasksTaskIdDependenciesPostMutationKey =
-  () => ["createTaskDependencyTasksTaskIdDependenciesPost"] as const;
-
-export const getCreateTaskDependencyTasksTaskIdDependenciesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
-      >,
-      TError,
-      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>,
-    TError,
-    CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateTaskDependencyTasksTaskIdDependenciesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
-      >,
-      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables
-    > = (props) => {
-      const { taskId, data } = props ?? {};
-
-      return createTaskDependencyTasksTaskIdDependenciesPost(
-        taskId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>
-  >;
-export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationBody =
-  BodyType<TaskDependencyCreate>;
-export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables = {
-  taskId: number;
-  data: BodyType<TaskDependencyCreate>;
-};
-
-/**
- * タスク依存関係を作成する。
- * @summary Create Task Dependency
- */
-export const useCreateTaskDependencyTasksTaskIdDependenciesPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
-      >,
-      TError,
-      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>,
-  TError,
-  CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateTaskDependencyTasksTaskIdDependenciesPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchUrl = (
-  dependencyId: number,
-) => {
-  return `/task-dependencies/${dependencyId}`;
-};
-
-/**
- * タスク依存関係を更新する。
- * @summary Update Task Dependency
- */
-export const updateTaskDependencyTaskDependenciesDependencyIdPatch = async (
-  dependencyId: number,
-  taskDependencyUpdate: TaskDependencyUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskDependencyRead> => {
-  return apiClient<TaskDependencyRead>(
-    getUpdateTaskDependencyTaskDependenciesDependencyIdPatchUrl(dependencyId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskDependencyUpdate),
-    },
-  );
-};
-
-export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationKey =
-  () => ["updateTaskDependencyTaskDependenciesDependencyIdPatch"] as const;
-
-export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-      >,
-      TError,
-      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-    >,
-    TError,
-    UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-      >,
-      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables
-    > = (props) => {
-      const { dependencyId, data } = props ?? {};
-
-      return updateTaskDependencyTaskDependenciesDependencyIdPatch(
-        dependencyId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-    >
-  >;
-export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationBody =
-  BodyType<TaskDependencyUpdate>;
-export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables =
-  { dependencyId: number; data: BodyType<TaskDependencyUpdate> };
-
-/**
- * タスク依存関係を更新する。
- * @summary Update Task Dependency
- */
-export const useUpdateTaskDependencyTaskDependenciesDependencyIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-      >,
-      TError,
-      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
-  >,
-  TError,
-  UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteUrl = (
-  dependencyId: number,
-) => {
-  return `/task-dependencies/${dependencyId}`;
-};
-
-/**
- * タスク依存関係を削除する。
- * @summary Delete Task Dependency
- */
-export const deleteTaskDependencyTaskDependenciesDependencyIdDelete = async (
-  dependencyId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteUrl(dependencyId),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
-
-export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationKey =
-  () => ["deleteTaskDependencyTaskDependenciesDependencyIdDelete"] as const;
-
-export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
-        >
-      >,
-      TError,
-      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
-    >,
-    TError,
-    DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
-        >
-      >,
-      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables
-    > = (props) => {
-      const { dependencyId } = props ?? {};
-
-      return deleteTaskDependencyTaskDependenciesDependencyIdDelete(
-        dependencyId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
-    >
-  >;
-
-export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables =
-  { dependencyId: number };
-
-/**
- * タスク依存関係を削除する。
- * @summary Delete Task Dependency
- */
-export const useDeleteTaskDependencyTaskDependenciesDependencyIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
-        >
-      >,
-      TError,
-      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
-  >,
-  TError,
-  DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListTasksProjectsProjectIdTasksGetUrl = (
-  projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["statuses", "exclude_statuses"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/tasks?${stringifiedParams}`
-    : `/projects/${projectId}/tasks`;
-};
-
-/**
- * プロジェクト内タスク一覧を取得する。
- * @summary List Tasks
- */
-export const listTasksProjectsProjectIdTasksGet = async (
-  projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskListResponse> => {
-  return apiClient<TaskListResponse>(
-    getListTasksProjectsProjectIdTasksGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListTasksProjectsProjectIdTasksGetQueryKey = (
-  projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
-) => {
-  const queryKey = [
-    `/projects/${projectId}/tasks`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getListTasksProjectsProjectIdTasksGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListTasksProjectsProjectIdTasksGetQueryKey(projectId, params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
-  > = ({ signal }) =>
-    listTasksProjectsProjectIdTasksGet(projectId, params, {
+    listBoardsProjectsProjectIdBoardsGet(projectId, {
       signal,
       ...requestOptions,
     });
@@ -3565,47 +1775,46 @@ export const getListTasksProjectsProjectIdTasksGetQueryOptions = <
     enabled: projectId !== null && projectId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     TError,
     TData
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+      Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
       TError
     >;
   };
 };
 
-export type ListTasksProjectsProjectIdTasksGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+export type ListBoardsProjectsProjectIdBoardsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
 >;
-export type ListTasksProjectsProjectIdTasksGetQueryError =
+export type ListBoardsProjectsProjectIdBoardsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * プロジェクト内タスク一覧を取得する。
- * @summary List Tasks
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
  */
-export function useListTasksProjectsProjectIdTasksGet<
-  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+export function useListBoardsProjectsProjectIdBoardsGet<
+  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params: undefined | ListTasksProjectsProjectIdTasksGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
         TError,
         TData
       >
     > &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
           TError,
-          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
         >,
         "initialData"
       >;
@@ -3615,33 +1824,32 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     TError
   >;
 };
 /**
- * プロジェクト内タスク一覧を取得する。
- * @summary List Tasks
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
  */
-export function useListTasksProjectsProjectIdTasksGet<
-  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+export function useListBoardsProjectsProjectIdBoardsGet<
+  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
         TError,
         TData
       >
     > &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
           TError,
-          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+          Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>
         >,
         "initialData"
       >;
@@ -3651,24 +1859,23 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     TError
   >;
 };
 /**
- * プロジェクト内タスク一覧を取得する。
- * @summary List Tasks
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
  */
-export function useListTasksProjectsProjectIdTasksGet<
-  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+export function useListBoardsProjectsProjectIdBoardsGet<
+  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
         TError,
         TData
       >
@@ -3679,24 +1886,23 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     TError
   >;
 };
 /**
- * プロジェクト内タスク一覧を取得する。
- * @summary List Tasks
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
  */
-export function useListTasksProjectsProjectIdTasksGet<
-  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+export function useListBoardsProjectsProjectIdBoardsGet<
+  TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListTasksProjectsProjectIdTasksGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
         TError,
         TData
       >
@@ -3707,13 +1913,12 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
     TError
   >;
 } {
-  const queryOptions = getListTasksProjectsProjectIdTasksGetQueryOptions(
+  const queryOptions = getListBoardsProjectsProjectIdBoardsGetQueryOptions(
     projectId,
-    params,
     options,
   );
 
@@ -3723,7 +1928,7 @@ export function useListTasksProjectsProjectIdTasksGet<
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+      Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
       TError
     >;
   };
@@ -3731,23 +1936,23 @@ export function useListTasksProjectsProjectIdTasksGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getCreateTaskProjectsProjectIdTasksPostUrl = (
+export const getCreateBoardProjectsProjectIdBoardsPostUrl = (
   projectId: number,
 ) => {
-  return `/projects/${projectId}/tasks`;
+  return `/projects/${projectId}/boards`;
 };
 
 /**
- * プロジェクト内にタスクを作成する。
- * @summary Create Task
+ * プロジェクト内にボードを作成する。
+ * @summary Create Board
  */
-export const createTaskProjectsProjectIdTasksPost = async (
+export const createBoardProjectsProjectIdBoardsPost = async (
   projectId: number,
-  taskCreate: TaskCreate,
+  boardCreate: BoardCreate,
   options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead> => {
-  return apiClient<TaskRead>(
-    getCreateTaskProjectsProjectIdTasksPostUrl(projectId),
+): Promise<BoardRead> => {
+  return apiClient<BoardRead>(
+    getCreateBoardProjectsProjectIdBoardsPostUrl(projectId),
     {
       ...options,
       method: "POST",
@@ -3755,32 +1960,32 @@ export const createTaskProjectsProjectIdTasksPost = async (
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(taskCreate),
+      body: JSON.stringify(boardCreate),
     },
   );
 };
 
-export const getCreateTaskProjectsProjectIdTasksPostMutationKey = () =>
-  ["createTaskProjectsProjectIdTasksPost"] as const;
+export const getCreateBoardProjectsProjectIdBoardsPostMutationKey = () =>
+  ["createBoardProjectsProjectIdBoardsPost"] as const;
 
-export const getCreateTaskProjectsProjectIdTasksPostMutationOptions = <
+export const getCreateBoardProjectsProjectIdBoardsPostMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+    Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
     TError,
-    CreateTaskProjectsProjectIdTasksPostMutationVariables,
+    CreateBoardProjectsProjectIdBoardsPostMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
   TError,
-  CreateTaskProjectsProjectIdTasksPostMutationVariables,
+  CreateBoardProjectsProjectIdBoardsPostMutationVariables,
   TContext
 > => {
-  const mutationKey = getCreateTaskProjectsProjectIdTasksPostMutationKey();
+  const mutationKey = getCreateBoardProjectsProjectIdBoardsPostMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -3790,12 +1995,12 @@ export const getCreateTaskProjectsProjectIdTasksPostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
-    CreateTaskProjectsProjectIdTasksPostMutationVariables
+    Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
+    CreateBoardProjectsProjectIdBoardsPostMutationVariables
   > = (props) => {
     const { projectId, data } = props ?? {};
 
-    return createTaskProjectsProjectIdTasksPost(
+    return createBoardProjectsProjectIdBoardsPost(
       projectId,
       data,
       requestOptions,
@@ -3805,2347 +2010,47 @@ export const getCreateTaskProjectsProjectIdTasksPostMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateTaskProjectsProjectIdTasksPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>
+export type CreateBoardProjectsProjectIdBoardsPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>
 >;
-export type CreateTaskProjectsProjectIdTasksPostMutationBody =
-  BodyType<TaskCreate>;
-export type CreateTaskProjectsProjectIdTasksPostMutationError =
+export type CreateBoardProjectsProjectIdBoardsPostMutationBody =
+  BodyType<BoardCreate>;
+export type CreateBoardProjectsProjectIdBoardsPostMutationError =
   ErrorType<HTTPValidationError>;
-export type CreateTaskProjectsProjectIdTasksPostMutationVariables = {
+export type CreateBoardProjectsProjectIdBoardsPostMutationVariables = {
   projectId: number;
-  data: BodyType<TaskCreate>;
+  data: BodyType<BoardCreate>;
 };
 
 /**
- * プロジェクト内にタスクを作成する。
- * @summary Create Task
+ * プロジェクト内にボードを作成する。
+ * @summary Create Board
  */
-export const useCreateTaskProjectsProjectIdTasksPost = <
+export const useCreateBoardProjectsProjectIdBoardsPost = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+      Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
       TError,
-      CreateTaskProjectsProjectIdTasksPostMutationVariables,
+      CreateBoardProjectsProjectIdBoardsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+  Awaited<ReturnType<typeof createBoardProjectsProjectIdBoardsPost>>,
   TError,
-  CreateTaskProjectsProjectIdTasksPostMutationVariables,
+  CreateBoardProjectsProjectIdBoardsPostMutationVariables,
   TContext
 > => {
   return useMutation(
-    getCreateTaskProjectsProjectIdTasksPostMutationOptions(options),
+    getCreateBoardProjectsProjectIdBoardsPostMutationOptions(options),
     queryClient,
   );
 };
-export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl = (
-  projectId: number,
-  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["statuses", "exclude_statuses"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/tasks/board-preview?${stringifiedParams}`
-    : `/projects/${projectId}/tasks/board-preview`;
-};
-
-/**
- * 既存の一覧条件に合う列の件数と表示カードを取得する。
- * @summary Read Task Board Preview
- */
-export const readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet = async (
-  projectId: number,
-  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskBoardPreviewResponse> => {
-  return apiClient<TaskBoardPreviewResponse>(
-    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey =
-  (
-    projectId: number,
-    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/tasks/board-preview`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-        >
-      >
-    > = ({ signal }) =>
-      readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >
-  >;
-export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 既存の一覧条件に合う列の件数と表示カードを取得する。
- * @summary Read Task Board Preview
- */
-export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
-  TData = Awaited<
-    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    undefined | ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 既存の一覧条件に合う列の件数と表示カードを取得する。
- * @summary Read Task Board Preview
- */
-export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
-  TData = Awaited<
-    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 既存の一覧条件に合う列の件数と表示カードを取得する。
- * @summary Read Task Board Preview
- */
-export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
-  TData = Awaited<
-    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 既存の一覧条件に合う列の件数と表示カードを取得する。
- * @summary Read Task Board Preview
- */
-export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
-  TData = Awaited<
-    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListTaskTagsProjectsProjectIdTasksTagsGetUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/tasks/tags`;
-};
-
-/**
- * プロジェクト内で利用済みのタスクタグ候補を取得する。
- * @summary List Task Tags
- */
-export const listTaskTagsProjectsProjectIdTasksTagsGet = async (
-  projectId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskTagListResponse> => {
-  return apiClient<TaskTagListResponse>(
-    getListTaskTagsProjectsProjectIdTasksTagsGetUrl(projectId),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListTaskTagsProjectsProjectIdTasksTagsGetQueryKey = (
-  projectId: number,
-) => {
-  const queryKey = [`/projects/${projectId}/tasks/tags`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getListTaskTagsProjectsProjectIdTasksTagsGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListTaskTagsProjectsProjectIdTasksTagsGetQueryKey(projectId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
-  > = ({ signal }) =>
-    listTaskTagsProjectsProjectIdTasksTagsGet(projectId, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-      TError
-    >;
-  };
-};
-
-export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
->;
-export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * プロジェクト内で利用済みのタスクタグ候補を取得する。
- * @summary List Task Tags
- */
-export function useListTaskTagsProjectsProjectIdTasksTagsGet<
-  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内で利用済みのタスクタグ候補を取得する。
- * @summary List Task Tags
- */
-export function useListTaskTagsProjectsProjectIdTasksTagsGet<
-  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内で利用済みのタスクタグ候補を取得する。
- * @summary List Task Tags
- */
-export function useListTaskTagsProjectsProjectIdTasksTagsGet<
-  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクト内で利用済みのタスクタグ候補を取得する。
- * @summary List Task Tags
- */
-export function useListTaskTagsProjectsProjectIdTasksTagsGet<
-  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-    TError
-  >;
-} {
-  const queryOptions = getListTaskTagsProjectsProjectIdTasksTagsGetQueryOptions(
-    projectId,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/tasks/bulk`;
-};
-
-/**
- * 案件の更新権限でタスク一覧の一括編集を保存する。
- * @summary Bulk Update Tasks
- */
-export const bulkUpdateTasksProjectsProjectIdTasksBulkPatch = async (
-  projectId: number,
-  taskBulkUpdate: TaskBulkUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskBulkUpdateResponse> => {
-  return apiClient<TaskBulkUpdateResponse>(
-    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl(projectId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskBulkUpdate),
-    },
-  );
-};
-
-export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey =
-  () => ["bulkUpdateTasksProjectsProjectIdTasksBulkPatch"] as const;
-
-export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
-      >,
-      TError,
-      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
-    TError,
-    BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
-      >,
-      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return bulkUpdateTasksProjectsProjectIdTasksBulkPatch(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>
-  >;
-export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationBody =
-  BodyType<TaskBulkUpdate>;
-export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables = {
-  projectId: number;
-  data: BodyType<TaskBulkUpdate>;
-};
-
-/**
- * 案件の更新権限でタスク一覧の一括編集を保存する。
- * @summary Bulk Update Tasks
- */
-export const useBulkUpdateTasksProjectsProjectIdTasksBulkPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
-      >,
-      TError,
-      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
-  TError,
-  BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getReadTaskTasksTaskIdGetUrl = (taskId: number) => {
-  return `/tasks/${taskId}`;
-};
-
-/**
- * タスク詳細を取得する。
- * @summary Read Task
- */
-export const readTaskTasksTaskIdGet = async (
-  taskId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead> => {
-  return apiClient<TaskRead>(getReadTaskTasksTaskIdGetUrl(taskId), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getReadTaskTasksTaskIdGetQueryKey = (taskId: number) => {
-  const queryKey = [`/tasks/${taskId}`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getReadTaskTasksTaskIdGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getReadTaskTasksTaskIdGetQueryKey(taskId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
-  > = ({ signal }) =>
-    readTaskTasksTaskIdGet(taskId, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: taskId !== null && taskId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-      TError
-    >;
-  };
-};
-
-export type ReadTaskTasksTaskIdGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
->;
-export type ReadTaskTasksTaskIdGetQueryError = ErrorType<HTTPValidationError>;
-
-/**
- * タスク詳細を取得する。
- * @summary Read Task
- */
-export function useReadTaskTasksTaskIdGet<
-  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    TError
-  >;
-};
-/**
- * タスク詳細を取得する。
- * @summary Read Task
- */
-export function useReadTaskTasksTaskIdGet<
-  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    TError
-  >;
-};
-/**
- * タスク詳細を取得する。
- * @summary Read Task
- */
-export function useReadTaskTasksTaskIdGet<
-  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    TError
-  >;
-};
-/**
- * タスク詳細を取得する。
- * @summary Read Task
- */
-export function useReadTaskTasksTaskIdGet<
-  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-    TError
-  >;
-} {
-  const queryOptions = getReadTaskTasksTaskIdGetQueryOptions(taskId, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateTaskTasksTaskIdPatchUrl = (taskId: number) => {
-  return `/tasks/${taskId}`;
-};
-
-/**
- * タスクを更新する。
- * @summary Update Task
- */
-export const updateTaskTasksTaskIdPatch = async (
-  taskId: number,
-  taskUpdate: TaskUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead> => {
-  return apiClient<TaskRead>(getUpdateTaskTasksTaskIdPatchUrl(taskId), {
-    ...options,
-    method: "PATCH",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(taskUpdate),
-  });
-};
-
-export const getUpdateTaskTasksTaskIdPatchMutationKey = () =>
-  ["updateTaskTasksTaskIdPatch"] as const;
-
-export const getUpdateTaskTasksTaskIdPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
-    TError,
-    UpdateTaskTasksTaskIdPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
-  TError,
-  UpdateTaskTasksTaskIdPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUpdateTaskTasksTaskIdPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
-    UpdateTaskTasksTaskIdPatchMutationVariables
-  > = (props) => {
-    const { taskId, data } = props ?? {};
-
-    return updateTaskTasksTaskIdPatch(taskId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateTaskTasksTaskIdPatchMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>
->;
-export type UpdateTaskTasksTaskIdPatchMutationBody = BodyType<TaskUpdate>;
-export type UpdateTaskTasksTaskIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTaskTasksTaskIdPatchMutationVariables = {
-  taskId: number;
-  data: BodyType<TaskUpdate>;
-};
-
-/**
- * タスクを更新する。
- * @summary Update Task
- */
-export const useUpdateTaskTasksTaskIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
-      TError,
-      UpdateTaskTasksTaskIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
-  TError,
-  UpdateTaskTasksTaskIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTaskTasksTaskIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteTaskTasksTaskIdDeleteUrl = (taskId: number) => {
-  return `/tasks/${taskId}`;
-};
-
-/**
- * タスクを論理削除する。
- * @summary Delete Task
- */
-export const deleteTaskTasksTaskIdDelete = async (
-  taskId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getDeleteTaskTasksTaskIdDeleteUrl(taskId), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteTaskTasksTaskIdDeleteMutationKey = () =>
-  ["deleteTaskTasksTaskIdDelete"] as const;
-
-export const getDeleteTaskTasksTaskIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
-    TError,
-    DeleteTaskTasksTaskIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
-  TError,
-  DeleteTaskTasksTaskIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteTaskTasksTaskIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
-    DeleteTaskTasksTaskIdDeleteMutationVariables
-  > = (props) => {
-    const { taskId } = props ?? {};
-
-    return deleteTaskTasksTaskIdDelete(taskId, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteTaskTasksTaskIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>
->;
-
-export type DeleteTaskTasksTaskIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTaskTasksTaskIdDeleteMutationVariables = { taskId: number };
-
-/**
- * タスクを論理削除する。
- * @summary Delete Task
- */
-export const useDeleteTaskTasksTaskIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
-      TError,
-      DeleteTaskTasksTaskIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
-  TError,
-  DeleteTaskTasksTaskIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteTaskTasksTaskIdDeleteMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateTaskPlanningTasksTaskIdPlanningPatchUrl = (
-  taskId: number,
-) => {
-  return `/tasks/${taskId}/planning`;
-};
-
-/**
- * Task行の計画だけを更新し、状態と実績を保持する。
- * @summary Update Task Planning
- */
-export const updateTaskPlanningTasksTaskIdPlanningPatch = async (
-  taskId: number,
-  taskPlanningUpdate: TaskPlanningUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead> => {
-  return apiClient<TaskRead>(
-    getUpdateTaskPlanningTasksTaskIdPlanningPatchUrl(taskId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskPlanningUpdate),
-    },
-  );
-};
-
-export const getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationKey = () =>
-  ["updateTaskPlanningTasksTaskIdPlanningPatch"] as const;
-
-export const getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
-    TError,
-    UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
-  TError,
-  UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
-    UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables
-  > = (props) => {
-    const { taskId, data } = props ?? {};
-
-    return updateTaskPlanningTasksTaskIdPlanningPatch(
-      taskId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>
-  >;
-export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationBody =
-  BodyType<TaskPlanningUpdate>;
-export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables = {
-  taskId: number;
-  data: BodyType<TaskPlanningUpdate>;
-};
-
-/**
- * Task行の計画だけを更新し、状態と実績を保持する。
- * @summary Update Task Planning
- */
-export const useUpdateTaskPlanningTasksTaskIdPlanningPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
-      TError,
-      UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
-  TError,
-  UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getListRequirementTasksRequirementsRequirementIdTasksGetUrl = (
-  requirementId: number,
-) => {
-  return `/requirements/${requirementId}/tasks`;
-};
-
-/**
- * 要件に紐づくタスク一覧を取得する。
- * @summary List Requirement Tasks
- */
-export const listRequirementTasksRequirementsRequirementIdTasksGet = async (
-  requirementId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead[]> => {
-  return apiClient<TaskRead[]>(
-    getListRequirementTasksRequirementsRequirementIdTasksGetUrl(requirementId),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListRequirementTasksRequirementsRequirementIdTasksGetQueryKey =
-  (requirementId: number) => {
-    const queryKey = [`/requirements/${requirementId}/tasks`] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListRequirementTasksRequirementsRequirementIdTasksGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTasksRequirementsRequirementIdTasksGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementTasksRequirementsRequirementIdTasksGetQueryKey(
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-      >
-    > = ({ signal }) =>
-      listRequirementTasksRequirementsRequirementIdTasksGet(requirementId, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: requirementId !== null && requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listRequirementTasksRequirementsRequirementIdTasksGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >
-  >;
-export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件に紐づくタスク一覧を取得する。
- * @summary List Requirement Tasks
- */
-export function useListRequirementTasksRequirementsRequirementIdTasksGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTasksRequirementsRequirementIdTasksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTasksRequirementsRequirementIdTasksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementTasksRequirementsRequirementIdTasksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク一覧を取得する。
- * @summary List Requirement Tasks
- */
-export function useListRequirementTasksRequirementsRequirementIdTasksGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTasksRequirementsRequirementIdTasksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementTasksRequirementsRequirementIdTasksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementTasksRequirementsRequirementIdTasksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク一覧を取得する。
- * @summary List Requirement Tasks
- */
-export function useListRequirementTasksRequirementsRequirementIdTasksGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTasksRequirementsRequirementIdTasksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク一覧を取得する。
- * @summary List Requirement Tasks
- */
-export function useListRequirementTasksRequirementsRequirementIdTasksGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementTasksRequirementsRequirementIdTasksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListRequirementTasksRequirementsRequirementIdTasksGetQueryOptions(
-      requirementId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateRequirementTaskRequirementsRequirementIdTasksPostUrl = (
-  requirementId: number,
-) => {
-  return `/requirements/${requirementId}/tasks`;
-};
-
-/**
- * 要件に紐づくタスクを作成する。
- * @summary Create Requirement Task
- */
-export const createRequirementTaskRequirementsRequirementIdTasksPost = async (
-  requirementId: number,
-  requirementTaskCreate: RequirementTaskCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskRead> => {
-  return apiClient<TaskRead>(
-    getCreateRequirementTaskRequirementsRequirementIdTasksPostUrl(
-      requirementId,
-    ),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(requirementTaskCreate),
-    },
-  );
-};
-
-export const getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationKey =
-  () => ["createRequirementTaskRequirementsRequirementIdTasksPost"] as const;
-
-export const getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementTaskRequirementsRequirementIdTasksPost
-        >
-      >,
-      TError,
-      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
-    >,
-    TError,
-    CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementTaskRequirementsRequirementIdTasksPost
-        >
-      >,
-      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables
-    > = (props) => {
-      const { requirementId, data } = props ?? {};
-
-      return createRequirementTaskRequirementsRequirementIdTasksPost(
-        requirementId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
-    >
-  >;
-export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationBody =
-  BodyType<RequirementTaskCreate>;
-export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables =
-  { requirementId: number; data: BodyType<RequirementTaskCreate> };
-
-/**
- * 要件に紐づくタスクを作成する。
- * @summary Create Requirement Task
- */
-export const useCreateRequirementTaskRequirementsRequirementIdTasksPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementTaskRequirementsRequirementIdTasksPost
-        >
-      >,
-      TError,
-      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
-  >,
-  TError,
-  CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetUrl =
-  (requirementId: number) => {
-    return `/requirements/${requirementId}/task-progress`;
-  };
-
-/**
- * 要件に紐づくタスク進捗を取得する。
- * @summary Read Requirement Task Progress
- */
-export const readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet =
-  async (
-    requirementId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTaskProgressRead> => {
-    return apiClient<RequirementTaskProgressRead>(
-      getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetUrl(
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryKey =
-  (requirementId: number) => {
-    const queryKey = [`/requirements/${requirementId}/task-progress`] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryKey(
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet(
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: requirementId !== null && requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >
-  >;
-export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件に紐づくタスク進捗を取得する。
- * @summary Read Requirement Task Progress
- */
-export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク進捗を取得する。
- * @summary Read Requirement Task Progress
- */
-export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク進捗を取得する。
- * @summary Read Requirement Task Progress
- */
-export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 要件に紐づくタスク進捗を取得する。
- * @summary Read Requirement Task Progress
- */
-export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryOptions(
-      requirementId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostUrl =
-  (requirementId: number) => {
-    return `/requirements/${requirementId}/task-relations`;
-  };
-
-/**
- * 要件タスク関連を作成する。
- * @summary Create Requirement Task Relation
- */
-export const createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost =
-  async (
-    requirementId: number,
-    requirementTaskRelationCreate: RequirementTaskRelationCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTaskRelationRead> => {
-    return apiClient<RequirementTaskRelationRead>(
-      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostUrl(
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementTaskRelationCreate),
-      },
-    );
-  };
-
-export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationKey =
-  () =>
-    [
-      "createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost",
-    ] as const;
-
-export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-        >
-      >,
-      TError,
-      CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-      >
-    >,
-    TError,
-    CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-        >
-      >,
-      CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables
-    > = (props) => {
-      const { requirementId, data } = props ?? {};
-
-      return createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost(
-        requirementId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-      >
-    >
-  >;
-export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationBody =
-  BodyType<RequirementTaskRelationCreate>;
-export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables =
-  { requirementId: number; data: BodyType<RequirementTaskRelationCreate> };
-
-/**
- * 要件タスク関連を作成する。
- * @summary Create Requirement Task Relation
- */
-export const useCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-          >
-        >,
-        TError,
-        CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
-      >
-    >,
-    TError,
-    CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteUrl =
-  (requirementId: number, relationId: number) => {
-    return `/requirements/${requirementId}/task-relations/${relationId}`;
-  };
-
-/**
- * 要件タスク関連を削除する。
- * @summary Delete Requirement Task Relation
- */
-export const deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete =
-  async (
-    requirementId: number,
-    relationId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteUrl(
-        requirementId,
-        relationId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete",
-    ] as const;
-
-export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-        >
-      >,
-      DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables
-    > = (props) => {
-      const { requirementId, relationId } = props ?? {};
-
-      return deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete(
-        requirementId,
-        relationId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables =
-  { requirementId: number; relationId: number };
-
-/**
- * 要件タスク関連を削除する。
- * @summary Delete Requirement Task Relation
- */
-export const useDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getReadGanttProjectsProjectIdGanttGetUrl = (
   projectId: number,
   params?: ReadGanttProjectsProjectIdGanttGetParams,
@@ -6401,6 +2306,388 @@ export function useReadGanttProjectsProjectIdGanttGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getListMilestonesProjectsProjectIdMilestonesGetUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/milestones`;
+};
+
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
+export const listMilestonesProjectsProjectIdMilestonesGet = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MilestoneRead[]> => {
+  return apiClient<MilestoneRead[]>(
+    getListMilestonesProjectsProjectIdMilestonesGetUrl(projectId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListMilestonesProjectsProjectIdMilestonesGetQueryKey = (
+  projectId: number,
+) => {
+  const queryKey = [`/projects/${projectId}/milestones`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListMilestonesProjectsProjectIdMilestonesGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListMilestonesProjectsProjectIdMilestonesGetQueryKey(projectId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>
+  > = ({ signal }) =>
+    listMilestonesProjectsProjectIdMilestonesGet(projectId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListMilestonesProjectsProjectIdMilestonesGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>
+  >;
+export type ListMilestonesProjectsProjectIdMilestonesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
+export function useListMilestonesProjectsProjectIdMilestonesGet<
+  TData = Awaited<
+    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
+export function useListMilestonesProjectsProjectIdMilestonesGet<
+  TData = Awaited<
+    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
+export function useListMilestonesProjectsProjectIdMilestonesGet<
+  TData = Awaited<
+    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
+export function useListMilestonesProjectsProjectIdMilestonesGet<
+  TData = Awaited<
+    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListMilestonesProjectsProjectIdMilestonesGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateMilestoneProjectsProjectIdMilestonesPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/milestones`;
+};
+
+/**
+ * プロジェクト内にマイルストーンを作成する。
+ * @summary Create Milestone
+ */
+export const createMilestoneProjectsProjectIdMilestonesPost = async (
+  projectId: number,
+  milestoneCreate: MilestoneCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MilestoneRead> => {
+  return apiClient<MilestoneRead>(
+    getCreateMilestoneProjectsProjectIdMilestonesPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(milestoneCreate),
+    },
+  );
+};
+
+export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationKey =
+  () => ["createMilestoneProjectsProjectIdMilestonesPost"] as const;
+
+export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+      >,
+      TError,
+      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>,
+    TError,
+    CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateMilestoneProjectsProjectIdMilestonesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+      >,
+      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createMilestoneProjectsProjectIdMilestonesPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateMilestoneProjectsProjectIdMilestonesPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>
+  >;
+export type CreateMilestoneProjectsProjectIdMilestonesPostMutationBody =
+  BodyType<MilestoneCreate>;
+export type CreateMilestoneProjectsProjectIdMilestonesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables = {
+  projectId: number;
+  data: BodyType<MilestoneCreate>;
+};
+
+/**
+ * プロジェクト内にマイルストーンを作成する。
+ * @summary Create Milestone
+ */
+export const useCreateMilestoneProjectsProjectIdMilestonesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+      >,
+      TError,
+      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>,
+  TError,
+  CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions(options),
+    queryClient,
+  );
+};
 export const getListPhasesProjectsProjectIdPhasesGetUrl = (
   projectId: number,
   params?: ListPhasesProjectsProjectIdPhasesGetParams,
@@ -7235,328 +3522,6 @@ export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetUrl = (
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/tasks/effort-summary?${stringifiedParams}`
-    : `/projects/${projectId}/tasks/effort-summary`;
-};
-
-/**
- * ページや折り畳みと独立した一意Task集計。
- * @summary Effort Summary
- */
-export const effortSummaryProjectsProjectIdTasksEffortSummaryGet = async (
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<EffortSummary> => {
-  return apiClient<EffortSummary>(
-    getEffortSummaryProjectsProjectIdTasksEffortSummaryGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryKey = (
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-) => {
-  const queryKey = [
-    `/projects/${projectId}/tasks/effort-summary`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-      >
-    > = ({ signal }) =>
-      effortSummaryProjectsProjectIdTasksEffortSummaryGet(projectId, params, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-        >,
-        TError
-      >;
-    };
-  };
-
-export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >
-  >;
-export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * ページや折り畳みと独立した一意Task集計。
- * @summary Effort Summary
- */
-export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
-  TData = Awaited<
-    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: undefined | EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    TError
-  >;
-};
-/**
- * ページや折り畳みと独立した一意Task集計。
- * @summary Effort Summary
- */
-export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
-  TData = Awaited<
-    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    TError
-  >;
-};
-/**
- * ページや折り畳みと独立した一意Task集計。
- * @summary Effort Summary
- */
-export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
-  TData = Awaited<
-    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    TError
-  >;
-};
-/**
- * ページや折り畳みと独立した一意Task集計。
- * @summary Effort Summary
- */
-export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
-  TData = Awaited<
-    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getListTaskTypesProjectsProjectIdTaskTypesGetUrl = (
   projectId: number,
 ) => {
@@ -8053,22 +4018,45 @@ export const useUpdateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatch = <
     queryClient,
   );
 };
-export const getListMilestonesProjectsProjectIdMilestonesGetUrl = (
+export const getListTasksProjectsProjectIdTasksGetUrl = (
   projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
 ) => {
-  return `/projects/${projectId}/milestones`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["statuses", "exclude_statuses"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/tasks?${stringifiedParams}`
+    : `/projects/${projectId}/tasks`;
 };
 
 /**
- * プロジェクト内マイルストーン一覧を取得する。
- * @summary List Milestones
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
  */
-export const listMilestonesProjectsProjectIdMilestonesGet = async (
+export const listTasksProjectsProjectIdTasksGet = async (
   projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<MilestoneRead[]> => {
-  return apiClient<MilestoneRead[]>(
-    getListMilestonesProjectsProjectIdMilestonesGetUrl(projectId),
+): Promise<TaskListResponse> => {
+  return apiClient<TaskListResponse>(
+    getListTasksProjectsProjectIdTasksGetUrl(projectId, params),
     {
       ...options,
       method: "GET",
@@ -8076,30 +4064,31 @@ export const listMilestonesProjectsProjectIdMilestonesGet = async (
   );
 };
 
-export const getListMilestonesProjectsProjectIdMilestonesGetQueryKey = (
+export const getListTasksProjectsProjectIdTasksGetQueryKey = (
   projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
 ) => {
-  const queryKey = [`/projects/${projectId}/milestones`] as const;
+  const queryKey = [
+    `/projects/${projectId}/tasks`,
+    ...(params ? [params] : []),
+  ] as const;
   return queryKey as DataTag<
     typeof queryKey,
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
     ErrorType<HTTPValidationError>
   >;
 };
 
-export const getListMilestonesProjectsProjectIdMilestonesGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
-  >,
+export const getListTasksProjectsProjectIdTasksGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
-        >,
+        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
         TError,
         TData
       >
@@ -8111,12 +4100,12 @@ export const getListMilestonesProjectsProjectIdMilestonesGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getListMilestonesProjectsProjectIdMilestonesGetQueryKey(projectId);
+    getListTasksProjectsProjectIdTasksGetQueryKey(projectId, params);
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
   > = ({ signal }) =>
-    listMilestonesProjectsProjectIdMilestonesGet(projectId, {
+    listTasksProjectsProjectIdTasksGet(projectId, params, {
       signal,
       ...requestOptions,
     });
@@ -8127,41 +4116,461 @@ export const getListMilestonesProjectsProjectIdMilestonesGetQueryOptions = <
     enabled: projectId !== null && projectId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
     TError,
     TData
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+      Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
       TError
     >;
   };
 };
 
-export type ListMilestonesProjectsProjectIdMilestonesGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>
-  >;
-export type ListMilestonesProjectsProjectIdMilestonesGetQueryError =
+export type ListTasksProjectsProjectIdTasksGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+>;
+export type ListTasksProjectsProjectIdTasksGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * プロジェクト内マイルストーン一覧を取得する。
- * @summary List Milestones
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
  */
-export function useListMilestonesProjectsProjectIdMilestonesGet<
+export function useListTasksProjectsProjectIdTasksGet<
+  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: undefined | ListTasksProjectsProjectIdTasksGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
+export function useListTasksProjectsProjectIdTasksGet<
+  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
+export function useListTasksProjectsProjectIdTasksGet<
+  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
+export function useListTasksProjectsProjectIdTasksGet<
+  TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListTasksProjectsProjectIdTasksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getListTasksProjectsProjectIdTasksGetQueryOptions(
+    projectId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTaskProjectsProjectIdTasksPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/tasks`;
+};
+
+/**
+ * プロジェクト内にタスクを作成する。
+ * @summary Create Task
+ */
+export const createTaskProjectsProjectIdTasksPost = async (
+  projectId: number,
+  taskCreate: TaskCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskRead> => {
+  return apiClient<TaskRead>(
+    getCreateTaskProjectsProjectIdTasksPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskCreate),
+    },
+  );
+};
+
+export const getCreateTaskProjectsProjectIdTasksPostMutationKey = () =>
+  ["createTaskProjectsProjectIdTasksPost"] as const;
+
+export const getCreateTaskProjectsProjectIdTasksPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+    TError,
+    CreateTaskProjectsProjectIdTasksPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+  TError,
+  CreateTaskProjectsProjectIdTasksPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateTaskProjectsProjectIdTasksPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+    CreateTaskProjectsProjectIdTasksPostMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return createTaskProjectsProjectIdTasksPost(
+      projectId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTaskProjectsProjectIdTasksPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>
+>;
+export type CreateTaskProjectsProjectIdTasksPostMutationBody =
+  BodyType<TaskCreate>;
+export type CreateTaskProjectsProjectIdTasksPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateTaskProjectsProjectIdTasksPostMutationVariables = {
+  projectId: number;
+  data: BodyType<TaskCreate>;
+};
+
+/**
+ * プロジェクト内にタスクを作成する。
+ * @summary Create Task
+ */
+export const useCreateTaskProjectsProjectIdTasksPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+      TError,
+      CreateTaskProjectsProjectIdTasksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createTaskProjectsProjectIdTasksPost>>,
+  TError,
+  CreateTaskProjectsProjectIdTasksPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateTaskProjectsProjectIdTasksPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl = (
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["statuses", "exclude_statuses"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/tasks/board-preview?${stringifiedParams}`
+    : `/projects/${projectId}/tasks/board-preview`;
+};
+
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export const readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet = async (
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskBoardPreviewResponse> => {
+  return apiClient<TaskBoardPreviewResponse>(
+    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey =
+  (
+    projectId: number,
+    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/tasks/board-preview`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >
+    > = ({ signal }) =>
+      readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >
+  >;
+export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
   TData = Awaited<
-    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params:
+    undefined | ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
         >,
         TError,
         TData
@@ -8170,11 +4579,15 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
       Pick<
         DefinedInitialDataOptions<
           Awaited<
-            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
           >,
           TError,
           Awaited<
-            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
           >
         >,
         "initialData"
@@ -8185,26 +4598,33 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
     TError
   >;
 };
 /**
- * プロジェクト内マイルストーン一覧を取得する。
- * @summary List Milestones
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
  */
-export function useListMilestonesProjectsProjectIdMilestonesGet<
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
   TData = Awaited<
-    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
         >,
         TError,
         TData
@@ -8213,11 +4633,15 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
       Pick<
         UndefinedInitialDataOptions<
           Awaited<
-            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
           >,
           TError,
           Awaited<
-            ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
           >
         >,
         "initialData"
@@ -8228,26 +4652,33 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
     TError
   >;
 };
 /**
- * プロジェクト内マイルストーン一覧を取得する。
- * @summary List Milestones
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
  */
-export function useListMilestonesProjectsProjectIdMilestonesGet<
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
   TData = Awaited<
-    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
         >,
         TError,
         TData
@@ -8259,26 +4690,33 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
     TError
   >;
 };
 /**
- * プロジェクト内マイルストーン一覧を取得する。
- * @summary List Milestones
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
  */
-export function useListMilestonesProjectsProjectIdMilestonesGet<
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
   TData = Awaited<
-    ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
         >,
         TError,
         TData
@@ -8290,13 +4728,18 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
     TError
   >;
 } {
   const queryOptions =
-    getListMilestonesProjectsProjectIdMilestonesGetQueryOptions(
+    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions(
       projectId,
+      params,
       options,
     );
 
@@ -8306,7 +4749,11 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>>,
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >,
       TError
     >;
   };
@@ -8314,57 +4761,57 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getCreateMilestoneProjectsProjectIdMilestonesPostUrl = (
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl = (
   projectId: number,
 ) => {
-  return `/projects/${projectId}/milestones`;
+  return `/projects/${projectId}/tasks/bulk`;
 };
 
 /**
- * プロジェクト内にマイルストーンを作成する。
- * @summary Create Milestone
+ * 案件の更新権限でタスク一覧の一括編集を保存する。
+ * @summary Bulk Update Tasks
  */
-export const createMilestoneProjectsProjectIdMilestonesPost = async (
+export const bulkUpdateTasksProjectsProjectIdTasksBulkPatch = async (
   projectId: number,
-  milestoneCreate: MilestoneCreate,
+  taskBulkUpdate: TaskBulkUpdate,
   options?: Parameters<typeof apiClient>[1],
-): Promise<MilestoneRead> => {
-  return apiClient<MilestoneRead>(
-    getCreateMilestoneProjectsProjectIdMilestonesPostUrl(projectId),
+): Promise<TaskBulkUpdateResponse> => {
+  return apiClient<TaskBulkUpdateResponse>(
+    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl(projectId),
     {
       ...options,
-      method: "POST",
+      method: "PATCH",
       headers: getHeaders(
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(milestoneCreate),
+      body: JSON.stringify(taskBulkUpdate),
     },
   );
 };
 
-export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationKey =
-  () => ["createMilestoneProjectsProjectIdMilestonesPost"] as const;
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey =
+  () => ["bulkUpdateTasksProjectsProjectIdTasksBulkPatch"] as const;
 
-export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions =
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
       >,
       TError,
-      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
-    Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>,
+    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
     TError,
-    CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+    BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getCreateMilestoneProjectsProjectIdMilestonesPostMutationKey();
+      getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -8375,13 +4822,13 @@ export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions =
 
     const mutationFn: MutationFunction<
       Awaited<
-        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
       >,
-      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables
     > = (props) => {
       const { projectId, data } = props ?? {};
 
-      return createMilestoneProjectsProjectIdMilestonesPost(
+      return bulkUpdateTasksProjectsProjectIdTasksBulkPatch(
         projectId,
         data,
         requestOptions,
@@ -8391,66 +4838,83 @@ export const getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions =
     return { mutationFn, ...mutationOptions };
   };
 
-export type CreateMilestoneProjectsProjectIdMilestonesPostMutationResult =
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>
+    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>
   >;
-export type CreateMilestoneProjectsProjectIdMilestonesPostMutationBody =
-  BodyType<MilestoneCreate>;
-export type CreateMilestoneProjectsProjectIdMilestonesPostMutationError =
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationBody =
+  BodyType<TaskBulkUpdate>;
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables = {
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables = {
   projectId: number;
-  data: BodyType<MilestoneCreate>;
+  data: BodyType<TaskBulkUpdate>;
 };
 
 /**
- * プロジェクト内にマイルストーンを作成する。
- * @summary Create Milestone
+ * 案件の更新権限でタスク一覧の一括編集を保存する。
+ * @summary Bulk Update Tasks
  */
-export const useCreateMilestoneProjectsProjectIdMilestonesPost = <
+export const useBulkUpdateTasksProjectsProjectIdTasksBulkPatch = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
       >,
       TError,
-      CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof createMilestoneProjectsProjectIdMilestonesPost>>,
+  Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
   TError,
-  CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables,
+  BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
   TContext
 > => {
   return useMutation(
-    getCreateMilestoneProjectsProjectIdMilestonesPostMutationOptions(options),
+    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions(options),
     queryClient,
   );
 };
-export const getReadMilestoneMilestonesMilestoneIdGetUrl = (
-  milestoneId: number,
+export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetUrl = (
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
 ) => {
-  return `/milestones/${milestoneId}`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/tasks/effort-summary?${stringifiedParams}`
+    : `/projects/${projectId}/tasks/effort-summary`;
 };
 
 /**
- * マイルストーン詳細を取得する。
- * @summary Read Milestone
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
  */
-export const readMilestoneMilestonesMilestoneIdGet = async (
-  milestoneId: number,
+export const effortSummaryProjectsProjectIdTasksEffortSummaryGet = async (
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<MilestoneRead> => {
-  return apiClient<MilestoneRead>(
-    getReadMilestoneMilestonesMilestoneIdGetUrl(milestoneId),
+): Promise<EffortSummary> => {
+  return apiClient<EffortSummary>(
+    getEffortSummaryProjectsProjectIdTasksEffortSummaryGetUrl(
+      projectId,
+      params,
+    ),
     {
       ...options,
       method: "GET",
@@ -8458,26 +4922,331 @@ export const readMilestoneMilestonesMilestoneIdGet = async (
   );
 };
 
-export const getReadMilestoneMilestonesMilestoneIdGetQueryKey = (
-  milestoneId: number,
+export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryKey = (
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
 ) => {
-  const queryKey = [`/milestones/${milestoneId}`] as const;
+  const queryKey = [
+    `/projects/${projectId}/tasks/effort-summary`,
+    ...(params ? [params] : []),
+  ] as const;
   return queryKey as DataTag<
     typeof queryKey,
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
     ErrorType<HTTPValidationError>
   >;
 };
 
-export const getReadMilestoneMilestonesMilestoneIdGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+export const getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+      >
+    > = ({ signal }) =>
+      effortSummaryProjectsProjectIdTasksEffortSummaryGet(projectId, params, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+        >,
+        TError
+      >;
+    };
+  };
+
+export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >
+  >;
+export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
+export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
+  TData = Awaited<
+    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+  >,
   TError = ErrorType<HTTPValidationError>,
 >(
-  milestoneId: number,
+  projectId: number,
+  params: undefined | EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
+    TError
+  >;
+};
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
+export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
+  TData = Awaited<
+    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+        Awaited<
+          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
+    TError
+  >;
+};
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
+export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
+  TData = Awaited<
+    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
+    TError
+  >;
+};
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
+export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
+  TData = Awaited<
+    ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: EffortSummaryProjectsProjectIdTasksEffortSummaryGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListTaskTagsProjectsProjectIdTasksTagsGetUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/tasks/tags`;
+};
+
+/**
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
+ */
+export const listTaskTagsProjectsProjectIdTasksTagsGet = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskTagListResponse> => {
+  return apiClient<TaskTagListResponse>(
+    getListTaskTagsProjectsProjectIdTasksTagsGetUrl(projectId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTaskTagsProjectsProjectIdTasksTagsGetQueryKey = (
+  projectId: number,
+) => {
+  const queryKey = [`/projects/${projectId}/tasks/tags`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListTaskTagsProjectsProjectIdTasksTagsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
         TError,
         TData
       >
@@ -8489,12 +5258,12 @@ export const getReadMilestoneMilestonesMilestoneIdGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getReadMilestoneMilestonesMilestoneIdGetQueryKey(milestoneId);
+    getListTaskTagsProjectsProjectIdTasksTagsGetQueryKey(projectId);
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
   > = ({ signal }) =>
-    readMilestoneMilestonesMilestoneIdGet(milestoneId, {
+    listTaskTagsProjectsProjectIdTasksTagsGet(projectId, {
       signal,
       ...requestOptions,
     });
@@ -8502,49 +5271,49 @@ export const getReadMilestoneMilestonesMilestoneIdGetQueryOptions = <
   return {
     queryKey,
     queryFn,
-    enabled: milestoneId !== null && milestoneId !== undefined,
+    enabled: projectId !== null && projectId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
     TError,
     TData
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+      Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
       TError
     >;
   };
 };
 
-export type ReadMilestoneMilestonesMilestoneIdGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
+export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
 >;
-export type ReadMilestoneMilestonesMilestoneIdGetQueryError =
+export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * マイルストーン詳細を取得する。
- * @summary Read Milestone
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
  */
-export function useReadMilestoneMilestonesMilestoneIdGet<
-  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+export function useListTaskTagsProjectsProjectIdTasksTagsGet<
+  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  milestoneId: number,
+  projectId: number,
   options: {
     query: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
         TError,
         TData
       >
     > &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
           TError,
-          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
+          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
         >,
         "initialData"
       >;
@@ -8554,32 +5323,32 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
     TError
   >;
 };
 /**
- * マイルストーン詳細を取得する。
- * @summary Read Milestone
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
  */
-export function useReadMilestoneMilestonesMilestoneIdGet<
-  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+export function useListTaskTagsProjectsProjectIdTasksTagsGet<
+  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  milestoneId: number,
+  projectId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
         TError,
         TData
       >
     > &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
           TError,
-          Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>
+          Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>
         >,
         "initialData"
       >;
@@ -8589,23 +5358,23 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
     TError
   >;
 };
 /**
- * マイルストーン詳細を取得する。
- * @summary Read Milestone
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
  */
-export function useReadMilestoneMilestonesMilestoneIdGet<
-  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+export function useListTaskTagsProjectsProjectIdTasksTagsGet<
+  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  milestoneId: number,
+  projectId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
         TError,
         TData
       >
@@ -8616,23 +5385,23 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
     TError
   >;
 };
 /**
- * マイルストーン詳細を取得する。
- * @summary Read Milestone
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
  */
-export function useReadMilestoneMilestonesMilestoneIdGet<
-  TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+export function useListTaskTagsProjectsProjectIdTasksTagsGet<
+  TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
 >(
-  milestoneId: number,
+  projectId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
-        Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+        Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
         TError,
         TData
       >
@@ -8643,12 +5412,12 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<
     QueryKey,
-    Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+    Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
     TError
   >;
 } {
-  const queryOptions = getReadMilestoneMilestonesMilestoneIdGetQueryOptions(
-    milestoneId,
+  const queryOptions = getListTaskTagsProjectsProjectIdTasksTagsGetQueryOptions(
+    projectId,
     options,
   );
 
@@ -8658,7 +5427,7 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
   > & {
     queryKey: DataTag<
       QueryKey,
-      Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
+      Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
       TError
     >;
   };
@@ -8666,56 +5435,1244 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getUpdateMilestoneMilestonesMilestoneIdPatchUrl = (
-  milestoneId: number,
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl =
+  (projectId: number, taskId: number) => {
+    return `/projects/${projectId}/tasks/${taskId}/board-placement`;
+  };
+
+/**
+ * 列と送り先のカードを指定して並べ替える。
+ * @summary Place Task On Board
+ */
+export const placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
+  async (
+    projectId: number,
+    taskId: number,
+    taskBoardPlacement: TaskBoardPlacement,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TaskRead> => {
+    return apiClient<TaskRead>(
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl(
+        projectId,
+        taskId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(taskBoardPlacement),
+      },
+    );
+  };
+
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey =
+  () =>
+    ["placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost"] as const;
+
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+        >
+      >,
+      TError,
+      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >,
+    TError,
+    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+        >
+      >,
+      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables
+    > = (props) => {
+      const { projectId, taskId, data } = props ?? {};
+
+      return placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost(
+        projectId,
+        taskId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >
+  >;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationBody =
+  BodyType<TaskBoardPlacement>;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables =
+  { projectId: number; taskId: number; data: BodyType<TaskBoardPlacement> };
+
+/**
+ * 列と送り先のカードを指定して並べ替える。
+ * @summary Place Task On Board
+ */
+export const usePlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+          >
+        >,
+        TError,
+        PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >,
+    TError,
+    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetUrl =
+  (requirementId: number) => {
+    return `/requirements/${requirementId}/task-progress`;
+  };
+
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
+export const readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet =
+  async (
+    requirementId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTaskProgressRead> => {
+    return apiClient<RequirementTaskProgressRead>(
+      getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetUrl(
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryKey =
+  (requirementId: number) => {
+    const queryKey = [`/requirements/${requirementId}/task-progress`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    requirementId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryKey(
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet(
+        requirementId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: requirementId !== null && requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >
+  >;
+export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
+export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
+export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
+export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
+export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryOptions(
+      requirementId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTaskProgressRequirementsRequirementIdTaskProgressGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostUrl =
+  (requirementId: number) => {
+    return `/requirements/${requirementId}/task-relations`;
+  };
+
+/**
+ * 要件タスク関連を作成する。
+ * @summary Create Requirement Task Relation
+ */
+export const createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost =
+  async (
+    requirementId: number,
+    requirementTaskRelationCreate: RequirementTaskRelationCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTaskRelationRead> => {
+    return apiClient<RequirementTaskRelationRead>(
+      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostUrl(
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementTaskRelationCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationKey =
+  () =>
+    [
+      "createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost",
+    ] as const;
+
+export const getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+        >
+      >,
+      TError,
+      CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+      >
+    >,
+    TError,
+    CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+        >
+      >,
+      CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables
+    > = (props) => {
+      const { requirementId, data } = props ?? {};
+
+      return createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost(
+        requirementId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+      >
+    >
+  >;
+export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationBody =
+  BodyType<RequirementTaskRelationCreate>;
+export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables =
+  { requirementId: number; data: BodyType<RequirementTaskRelationCreate> };
+
+/**
+ * 要件タスク関連を作成する。
+ * @summary Create Requirement Task Relation
+ */
+export const useCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+          >
+        >,
+        TError,
+        CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost
+      >
+    >,
+    TError,
+    CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteUrl =
+  (requirementId: number, relationId: number) => {
+    return `/requirements/${requirementId}/task-relations/${relationId}`;
+  };
+
+/**
+ * 要件タスク関連を削除する。
+ * @summary Delete Requirement Task Relation
+ */
+export const deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete =
+  async (
+    requirementId: number,
+    relationId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteUrl(
+        requirementId,
+        relationId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete",
+    ] as const;
+
+export const getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+        >
+      >,
+      TError,
+      DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+        >
+      >,
+      DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables
+    > = (props) => {
+      const { requirementId, relationId } = props ?? {};
+
+      return deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete(
+        requirementId,
+        relationId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+      >
+    >
+  >;
+
+export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables =
+  { requirementId: number; relationId: number };
+
+/**
+ * 要件タスク関連を削除する。
+ * @summary Delete Requirement Task Relation
+ */
+export const useDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+          >
+        >,
+        TError,
+        DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementTasksRequirementsRequirementIdTasksGetUrl = (
+  requirementId: number,
 ) => {
-  return `/milestones/${milestoneId}`;
+  return `/requirements/${requirementId}/tasks`;
 };
 
 /**
- * マイルストーンを更新する。
- * @summary Update Milestone
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
  */
-export const updateMilestoneMilestonesMilestoneIdPatch = async (
-  milestoneId: number,
-  milestoneUpdate: MilestoneUpdate,
+export const listRequirementTasksRequirementsRequirementIdTasksGet = async (
+  requirementId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<MilestoneRead> => {
-  return apiClient<MilestoneRead>(
-    getUpdateMilestoneMilestonesMilestoneIdPatchUrl(milestoneId),
+): Promise<TaskRead[]> => {
+  return apiClient<TaskRead[]>(
+    getListRequirementTasksRequirementsRequirementIdTasksGetUrl(requirementId),
     {
       ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(milestoneUpdate),
+      method: "GET",
     },
   );
 };
 
-export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationKey = () =>
-  ["updateMilestoneMilestonesMilestoneIdPatch"] as const;
+export const getListRequirementTasksRequirementsRequirementIdTasksGetQueryKey =
+  (requirementId: number) => {
+    const queryKey = [`/requirements/${requirementId}/tasks`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
 
-export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions = <
+export const getListRequirementTasksRequirementsRequirementIdTasksGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    requirementId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementTasksRequirementsRequirementIdTasksGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementTasksRequirementsRequirementIdTasksGetQueryKey(
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+      >
+    > = ({ signal }) =>
+      listRequirementTasksRequirementsRequirementIdTasksGet(requirementId, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: requirementId !== null && requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementTasksRequirementsRequirementIdTasksGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >
+  >;
+export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
+export function useListRequirementTasksRequirementsRequirementIdTasksGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementTasksRequirementsRequirementIdTasksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementTasksRequirementsRequirementIdTasksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementTasksRequirementsRequirementIdTasksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
+export function useListRequirementTasksRequirementsRequirementIdTasksGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementTasksRequirementsRequirementIdTasksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementTasksRequirementsRequirementIdTasksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementTasksRequirementsRequirementIdTasksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
+export function useListRequirementTasksRequirementsRequirementIdTasksGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementTasksRequirementsRequirementIdTasksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
+export function useListRequirementTasksRequirementsRequirementIdTasksGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementTasksRequirementsRequirementIdTasksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementTasksRequirementsRequirementIdTasksGetQueryOptions(
+      requirementId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRequirementTaskRequirementsRequirementIdTasksPostUrl = (
+  requirementId: number,
+) => {
+  return `/requirements/${requirementId}/tasks`;
+};
+
+/**
+ * 要件に紐づくタスクを作成する。
+ * @summary Create Requirement Task
+ */
+export const createRequirementTaskRequirementsRequirementIdTasksPost = async (
+  requirementId: number,
+  requirementTaskCreate: RequirementTaskCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskRead> => {
+  return apiClient<TaskRead>(
+    getCreateRequirementTaskRequirementsRequirementIdTasksPostUrl(
+      requirementId,
+    ),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(requirementTaskCreate),
+    },
+  );
+};
+
+export const getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationKey =
+  () => ["createRequirementTaskRequirementsRequirementIdTasksPost"] as const;
+
+export const getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementTaskRequirementsRequirementIdTasksPost
+        >
+      >,
+      TError,
+      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
+    >,
+    TError,
+    CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementTaskRequirementsRequirementIdTasksPost
+        >
+      >,
+      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables
+    > = (props) => {
+      const { requirementId, data } = props ?? {};
+
+      return createRequirementTaskRequirementsRequirementIdTasksPost(
+        requirementId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
+    >
+  >;
+export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationBody =
+  BodyType<RequirementTaskCreate>;
+export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables =
+  { requirementId: number; data: BodyType<RequirementTaskCreate> };
+
+/**
+ * 要件に紐づくタスクを作成する。
+ * @summary Create Requirement Task
+ */
+export const useCreateRequirementTaskRequirementsRequirementIdTasksPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementTaskRequirementsRequirementIdTasksPost
+        >
+      >,
+      TError,
+      CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createRequirementTaskRequirementsRequirementIdTasksPost>
+  >,
+  TError,
+  CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateRequirementTaskRequirementsRequirementIdTasksPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getDeleteTaskCommentTaskCommentsCommentIdDeleteUrl = (
+  commentId: number,
+) => {
+  return `/task-comments/${commentId}`;
+};
+
+/**
+ * タスクコメントを論理削除する。
+ * @summary Delete Task Comment
+ */
+export const deleteTaskCommentTaskCommentsCommentIdDelete = async (
+  commentId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteTaskCommentTaskCommentsCommentIdDeleteUrl(commentId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationKey = () =>
+  ["deleteTaskCommentTaskCommentsCommentIdDelete"] as const;
+
+export const getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
+    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
     TError,
-    UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
+    DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
+  Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
   TError,
-  UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
+  DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
   TContext
 > => {
-  const mutationKey = getUpdateMilestoneMilestonesMilestoneIdPatchMutationKey();
+  const mutationKey =
+    getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -8725,13 +6682,127 @@ export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
-    UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables
+    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
+    DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables
   > = (props) => {
-    const { milestoneId, data } = props ?? {};
+    const { commentId } = props ?? {};
 
-    return updateMilestoneMilestonesMilestoneIdPatch(
-      milestoneId,
+    return deleteTaskCommentTaskCommentsCommentIdDelete(
+      commentId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>
+  >;
+
+export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables = {
+  commentId: number;
+};
+
+/**
+ * タスクコメントを論理削除する。
+ * @summary Delete Task Comment
+ */
+export const useDeleteTaskCommentTaskCommentsCommentIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
+      TError,
+      DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTaskCommentTaskCommentsCommentIdDelete>>,
+  TError,
+  DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteTaskCommentTaskCommentsCommentIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getUpdateTaskCommentTaskCommentsCommentIdPatchUrl = (
+  commentId: number,
+) => {
+  return `/task-comments/${commentId}`;
+};
+
+/**
+ * タスクコメントを更新する。
+ * @summary Update Task Comment
+ */
+export const updateTaskCommentTaskCommentsCommentIdPatch = async (
+  commentId: number,
+  taskCommentUpdate: TaskCommentUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskCommentRead> => {
+  return apiClient<TaskCommentRead>(
+    getUpdateTaskCommentTaskCommentsCommentIdPatchUrl(commentId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskCommentUpdate),
+    },
+  );
+};
+
+export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationKey = () =>
+  ["updateTaskCommentTaskCommentsCommentIdPatch"] as const;
+
+export const getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+    TError,
+    UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+  TError,
+  UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getUpdateTaskCommentTaskCommentsCommentIdPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
+    UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables
+  > = (props) => {
+    const { commentId, data } = props ?? {};
+
+    return updateTaskCommentTaskCommentsCommentIdPatch(
+      commentId,
       data,
       requestOptions,
     );
@@ -8740,64 +6811,312 @@ export const getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type UpdateMilestoneMilestonesMilestoneIdPatchMutationResult =
+export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>
+    Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>
   >;
-export type UpdateMilestoneMilestonesMilestoneIdPatchMutationBody =
-  BodyType<MilestoneUpdate>;
-export type UpdateMilestoneMilestonesMilestoneIdPatchMutationError =
+export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationBody =
+  BodyType<TaskCommentUpdate>;
+export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables = {
-  milestoneId: number;
-  data: BodyType<MilestoneUpdate>;
+export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables = {
+  commentId: number;
+  data: BodyType<TaskCommentUpdate>;
 };
 
 /**
- * マイルストーンを更新する。
- * @summary Update Milestone
+ * タスクコメントを更新する。
+ * @summary Update Task Comment
  */
-export const useUpdateMilestoneMilestonesMilestoneIdPatch = <
+export const useUpdateTaskCommentTaskCommentsCommentIdPatch = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
+      Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
       TError,
-      UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
+      UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof updateMilestoneMilestonesMilestoneIdPatch>>,
+  Awaited<ReturnType<typeof updateTaskCommentTaskCommentsCommentIdPatch>>,
   TError,
-  UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables,
+  UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables,
   TContext
 > => {
   return useMutation(
-    getUpdateMilestoneMilestonesMilestoneIdPatchMutationOptions(options),
+    getUpdateTaskCommentTaskCommentsCommentIdPatchMutationOptions(options),
     queryClient,
   );
 };
-export const getDeleteMilestoneMilestonesMilestoneIdDeleteUrl = (
-  milestoneId: number,
+export const getReopenTaskCommentTaskCommentsCommentIdReopenPostUrl = (
+  commentId: number,
 ) => {
-  return `/milestones/${milestoneId}`;
+  return `/task-comments/${commentId}/reopen`;
 };
 
 /**
- * マイルストーンを論理削除する。
- * @summary Delete Milestone
+ * タスクコメントを未解決に戻す。
+ * @summary Reopen Task Comment
  */
-export const deleteMilestoneMilestonesMilestoneIdDelete = async (
-  milestoneId: number,
+export const reopenTaskCommentTaskCommentsCommentIdReopenPost = async (
+  commentId: number,
+  taskCommentStateUpdate: TaskCommentStateUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskCommentRead> => {
+  return apiClient<TaskCommentRead>(
+    getReopenTaskCommentTaskCommentsCommentIdReopenPostUrl(commentId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskCommentStateUpdate),
+    },
+  );
+};
+
+export const getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationKey =
+  () => ["reopenTaskCommentTaskCommentsCommentIdReopenPost"] as const;
+
+export const getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
+      >,
+      TError,
+      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
+    >,
+    TError,
+    ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
+      >,
+      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables
+    > = (props) => {
+      const { commentId, data } = props ?? {};
+
+      return reopenTaskCommentTaskCommentsCommentIdReopenPost(
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>>
+  >;
+export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationBody =
+  BodyType<TaskCommentStateUpdate>;
+export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables =
+  { commentId: number; data: BodyType<TaskCommentStateUpdate> };
+
+/**
+ * タスクコメントを未解決に戻す。
+ * @summary Reopen Task Comment
+ */
+export const useReopenTaskCommentTaskCommentsCommentIdReopenPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>
+      >,
+      TError,
+      ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reopenTaskCommentTaskCommentsCommentIdReopenPost>>,
+  TError,
+  ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReopenTaskCommentTaskCommentsCommentIdReopenPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getResolveTaskCommentTaskCommentsCommentIdResolvePostUrl = (
+  commentId: number,
+) => {
+  return `/task-comments/${commentId}/resolve`;
+};
+
+/**
+ * タスクコメントを解決済みにする。
+ * @summary Resolve Task Comment
+ */
+export const resolveTaskCommentTaskCommentsCommentIdResolvePost = async (
+  commentId: number,
+  taskCommentStateUpdate: TaskCommentStateUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskCommentRead> => {
+  return apiClient<TaskCommentRead>(
+    getResolveTaskCommentTaskCommentsCommentIdResolvePostUrl(commentId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskCommentStateUpdate),
+    },
+  );
+};
+
+export const getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationKey =
+  () => ["resolveTaskCommentTaskCommentsCommentIdResolvePost"] as const;
+
+export const getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+      >,
+      TError,
+      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+    >,
+    TError,
+    ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+      >,
+      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables
+    > = (props) => {
+      const { commentId, data } = props ?? {};
+
+      return resolveTaskCommentTaskCommentsCommentIdResolvePost(
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+    >
+  >;
+export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationBody =
+  BodyType<TaskCommentStateUpdate>;
+export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables =
+  { commentId: number; data: BodyType<TaskCommentStateUpdate> };
+
+/**
+ * タスクコメントを解決済みにする。
+ * @summary Resolve Task Comment
+ */
+export const useResolveTaskCommentTaskCommentsCommentIdResolvePost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+      >,
+      TError,
+      ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof resolveTaskCommentTaskCommentsCommentIdResolvePost>
+  >,
+  TError,
+  ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getResolveTaskCommentTaskCommentsCommentIdResolvePostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteUrl = (
+  dependencyId: number,
+) => {
+  return `/task-dependencies/${dependencyId}`;
+};
+
+/**
+ * タスク依存関係を削除する。
+ * @summary Delete Task Dependency
+ */
+export const deleteTaskDependencyTaskDependenciesDependencyIdDelete = async (
+  dependencyId: number,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<void> => {
   return apiClient<void>(
-    getDeleteMilestoneMilestonesMilestoneIdDeleteUrl(milestoneId),
+    getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteUrl(dependencyId),
     {
       ...options,
       method: "DELETE",
@@ -8805,28 +7124,274 @@ export const deleteMilestoneMilestonesMilestoneIdDelete = async (
   );
 };
 
-export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationKey = () =>
-  ["deleteMilestoneMilestonesMilestoneIdDelete"] as const;
+export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationKey =
+  () => ["deleteTaskDependencyTaskDependenciesDependencyIdDelete"] as const;
 
-export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions = <
+export const getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
+        >
+      >,
+      TError,
+      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
+    >,
+    TError,
+    DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
+        >
+      >,
+      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables
+    > = (props) => {
+      const { dependencyId } = props ?? {};
+
+      return deleteTaskDependencyTaskDependenciesDependencyIdDelete(
+        dependencyId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
+    >
+  >;
+
+export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables =
+  { dependencyId: number };
+
+/**
+ * タスク依存関係を削除する。
+ * @summary Delete Task Dependency
+ */
+export const useDeleteTaskDependencyTaskDependenciesDependencyIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete
+        >
+      >,
+      TError,
+      DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof deleteTaskDependencyTaskDependenciesDependencyIdDelete>
+  >,
+  TError,
+  DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchUrl = (
+  dependencyId: number,
+) => {
+  return `/task-dependencies/${dependencyId}`;
+};
+
+/**
+ * タスク依存関係を更新する。
+ * @summary Update Task Dependency
+ */
+export const updateTaskDependencyTaskDependenciesDependencyIdPatch = async (
+  dependencyId: number,
+  taskDependencyUpdate: TaskDependencyUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskDependencyRead> => {
+  return apiClient<TaskDependencyRead>(
+    getUpdateTaskDependencyTaskDependenciesDependencyIdPatchUrl(dependencyId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskDependencyUpdate),
+    },
+  );
+};
+
+export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationKey =
+  () => ["updateTaskDependencyTaskDependenciesDependencyIdPatch"] as const;
+
+export const getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+      >,
+      TError,
+      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+    >,
+    TError,
+    UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+      >,
+      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables
+    > = (props) => {
+      const { dependencyId, data } = props ?? {};
+
+      return updateTaskDependencyTaskDependenciesDependencyIdPatch(
+        dependencyId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+    >
+  >;
+export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationBody =
+  BodyType<TaskDependencyUpdate>;
+export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables =
+  { dependencyId: number; data: BodyType<TaskDependencyUpdate> };
+
+/**
+ * タスク依存関係を更新する。
+ * @summary Update Task Dependency
+ */
+export const useUpdateTaskDependencyTaskDependenciesDependencyIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+      >,
+      TError,
+      UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof updateTaskDependencyTaskDependenciesDependencyIdPatch>
+  >,
+  TError,
+  UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getDeleteTaskTasksTaskIdDeleteUrl = (taskId: number) => {
+  return `/tasks/${taskId}`;
+};
+
+/**
+ * タスクを論理削除する。
+ * @summary Delete Task
+ */
+export const deleteTaskTasksTaskIdDelete = async (
+  taskId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(getDeleteTaskTasksTaskIdDeleteUrl(taskId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTaskTasksTaskIdDeleteMutationKey = () =>
+  ["deleteTaskTasksTaskIdDelete"] as const;
+
+export const getDeleteTaskTasksTaskIdDeleteMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+    Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
     TError,
-    DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+    DeleteTaskTasksTaskIdDeleteMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
   TError,
-  DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+  DeleteTaskTasksTaskIdDeleteMutationVariables,
   TContext
 > => {
-  const mutationKey =
-    getDeleteMilestoneMilestonesMilestoneIdDeleteMutationKey();
+  const mutationKey = getDeleteTaskTasksTaskIdDeleteMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -8836,13 +7401,943 @@ export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
-    DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables
+    Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
+    DeleteTaskTasksTaskIdDeleteMutationVariables
   > = (props) => {
-    const { milestoneId } = props ?? {};
+    const { taskId } = props ?? {};
 
-    return deleteMilestoneMilestonesMilestoneIdDelete(
-      milestoneId,
+    return deleteTaskTasksTaskIdDelete(taskId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTaskTasksTaskIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>
+>;
+
+export type DeleteTaskTasksTaskIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTaskTasksTaskIdDeleteMutationVariables = { taskId: number };
+
+/**
+ * タスクを論理削除する。
+ * @summary Delete Task
+ */
+export const useDeleteTaskTasksTaskIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
+      TError,
+      DeleteTaskTasksTaskIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTaskTasksTaskIdDelete>>,
+  TError,
+  DeleteTaskTasksTaskIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteTaskTasksTaskIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getReadTaskTasksTaskIdGetUrl = (taskId: number) => {
+  return `/tasks/${taskId}`;
+};
+
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
+export const readTaskTasksTaskIdGet = async (
+  taskId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskRead> => {
+  return apiClient<TaskRead>(getReadTaskTasksTaskIdGetUrl(taskId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadTaskTasksTaskIdGetQueryKey = (taskId: number) => {
+  const queryKey = [`/tasks/${taskId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getReadTaskTasksTaskIdGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadTaskTasksTaskIdGetQueryKey(taskId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
+  > = ({ signal }) =>
+    readTaskTasksTaskIdGet(taskId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: taskId !== null && taskId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+      TError
+    >;
+  };
+};
+
+export type ReadTaskTasksTaskIdGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
+>;
+export type ReadTaskTasksTaskIdGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
+export function useReadTaskTasksTaskIdGet<
+  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    TError
+  >;
+};
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
+export function useReadTaskTasksTaskIdGet<
+  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    TError
+  >;
+};
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
+export function useReadTaskTasksTaskIdGet<
+  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    TError
+  >;
+};
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
+export function useReadTaskTasksTaskIdGet<
+  TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getReadTaskTasksTaskIdGetQueryOptions(taskId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateTaskTasksTaskIdPatchUrl = (taskId: number) => {
+  return `/tasks/${taskId}`;
+};
+
+/**
+ * タスクを更新する。
+ * @summary Update Task
+ */
+export const updateTaskTasksTaskIdPatch = async (
+  taskId: number,
+  taskUpdate: TaskUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskRead> => {
+  return apiClient<TaskRead>(getUpdateTaskTasksTaskIdPatchUrl(taskId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(taskUpdate),
+  });
+};
+
+export const getUpdateTaskTasksTaskIdPatchMutationKey = () =>
+  ["updateTaskTasksTaskIdPatch"] as const;
+
+export const getUpdateTaskTasksTaskIdPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
+    TError,
+    UpdateTaskTasksTaskIdPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
+  TError,
+  UpdateTaskTasksTaskIdPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTaskTasksTaskIdPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
+    UpdateTaskTasksTaskIdPatchMutationVariables
+  > = (props) => {
+    const { taskId, data } = props ?? {};
+
+    return updateTaskTasksTaskIdPatch(taskId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTaskTasksTaskIdPatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>
+>;
+export type UpdateTaskTasksTaskIdPatchMutationBody = BodyType<TaskUpdate>;
+export type UpdateTaskTasksTaskIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTaskTasksTaskIdPatchMutationVariables = {
+  taskId: number;
+  data: BodyType<TaskUpdate>;
+};
+
+/**
+ * タスクを更新する。
+ * @summary Update Task
+ */
+export const useUpdateTaskTasksTaskIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
+      TError,
+      UpdateTaskTasksTaskIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTaskTasksTaskIdPatch>>,
+  TError,
+  UpdateTaskTasksTaskIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTaskTasksTaskIdPatchMutationOptions(options),
+    queryClient,
+  );
+};
+export const getListTaskChangeLogsTasksTaskIdChangeLogsGetUrl = (
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/tasks/${taskId}/change-logs?${stringifiedParams}`
+    : `/tasks/${taskId}/change-logs`;
+};
+
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
+export const listTaskChangeLogsTasksTaskIdChangeLogsGet = async (
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskChangeLogListResponse> => {
+  return apiClient<TaskChangeLogListResponse>(
+    getListTaskChangeLogsTasksTaskIdChangeLogsGetUrl(taskId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryKey = (
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+) => {
+  const queryKey = [
+    `/tasks/${taskId}/change-logs`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryKey(taskId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
+  > = ({ signal }) =>
+    listTaskChangeLogsTasksTaskIdChangeLogsGet(taskId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: taskId !== null && taskId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
+>;
+export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
+export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params: undefined | ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+          >,
+          TError,
+          Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    TError
+  >;
+};
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
+export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+          >,
+          TError,
+          Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    TError
+  >;
+};
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
+export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    TError
+  >;
+};
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
+export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: ListTaskChangeLogsTasksTaskIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTaskChangeLogsTasksTaskIdChangeLogsGetQueryOptions(
+      taskId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListTaskCommentsTasksTaskIdCommentsGetUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/comments`;
+};
+
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
+export const listTaskCommentsTasksTaskIdCommentsGet = async (
+  taskId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskCommentRead[]> => {
+  return apiClient<TaskCommentRead[]>(
+    getListTaskCommentsTasksTaskIdCommentsGetUrl(taskId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTaskCommentsTasksTaskIdCommentsGetQueryKey = (
+  taskId: number,
+) => {
+  const queryKey = [`/tasks/${taskId}/comments`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListTaskCommentsTasksTaskIdCommentsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListTaskCommentsTasksTaskIdCommentsGetQueryKey(taskId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+  > = ({ signal }) =>
+    listTaskCommentsTasksTaskIdCommentsGet(taskId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: taskId !== null && taskId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListTaskCommentsTasksTaskIdCommentsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+>;
+export type ListTaskCommentsTasksTaskIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
+export function useListTaskCommentsTasksTaskIdCommentsGet<
+  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
+export function useListTaskCommentsTasksTaskIdCommentsGet<
+  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
+export function useListTaskCommentsTasksTaskIdCommentsGet<
+  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
+export function useListTaskCommentsTasksTaskIdCommentsGet<
+  TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getListTaskCommentsTasksTaskIdCommentsGetQueryOptions(
+    taskId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTaskCommentTasksTaskIdCommentsPostUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/comments`;
+};
+
+/**
+ * タスクコメントを作成する。
+ * @summary Create Task Comment
+ */
+export const createTaskCommentTasksTaskIdCommentsPost = async (
+  taskId: number,
+  taskCommentCreate: TaskCommentCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskCommentRead> => {
+  return apiClient<TaskCommentRead>(
+    getCreateTaskCommentTasksTaskIdCommentsPostUrl(taskId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskCommentCreate),
+    },
+  );
+};
+
+export const getCreateTaskCommentTasksTaskIdCommentsPostMutationKey = () =>
+  ["createTaskCommentTasksTaskIdCommentsPost"] as const;
+
+export const getCreateTaskCommentTasksTaskIdCommentsPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
+    TError,
+    CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
+  TError,
+  CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateTaskCommentTasksTaskIdCommentsPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
+    CreateTaskCommentTasksTaskIdCommentsPostMutationVariables
+  > = (props) => {
+    const { taskId, data } = props ?? {};
+
+    return createTaskCommentTasksTaskIdCommentsPost(
+      taskId,
+      data,
       requestOptions,
     );
   };
@@ -8850,43 +8345,548 @@ export const getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationResult =
+export type CreateTaskCommentTasksTaskIdCommentsPostMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>
+    Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>
   >;
-
-export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationError =
+export type CreateTaskCommentTasksTaskIdCommentsPostMutationBody =
+  BodyType<TaskCommentCreate>;
+export type CreateTaskCommentTasksTaskIdCommentsPostMutationError =
   ErrorType<HTTPValidationError>;
-export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables = {
-  milestoneId: number;
+export type CreateTaskCommentTasksTaskIdCommentsPostMutationVariables = {
+  taskId: number;
+  data: BodyType<TaskCommentCreate>;
 };
 
 /**
- * マイルストーンを論理削除する。
- * @summary Delete Milestone
+ * タスクコメントを作成する。
+ * @summary Create Task Comment
  */
-export const useDeleteMilestoneMilestonesMilestoneIdDelete = <
+export const useCreateTaskCommentTasksTaskIdCommentsPost = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+      Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
       TError,
-      DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+      CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof deleteMilestoneMilestonesMilestoneIdDelete>>,
+  Awaited<ReturnType<typeof createTaskCommentTasksTaskIdCommentsPost>>,
   TError,
-  DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables,
+  CreateTaskCommentTasksTaskIdCommentsPostMutationVariables,
   TContext
 > => {
   return useMutation(
-    getDeleteMilestoneMilestonesMilestoneIdDeleteMutationOptions(options),
+    getCreateTaskCommentTasksTaskIdCommentsPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getListTaskDependenciesTasksTaskIdDependenciesGetUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/dependencies`;
+};
+
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
+export const listTaskDependenciesTasksTaskIdDependenciesGet = async (
+  taskId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskDependencyRead[]> => {
+  return apiClient<TaskDependencyRead[]>(
+    getListTaskDependenciesTasksTaskIdDependenciesGetUrl(taskId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTaskDependenciesTasksTaskIdDependenciesGetQueryKey = (
+  taskId: number,
+) => {
+  const queryKey = [`/tasks/${taskId}/dependencies`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListTaskDependenciesTasksTaskIdDependenciesGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListTaskDependenciesTasksTaskIdDependenciesGetQueryKey(taskId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>
+  > = ({ signal }) =>
+    listTaskDependenciesTasksTaskIdDependenciesGet(taskId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: taskId !== null && taskId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+      >,
+      TError
+    >;
+  };
+};
+
+export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>
+  >;
+export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
+export function useListTaskDependenciesTasksTaskIdDependenciesGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    TError
+  >;
+};
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
+export function useListTaskDependenciesTasksTaskIdDependenciesGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    TError
+  >;
+};
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
+export function useListTaskDependenciesTasksTaskIdDependenciesGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    TError
+  >;
+};
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
+export function useListTaskDependenciesTasksTaskIdDependenciesGet<
+  TData = Awaited<
+    ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTaskDependenciesTasksTaskIdDependenciesGetQueryOptions(
+      taskId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTaskDependencyTasksTaskIdDependenciesPostUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/dependencies`;
+};
+
+/**
+ * タスク依存関係を作成する。
+ * @summary Create Task Dependency
+ */
+export const createTaskDependencyTasksTaskIdDependenciesPost = async (
+  taskId: number,
+  taskDependencyCreate: TaskDependencyCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskDependencyRead> => {
+  return apiClient<TaskDependencyRead>(
+    getCreateTaskDependencyTasksTaskIdDependenciesPostUrl(taskId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskDependencyCreate),
+    },
+  );
+};
+
+export const getCreateTaskDependencyTasksTaskIdDependenciesPostMutationKey =
+  () => ["createTaskDependencyTasksTaskIdDependenciesPost"] as const;
+
+export const getCreateTaskDependencyTasksTaskIdDependenciesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
+      >,
+      TError,
+      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>,
+    TError,
+    CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateTaskDependencyTasksTaskIdDependenciesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
+      >,
+      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables
+    > = (props) => {
+      const { taskId, data } = props ?? {};
+
+      return createTaskDependencyTasksTaskIdDependenciesPost(
+        taskId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>
+  >;
+export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationBody =
+  BodyType<TaskDependencyCreate>;
+export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables = {
+  taskId: number;
+  data: BodyType<TaskDependencyCreate>;
+};
+
+/**
+ * タスク依存関係を作成する。
+ * @summary Create Task Dependency
+ */
+export const useCreateTaskDependencyTasksTaskIdDependenciesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>
+      >,
+      TError,
+      CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createTaskDependencyTasksTaskIdDependenciesPost>>,
+  TError,
+  CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateTaskDependencyTasksTaskIdDependenciesPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getUpdateTaskPlanningTasksTaskIdPlanningPatchUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/planning`;
+};
+
+/**
+ * Task行の計画だけを更新し、状態と実績を保持する。
+ * @summary Update Task Planning
+ */
+export const updateTaskPlanningTasksTaskIdPlanningPatch = async (
+  taskId: number,
+  taskPlanningUpdate: TaskPlanningUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskRead> => {
+  return apiClient<TaskRead>(
+    getUpdateTaskPlanningTasksTaskIdPlanningPatchUrl(taskId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskPlanningUpdate),
+    },
+  );
+};
+
+export const getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationKey = () =>
+  ["updateTaskPlanningTasksTaskIdPlanningPatch"] as const;
+
+export const getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
+    TError,
+    UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
+  TError,
+  UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
+    UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables
+  > = (props) => {
+    const { taskId, data } = props ?? {};
+
+    return updateTaskPlanningTasksTaskIdPlanningPatch(
+      taskId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>
+  >;
+export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationBody =
+  BodyType<TaskPlanningUpdate>;
+export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables = {
+  taskId: number;
+  data: BodyType<TaskPlanningUpdate>;
+};
+
+/**
+ * Task行の計画だけを更新し、状態と実績を保持する。
+ * @summary Update Task Planning
+ */
+export const useUpdateTaskPlanningTasksTaskIdPlanningPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
+      TError,
+      UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTaskPlanningTasksTaskIdPlanningPatch>>,
+  TError,
+  UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTaskPlanningTasksTaskIdPlanningPatchMutationOptions(options),
     queryClient,
   );
 };

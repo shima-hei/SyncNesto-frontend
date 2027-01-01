@@ -90,145 +90,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getInvitationInspectGuestInvitationsInvitationIdInspectPostUrl = (
-  invitationId: string,
-) => {
-  return `/guest-invitations/${invitationId}/inspect`;
-};
-
-/**
- * リンクの生tokenを短期の別secretへ交換する。
- * @summary Invitation Inspect
- */
-export const invitationInspectGuestInvitationsInvitationIdInspectPost = async (
-  invitationId: string,
-  invitationToken: InvitationToken,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<InvitationRecipientRead> => {
-  return apiClient<InvitationRecipientRead>(
-    getInvitationInspectGuestInvitationsInvitationIdInspectPostUrl(
-      invitationId,
-    ),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(invitationToken),
-    },
-  );
-};
-
-export const getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationKey =
-  () => ["invitationInspectGuestInvitationsInvitationIdInspectPost"] as const;
-
-export const getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
-        >
-      >,
-      TError,
-      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof invitationInspectGuestInvitationsInvitationIdInspectPost
-      >
-    >,
-    TError,
-    InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
-        >
-      >,
-      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables
-    > = (props) => {
-      const { invitationId, data } = props ?? {};
-
-      return invitationInspectGuestInvitationsInvitationIdInspectPost(
-        invitationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof invitationInspectGuestInvitationsInvitationIdInspectPost
-      >
-    >
-  >;
-export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationBody =
-  BodyType<InvitationToken>;
-export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables =
-  { invitationId: string; data: BodyType<InvitationToken> };
-
-/**
- * リンクの生tokenを短期の別secretへ交換する。
- * @summary Invitation Inspect
- */
-export const useInvitationInspectGuestInvitationsInvitationIdInspectPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
-        >
-      >,
-      TError,
-      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof invitationInspectGuestInvitationsInvitationIdInspectPost>
-  >,
-  TError,
-  InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getInvitationReadGuestInvitationsInvitationIdGetUrl = (
   invitationId: string,
 ) => {
@@ -490,147 +351,6 @@ export function useInvitationReadGuestInvitationsInvitationIdGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostUrl =
-  (invitationId: string) => {
-    return `/guest-invitations/${invitationId}/register`;
-  };
-
-/**
- * 招待メールを確認した未登録本人だけが初回設定する。
- * @summary Invitation Register
- */
-export const invitationRegisterGuestInvitationsInvitationIdRegisterPost =
-  async (
-    invitationId: string,
-    invitationRegister: InvitationRegister,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<InvitationRecipientRead> => {
-    return apiClient<InvitationRecipientRead>(
-      getInvitationRegisterGuestInvitationsInvitationIdRegisterPostUrl(
-        invitationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(invitationRegister),
-      },
-    );
-  };
-
-export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationKey =
-  () => ["invitationRegisterGuestInvitationsInvitationIdRegisterPost"] as const;
-
-export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-        >
-      >,
-      TError,
-      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-      >
-    >,
-    TError,
-    InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-        >
-      >,
-      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables
-    > = (props) => {
-      const { invitationId, data } = props ?? {};
-
-      return invitationRegisterGuestInvitationsInvitationIdRegisterPost(
-        invitationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-      >
-    >
-  >;
-export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationBody =
-  BodyType<InvitationRegister>;
-export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables =
-  { invitationId: string; data: BodyType<InvitationRegister> };
-
-/**
- * 招待メールを確認した未登録本人だけが初回設定する。
- * @summary Invitation Register
- */
-export const useInvitationRegisterGuestInvitationsInvitationIdRegisterPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-        >
-      >,
-      TError,
-      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
-    >
-  >,
-  TError,
-  InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getInvitationAcceptGuestInvitationsInvitationIdAcceptPostUrl = (
   invitationId: string,
 ) => {
@@ -898,6 +618,286 @@ export const useInvitationDeclineGuestInvitationsInvitationIdDeclinePost = <
 > => {
   return useMutation(
     getInvitationDeclineGuestInvitationsInvitationIdDeclinePostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getInvitationInspectGuestInvitationsInvitationIdInspectPostUrl = (
+  invitationId: string,
+) => {
+  return `/guest-invitations/${invitationId}/inspect`;
+};
+
+/**
+ * リンクの生tokenを短期の別secretへ交換する。
+ * @summary Invitation Inspect
+ */
+export const invitationInspectGuestInvitationsInvitationIdInspectPost = async (
+  invitationId: string,
+  invitationToken: InvitationToken,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<InvitationRecipientRead> => {
+  return apiClient<InvitationRecipientRead>(
+    getInvitationInspectGuestInvitationsInvitationIdInspectPostUrl(
+      invitationId,
+    ),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(invitationToken),
+    },
+  );
+};
+
+export const getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationKey =
+  () => ["invitationInspectGuestInvitationsInvitationIdInspectPost"] as const;
+
+export const getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
+        >
+      >,
+      TError,
+      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof invitationInspectGuestInvitationsInvitationIdInspectPost
+      >
+    >,
+    TError,
+    InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
+        >
+      >,
+      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables
+    > = (props) => {
+      const { invitationId, data } = props ?? {};
+
+      return invitationInspectGuestInvitationsInvitationIdInspectPost(
+        invitationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof invitationInspectGuestInvitationsInvitationIdInspectPost
+      >
+    >
+  >;
+export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationBody =
+  BodyType<InvitationToken>;
+export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables =
+  { invitationId: string; data: BodyType<InvitationToken> };
+
+/**
+ * リンクの生tokenを短期の別secretへ交換する。
+ * @summary Invitation Inspect
+ */
+export const useInvitationInspectGuestInvitationsInvitationIdInspectPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationInspectGuestInvitationsInvitationIdInspectPost
+        >
+      >,
+      TError,
+      InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof invitationInspectGuestInvitationsInvitationIdInspectPost>
+  >,
+  TError,
+  InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getInvitationInspectGuestInvitationsInvitationIdInspectPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostUrl =
+  (invitationId: string) => {
+    return `/guest-invitations/${invitationId}/register`;
+  };
+
+/**
+ * 招待メールを確認した未登録本人だけが初回設定する。
+ * @summary Invitation Register
+ */
+export const invitationRegisterGuestInvitationsInvitationIdRegisterPost =
+  async (
+    invitationId: string,
+    invitationRegister: InvitationRegister,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<InvitationRecipientRead> => {
+    return apiClient<InvitationRecipientRead>(
+      getInvitationRegisterGuestInvitationsInvitationIdRegisterPostUrl(
+        invitationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(invitationRegister),
+      },
+    );
+  };
+
+export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationKey =
+  () => ["invitationRegisterGuestInvitationsInvitationIdRegisterPost"] as const;
+
+export const getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+        >
+      >,
+      TError,
+      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+      >
+    >,
+    TError,
+    InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+        >
+      >,
+      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables
+    > = (props) => {
+      const { invitationId, data } = props ?? {};
+
+      return invitationRegisterGuestInvitationsInvitationIdRegisterPost(
+        invitationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+      >
+    >
+  >;
+export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationBody =
+  BodyType<InvitationRegister>;
+export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables =
+  { invitationId: string; data: BodyType<InvitationRegister> };
+
+/**
+ * 招待メールを確認した未登録本人だけが初回設定する。
+ * @summary Invitation Register
+ */
+export const useInvitationRegisterGuestInvitationsInvitationIdRegisterPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+        >
+      >,
+      TError,
+      InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof invitationRegisterGuestInvitationsInvitationIdRegisterPost
+    >
+  >,
+  TError,
+  InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getInvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationOptions(
       options,
     ),
     queryClient,

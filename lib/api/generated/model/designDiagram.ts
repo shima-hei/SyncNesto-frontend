@@ -12,10 +12,10 @@ import type { DesignNode } from "./designNode";
  * 図と一覧の共通プロジェクション。
  */
 export interface DesignDiagram {
+  edges: DesignEdge[];
+  has_more_references?: boolean;
   kind: DesignDiagramKind;
   nodes: DesignNode[];
-  edges: DesignEdge[];
-  total: number;
   reference_ids?: number[];
-  has_more_references?: boolean;
+  total: number;
 }

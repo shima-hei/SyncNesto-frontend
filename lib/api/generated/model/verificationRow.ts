@@ -9,17 +9,17 @@ import type { VerificationRowMethod } from "./verificationRowMethod";
 import type { VerificationTestTarget } from "./verificationTestTarget";
 
 export interface VerificationRow {
-  id: string;
-  reference?: VerificationQuote;
   /** @maxLength 4000 */
   description?: string;
-  method?: VerificationRowMethod;
-  /** @maxItems 1000 */
-  targets?: VerificationTestTarget[];
+  id: string;
   /** @maxLength 4000 */
   manual_plan?: string;
+  method?: VerificationRowMethod;
   /** @maxLength 4000 */
   not_applicable_reason?: string;
   /** @maxLength 8000 */
   notes?: string;
+  reference?: VerificationQuote;
+  /** @maxItems 1000 */
+  targets?: VerificationTestTarget[];
 }

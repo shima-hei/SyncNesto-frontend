@@ -14,10 +14,7 @@ export function ProjectCreatePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="プロジェクト登録"
-        description="新しいプロジェクトを登録します。"
-      />
+      <PageHeader title="案件登録" description="新しい案件を登録します。" />
       <ProjectForm
         mode="create"
         returnHref={returnTo}

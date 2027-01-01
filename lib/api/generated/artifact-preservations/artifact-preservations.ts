@@ -93,304 +93,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl =
-  (projectId: number, releaseId: string) => {
-    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/preview`;
-  };
-
-/**
- * 固定本文に含める添付の選択構成を確認する。
- * @summary Preview Preservation
- */
-export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
-  async (
-    projectId: number,
-    releaseId: string,
-    preservationPreviewRequest: PreservationPreviewRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<PreservationPreview> => {
-    return apiClient<PreservationPreview>(
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl(
-        projectId,
-        releaseId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(preservationPreviewRequest),
-      },
-    );
-  };
-
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey =
-  () =>
-    [
-      "previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost",
-    ] as const;
-
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-        >
-      >,
-      TError,
-      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-        >
-      >,
-      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, releaseId, data } = props ?? {};
-
-      return previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost(
-        projectId,
-        releaseId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-      >
-    >
-  >;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationBody =
-  BodyType<PreservationPreviewRequest>;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables =
-  {
-    projectId: number;
-    releaseId: string;
-    data: BodyType<PreservationPreviewRequest>;
-  };
-
-/**
- * 固定本文に含める添付の選択構成を確認する。
- * @summary Preview Preservation
- */
-export const usePreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-          >
-        >,
-        TError,
-        PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl =
-  (projectId: number, releaseId: string) => {
-    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`;
-  };
-
-/**
- * 選択構成を冪等に予約する。コピーは明示操作で進める。
- * @summary Reserve Preservation
- */
-export const reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost =
-  async (
-    projectId: number,
-    releaseId: string,
-    preservationCreateRequest: PreservationCreateRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<PreservationRead> => {
-    return apiClient<PreservationRead>(
-      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl(
-        projectId,
-        releaseId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(preservationCreateRequest),
-      },
-    );
-  };
-
-export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationKey =
-  () =>
-    [
-      "reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost",
-    ] as const;
-
-export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-        >
-      >,
-      TError,
-      ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-      >
-    >,
-    TError,
-    ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-        >
-      >,
-      ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables
-    > = (props) => {
-      const { projectId, releaseId, data } = props ?? {};
-
-      return reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost(
-        projectId,
-        releaseId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-      >
-    >
-  >;
-export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationBody =
-  BodyType<PreservationCreateRequest>;
-export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables =
-  {
-    projectId: number;
-    releaseId: string;
-    data: BodyType<PreservationCreateRequest>;
-  };
-
-/**
- * 選択構成を冪等に予約する。コピーは明示操作で進める。
- * @summary Reserve Preservation
- */
-export const useReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-          >
-        >,
-        TError,
-        ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
-      >
-    >,
-    TError,
-    ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetUrl =
   (
     projectId: number,
@@ -773,6 +475,304 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl =
+  (projectId: number, releaseId: string) => {
+    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`;
+  };
+
+/**
+ * 選択構成を冪等に予約する。コピーは明示操作で進める。
+ * @summary Reserve Preservation
+ */
+export const reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost =
+  async (
+    projectId: number,
+    releaseId: string,
+    preservationCreateRequest: PreservationCreateRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PreservationRead> => {
+    return apiClient<PreservationRead>(
+      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl(
+        projectId,
+        releaseId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(preservationCreateRequest),
+      },
+    );
+  };
+
+export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationKey =
+  () =>
+    [
+      "reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost",
+    ] as const;
+
+export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+        >
+      >,
+      TError,
+      ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+      >
+    >,
+    TError,
+    ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+        >
+      >,
+      ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables
+    > = (props) => {
+      const { projectId, releaseId, data } = props ?? {};
+
+      return reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost(
+        projectId,
+        releaseId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+      >
+    >
+  >;
+export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationBody =
+  BodyType<PreservationCreateRequest>;
+export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables =
+  {
+    projectId: number;
+    releaseId: string;
+    data: BodyType<PreservationCreateRequest>;
+  };
+
+/**
+ * 選択構成を冪等に予約する。コピーは明示操作で進める。
+ * @summary Reserve Preservation
+ */
+export const useReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+          >
+        >,
+        TError,
+        ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost
+      >
+    >,
+    TError,
+    ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl =
+  (projectId: number, releaseId: string) => {
+    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/preview`;
+  };
+
+/**
+ * 固定本文に含める添付の選択構成を確認する。
+ * @summary Preview Preservation
+ */
+export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
+  async (
+    projectId: number,
+    releaseId: string,
+    preservationPreviewRequest: PreservationPreviewRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PreservationPreview> => {
+    return apiClient<PreservationPreview>(
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl(
+        projectId,
+        releaseId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(preservationPreviewRequest),
+      },
+    );
+  };
+
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey =
+  () =>
+    [
+      "previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost",
+    ] as const;
+
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+        >
+      >,
+      TError,
+      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+        >
+      >,
+      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, releaseId, data } = props ?? {};
+
+      return previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost(
+        projectId,
+        releaseId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+      >
+    >
+  >;
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationBody =
+  BodyType<PreservationPreviewRequest>;
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables =
+  {
+    projectId: number;
+    releaseId: string;
+    data: BodyType<PreservationPreviewRequest>;
+  };
+
+/**
+ * 固定本文に含める添付の選択構成を確認する。
+ * @summary Preview Preservation
+ */
+export const usePreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+          >
+        >,
+        TError,
+        PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetUrl =
   (projectId: number, releaseId: string, preservationId: string) => {
     return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}`;

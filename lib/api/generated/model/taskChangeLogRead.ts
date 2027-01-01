@@ -15,15 +15,15 @@ import type { TaskChangeLogReadTargetType } from "./taskChangeLogReadTargetType"
  * タスク変更履歴読み取り時に返すschema。
  */
 export interface TaskChangeLogRead {
-  id: number;
-  task_id: number;
-  target_type?: TaskChangeLogReadTargetType;
   action: TaskChangeLogReadAction;
-  field_name?: TaskChangeLogReadFieldName;
-  old_value?: TaskChangeLogReadOldValue;
-  new_value?: TaskChangeLogReadNewValue;
-  reason?: string | null;
+  created_at: string;
   created_by?: number | null;
   created_by_user?: ChangeLogUserRead | null;
-  created_at: string;
+  field_name?: TaskChangeLogReadFieldName;
+  id: number;
+  new_value?: TaskChangeLogReadNewValue;
+  old_value?: TaskChangeLogReadOldValue;
+  reason?: string | null;
+  target_type?: TaskChangeLogReadTargetType;
+  task_id: number;
 }

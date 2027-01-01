@@ -6,9 +6,9 @@ export const TRASH_LABELS = {
   requirement: "要件",
   task: "タスク",
   test_design: "テスト設計書",
-  document: "ドキュメント",
+  document: "資料",
   specification: "設計書",
-  document_attachment: "文書添付",
+  document_attachment: "資料の添付",
   qa_item: "Q&A",
   todo: "ToDo",
 } as const satisfies Record<TrashKind, string>;

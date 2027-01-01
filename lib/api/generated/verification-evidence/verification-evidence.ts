@@ -96,147 +96,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostUrl =
-  (projectId: number, planId: string) => {
-    return `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/preview`;
-  };
-
-/**
- * @summary Preview Verification Evidence
- */
-export const previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost =
-  async (
-    projectId: number,
-    planId: string,
-    evidenceSelection: EvidenceSelection,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<EvidencePreview> => {
-    return apiClient<EvidencePreview>(
-      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostUrl(
-        projectId,
-        planId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(evidenceSelection),
-      },
-    );
-  };
-
-export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationKey =
-  () =>
-    [
-      "previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost",
-    ] as const;
-
-export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-        >
-      >,
-      TError,
-      PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-      >
-    >,
-    TError,
-    PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-        >
-      >,
-      PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, planId, data } = props ?? {};
-
-      return previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost(
-        projectId,
-        planId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-      >
-    >
-  >;
-export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationBody =
-  BodyType<EvidenceSelection>;
-export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables =
-  { projectId: number; planId: string; data: BodyType<EvidenceSelection> };
-
-/** @summary Preview Verification Evidence */
-export const usePreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-          >
-        >,
-        TError,
-        PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
-      >
-    >,
-    TError,
-    PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getListVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsGetUrl =
   (
     projectId: number,
@@ -747,6 +606,147 @@ export const useCreateVerificationEvidenceProjectsProjectIdRequirementVerificati
       queryClient,
     );
   };
+export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostUrl =
+  (projectId: number, planId: string) => {
+    return `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/preview`;
+  };
+
+/**
+ * @summary Preview Verification Evidence
+ */
+export const previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost =
+  async (
+    projectId: number,
+    planId: string,
+    evidenceSelection: EvidenceSelection,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<EvidencePreview> => {
+    return apiClient<EvidencePreview>(
+      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostUrl(
+        projectId,
+        planId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(evidenceSelection),
+      },
+    );
+  };
+
+export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationKey =
+  () =>
+    [
+      "previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost",
+    ] as const;
+
+export const getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+        >
+      >,
+      TError,
+      PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+      >
+    >,
+    TError,
+    PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+        >
+      >,
+      PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, planId, data } = props ?? {};
+
+      return previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost(
+        projectId,
+        planId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+      >
+    >
+  >;
+export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationBody =
+  BodyType<EvidenceSelection>;
+export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables =
+  { projectId: number; planId: string; data: BodyType<EvidenceSelection> };
+
+/** @summary Preview Verification Evidence */
+export const usePreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+          >
+        >,
+        TError,
+        PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPost
+      >
+    >,
+    TError,
+    PreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getGetVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdGetUrl =
   (
     projectId: number,
@@ -1121,366 +1121,6 @@ export function useGetVerificationEvidenceProjectsProjectIdRequirementVerificati
       Awaited<
         ReturnType<
           typeof getVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetUrl =
-  (projectId: number, planId: string, setId: string, entryId: string) => {
-    return `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/${setId}/entries/${entryId}`;
-  };
-
-/**
- * @summary Get Verification Evidence Entry
- */
-export const getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet =
-  async (
-    projectId: number,
-    planId: string,
-    setId: string,
-    entryId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<EvidenceEntryDetail> => {
-    return apiClient<EvidenceEntryDetail>(
-      getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetUrl(
-        projectId,
-        planId,
-        setId,
-        entryId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryKey =
-  (projectId: number, planId: string, setId: string, entryId: string) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/${setId}/entries/${entryId}`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    planId: string,
-    setId: string,
-    entryId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryKey(
-        projectId,
-        planId,
-        setId,
-        entryId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-        >
-      >
-    > = ({ signal }) =>
-      getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet(
-        projectId,
-        planId,
-        setId,
-        entryId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        planId !== null &&
-        planId !== undefined &&
-        setId !== null &&
-        setId !== undefined &&
-        entryId !== null &&
-        entryId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type GetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >
-  >;
-export type GetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Get Verification Evidence Entry */
-export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  planId: string,
-  setId: string,
-  entryId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Get Verification Evidence Entry */
-export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  planId: string,
-  setId: string,
-  entryId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Get Verification Evidence Entry */
-export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  planId: string,
-  setId: string,
-  entryId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Get Verification Evidence Entry */
-export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  planId: string,
-  setId: string,
-  entryId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryOptions(
-      projectId,
-      planId,
-      setId,
-      entryId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
         >
       >,
       TError
@@ -1937,6 +1577,366 @@ export const useCleanupVerificationEvidenceProjectsProjectIdRequirementVerificat
       queryClient,
     );
   };
+export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetUrl =
+  (projectId: number, planId: string, setId: string, entryId: string) => {
+    return `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/${setId}/entries/${entryId}`;
+  };
+
+/**
+ * @summary Get Verification Evidence Entry
+ */
+export const getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet =
+  async (
+    projectId: number,
+    planId: string,
+    setId: string,
+    entryId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<EvidenceEntryDetail> => {
+    return apiClient<EvidenceEntryDetail>(
+      getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetUrl(
+        projectId,
+        planId,
+        setId,
+        entryId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryKey =
+  (projectId: number, planId: string, setId: string, entryId: string) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/${setId}/entries/${entryId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    planId: string,
+    setId: string,
+    entryId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryKey(
+        projectId,
+        planId,
+        setId,
+        entryId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+        >
+      >
+    > = ({ signal }) =>
+      getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet(
+        projectId,
+        planId,
+        setId,
+        entryId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        planId !== null &&
+        planId !== undefined &&
+        setId !== null &&
+        setId !== undefined &&
+        entryId !== null &&
+        entryId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type GetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >
+  >;
+export type GetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Get Verification Evidence Entry */
+export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  planId: string,
+  setId: string,
+  entryId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Get Verification Evidence Entry */
+export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  planId: string,
+  setId: string,
+  entryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Get Verification Evidence Entry */
+export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  planId: string,
+  setId: string,
+  entryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Get Verification Evidence Entry */
+export function useGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  planId: string,
+  setId: string,
+  entryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getGetVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGetQueryOptions(
+      projectId,
+      planId,
+      setId,
+      entryId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationEvidenceEntryProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdEntriesEntryIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getDownloadVerificationEvidenceProjectsProjectIdRequirementVerificationPlansPlanIdEvidenceSetsSetIdFilesFileIdDownloadPostUrl =
   (projectId: number, planId: string, setId: string, fileId: string) => {
     return `/projects/${projectId}/requirement-verification-plans/${planId}/evidence-sets/${setId}/files/${fileId}/download`;

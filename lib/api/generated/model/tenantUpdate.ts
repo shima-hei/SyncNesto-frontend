@@ -9,10 +9,10 @@
  * 組織内で変更する設定。
  */
 export interface TenantUpdate {
-  version: number;
   /**
    * @minLength 1
    * @maxLength 255
    */
   name: string;
+  version: number;
 }

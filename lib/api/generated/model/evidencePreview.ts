@@ -8,12 +8,12 @@ import type { EvidencePreviewEntriesItem } from "./evidencePreviewEntriesItem";
 import type { EvidencePreviewFilesItem } from "./evidencePreviewFilesItem";
 
 export interface EvidencePreview {
-  preview_digest: string;
-  plan_version: number;
-  subject_digest: string;
   checklist_digest: string;
   entries: EvidencePreviewEntriesItem[];
   files: EvidencePreviewFilesItem[];
+  plan_version: number;
+  preview_digest: string;
+  subject_digest: string;
   total_bytes: number;
   warnings: string[];
 }

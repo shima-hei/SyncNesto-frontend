@@ -10,7 +10,7 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * 要件コメント作成リクエストで受け取るschema。
  */
 export interface RequirementCommentCreate {
+  comment: string;
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
-  comment: string;
 }

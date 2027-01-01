@@ -10,14 +10,14 @@ import type { OverviewAttentionItem } from "./overviewAttentionItem";
  * 止まっていることの1種類。
  */
 export interface OverviewAttentionGroup {
-  kind: string;
-  /** 条件に合う全件数 */
-  total: number;
-  /** 条件に合う全件のうち一番早い期限 */
-  oldest_due_date?: string | null;
   /**
    * 最大3件。先に並ぶ種類にも当たる項目は含めない
    * @maxItems 3
    */
   items: OverviewAttentionItem[];
+  kind: string;
+  /** 条件に合う全件のうち一番早い期限 */
+  oldest_due_date?: string | null;
+  /** 条件に合う全件数 */
+  total: number;
 }

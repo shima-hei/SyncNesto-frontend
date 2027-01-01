@@ -11,7 +11,7 @@ import type { FixedApprovalHistoryItem } from "./fixedApprovalHistoryItem";
  */
 export interface FixedApprovalHistoryPage {
   items: FixedApprovalHistoryItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

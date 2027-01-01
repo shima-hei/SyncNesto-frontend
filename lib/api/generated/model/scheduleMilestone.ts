@@ -10,7 +10,7 @@
  */
 export interface ScheduleMilestone {
   id: number;
-  title: string;
-  target_date: string;
   status: string;
+  target_date: string;
+  title: string;
 }

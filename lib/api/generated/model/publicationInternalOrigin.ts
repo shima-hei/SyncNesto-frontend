@@ -9,8 +9,8 @@
  * 社内だけが読める固定版・保全との対応。公開DTOと分離する。
  */
 export interface PublicationInternalOrigin {
-  release_id: string;
-  preservation_id: string | null;
-  source_manifest_digest: string;
   body_digest: string;
+  preservation_id: string | null;
+  release_id: string;
+  source_manifest_digest: string;
 }

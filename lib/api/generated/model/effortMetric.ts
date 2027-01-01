@@ -9,8 +9,8 @@
  * 確定小計と未入力・未確認の区別。
  */
 export interface EffortMetric {
+  complete?: boolean;
   minutes?: number;
   missing_count?: number;
   unreviewed_count?: number;
-  complete?: boolean;
 }

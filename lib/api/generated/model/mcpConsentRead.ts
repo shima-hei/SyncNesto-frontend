@@ -10,10 +10,10 @@ import type { McpProjectChoice } from "./mcpProjectChoice";
  * 要求された操作と現在選択可能なProject。
  */
 export interface McpConsentRead {
-  request_id: string;
   client_name: string;
-  redirect_uri: string;
-  scopes: string[];
-  projects: McpProjectChoice[];
   expires_at: string;
+  projects: McpProjectChoice[];
+  redirect_uri: string;
+  request_id: string;
+  scopes: string[];
 }

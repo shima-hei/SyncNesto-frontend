@@ -267,7 +267,7 @@ function ProjectNavigation({
 
   return (
     <nav
-      aria-label="プロジェクト内ナビゲーション"
+      aria-label="案件内ナビゲーション"
       className="border-t border-sidebar-border py-2"
     >
       <p

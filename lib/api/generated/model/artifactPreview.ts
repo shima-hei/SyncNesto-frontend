@@ -12,13 +12,13 @@ import type { ArtifactSource } from "./artifactSource";
  * previewの対象構成と容量。内部本文をエラーへ載せない。
  */
 export interface ArtifactPreview {
-  source: ArtifactSource;
-  included_sources: ArtifactSource[];
-  projection_version: ArtifactPreviewProjectionVersion;
-  title: string;
-  scope_digest: string;
-  node_count: number;
-  node_counts: ArtifactPreviewNodeCounts;
   byte_size: number;
   captured_at: string;
+  included_sources: ArtifactSource[];
+  node_count: number;
+  node_counts: ArtifactPreviewNodeCounts;
+  projection_version: ArtifactPreviewProjectionVersion;
+  scope_digest: string;
+  source: ArtifactSource;
+  title: string;
 }

@@ -6,11 +6,11 @@
  */
 
 export interface ScreenListReference {
-  id: number;
-  title: string;
   code: string;
   container_id?: number | null;
-  provisional?: boolean | null;
+  id: number;
   method?: string | null;
   path?: string | null;
+  provisional?: boolean | null;
+  title: string;
 }

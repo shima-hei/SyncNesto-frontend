@@ -9,7 +9,7 @@
  * 要件と項目の関連追加。
  */
 export interface RequirementTestItemCreate {
+  item_id: string;
   /** @exclusiveMinimum 0 */
   requirement_id: number;
-  item_id: string;
 }

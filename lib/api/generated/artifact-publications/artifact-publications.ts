@@ -93,289 +93,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/artifact-publications/preview`;
-  };
-
-/**
- * 準備する本文と添付構成を保存前に確認する。
- * @summary Preview Publication
- */
-export const previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost =
-  async (
-    projectId: number,
-    publicationPreviewRequest: PublicationPreviewRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationPreview> => {
-    return apiClient<PublicationPreview>(
-      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(publicationPreviewRequest),
-      },
-    );
-  };
-
-export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationKey =
-  () =>
-    [
-      "previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost",
-    ] as const;
-
-export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-        >
-      >,
-      TError,
-      PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-        >
-      >,
-      PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-      >
-    >
-  >;
-export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationBody =
-  BodyType<PublicationPreviewRequest>;
-export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables =
-  { projectId: number; data: BodyType<PublicationPreviewRequest> };
-
-/**
- * 準備する本文と添付構成を保存前に確認する。
- * @summary Preview Publication
- */
-export const usePreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-          >
-        >,
-        TError,
-        PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/artifact-publications`;
-  };
-
-/**
- * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
- * @summary Create Publication
- */
-export const createPublicationProjectsProjectIdArtifactPublicationsPost =
-  async (
-    projectId: number,
-    publicationCreateRequest: PublicationCreateRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationRead> => {
-    return apiClient<PublicationRead>(
-      getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(publicationCreateRequest),
-      },
-    );
-  };
-
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey =
-  () => ["createPublicationProjectsProjectIdArtifactPublicationsPost"] as const;
-
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      TError,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-      >
-    >,
-    TError,
-    CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createPublicationProjectsProjectIdArtifactPublicationsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-      >
-    >
-  >;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationBody =
-  BodyType<PublicationCreateRequest>;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables =
-  { projectId: number; data: BodyType<PublicationCreateRequest> };
-
-/**
- * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
- * @summary Create Publication
- */
-export const useCreatePublicationProjectsProjectIdArtifactPublicationsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      TError,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-    >
-  >,
-  TError,
-  CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl = (
   projectId: number,
   params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
@@ -740,6 +457,289 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/artifact-publications`;
+  };
+
+/**
+ * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
+ * @summary Create Publication
+ */
+export const createPublicationProjectsProjectIdArtifactPublicationsPost =
+  async (
+    projectId: number,
+    publicationCreateRequest: PublicationCreateRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PublicationRead> => {
+    return apiClient<PublicationRead>(
+      getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(publicationCreateRequest),
+      },
+    );
+  };
+
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey =
+  () => ["createPublicationProjectsProjectIdArtifactPublicationsPost"] as const;
+
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      TError,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+      >
+    >,
+    TError,
+    CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createPublicationProjectsProjectIdArtifactPublicationsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+      >
+    >
+  >;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationBody =
+  BodyType<PublicationCreateRequest>;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables =
+  { projectId: number; data: BodyType<PublicationCreateRequest> };
+
+/**
+ * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
+ * @summary Create Publication
+ */
+export const useCreatePublicationProjectsProjectIdArtifactPublicationsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      TError,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+    >
+  >,
+  TError,
+  CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/artifact-publications/preview`;
+  };
+
+/**
+ * 準備する本文と添付構成を保存前に確認する。
+ * @summary Preview Publication
+ */
+export const previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost =
+  async (
+    projectId: number,
+    publicationPreviewRequest: PublicationPreviewRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PublicationPreview> => {
+    return apiClient<PublicationPreview>(
+      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(publicationPreviewRequest),
+      },
+    );
+  };
+
+export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationKey =
+  () =>
+    [
+      "previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost",
+    ] as const;
+
+export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+        >
+      >,
+      TError,
+      PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+        >
+      >,
+      PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+      >
+    >
+  >;
+export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationBody =
+  BodyType<PublicationPreviewRequest>;
+export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<PublicationPreviewRequest> };
+
+/**
+ * 準備する本文と添付構成を保存前に確認する。
+ * @summary Preview Publication
+ */
+export const usePreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+          >
+        >,
+        TError,
+        PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewPublicationProjectsProjectIdArtifactPublicationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetUrl =
   (projectId: number, publicationId: string) => {
     return `/projects/${projectId}/artifact-publications/${publicationId}`;

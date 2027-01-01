@@ -10,6 +10,6 @@
  */
 export interface TaskParentSummary {
   id: number;
-  title: string;
   task_code: string;
+  title: string;
 }

@@ -12,15 +12,15 @@ import type { LegacyApprovalImportReadSource } from "./legacyApprovalImportReadS
  * 取込時点の証拠を、1MiBを超えないページで返す。
  */
 export interface LegacyApprovalImportRead {
+  created_at: string;
+  created_by: number;
+  evidence: LegacyApprovalImportReadEvidence;
   id: string;
   legacy_approval_id: number;
-  mode: string;
-  source: LegacyApprovalImportReadSource;
-  evidence: LegacyApprovalImportReadEvidence;
-  created_by: number;
-  created_at: string;
-  migrated_to: string | null;
   logs: LegacyApprovalImportReadLogsItem[];
-  total_logs: number;
+  migrated_to: string | null;
+  mode: string;
   next_cursor: string | null;
+  source: LegacyApprovalImportReadSource;
+  total_logs: number;
 }

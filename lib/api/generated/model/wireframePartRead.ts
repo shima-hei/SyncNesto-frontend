@@ -7,8 +7,8 @@
 import type { WireframePartContent } from "./wireframePartContent";
 
 export interface WireframePartRead {
-  part_id: string;
-  name: string;
-  version: number;
   content: WireframePartContent;
+  name: string;
+  part_id: string;
+  version: number;
 }

@@ -9,18 +9,18 @@
  * 親画面を特定するためのID。
  */
 export interface NotificationContext {
-  document_id?: number | null;
-  requirement_id?: number | null;
-  task_id?: number | null;
-  design_id?: number | null;
-  qa_item_id?: number | null;
-  subject_type?: string | null;
-  subject_id?: string | null;
-  approval_id?: string | null;
-  event_id?: string | null;
   action?: string | null;
+  approval_id?: string | null;
   current_status?: string | null;
-  target_kind?: string | null;
+  design_id?: number | null;
+  document_id?: number | null;
+  event_id?: string | null;
   publication_id?: string | null;
+  qa_item_id?: number | null;
+  requirement_id?: number | null;
+  subject_id?: string | null;
+  subject_type?: string | null;
+  target_kind?: string | null;
+  task_id?: number | null;
   thread_id?: string | null;
 }

@@ -14,18 +14,18 @@ import type { ScheduleTask } from "./scheduleTask";
  * 無効時に業務データを返さない。
  */
 export interface RequirementSchedule {
-  enabled: boolean;
   basis_date?: string | null;
-  window_start?: string | null;
-  window_end?: string | null;
-  page?: number;
-  total?: number | null;
-  groups?: ScheduleGroup[];
-  summary?: ScheduleSummary | null;
-  common_state?: RequirementScheduleCommonState;
   common_page?: number;
-  common_total?: number | null;
+  common_state?: RequirementScheduleCommonState;
   common_tasks?: ScheduleTask[];
+  common_total?: number | null;
+  enabled: boolean;
+  groups?: ScheduleGroup[];
   milestones?: ScheduleMilestone[];
   milestones_has_more?: boolean;
+  page?: number;
+  summary?: ScheduleSummary | null;
+  total?: number | null;
+  window_end?: string | null;
+  window_start?: string | null;
 }

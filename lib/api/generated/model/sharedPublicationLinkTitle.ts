@@ -6,7 +6,7 @@
  */
 
 export interface SharedPublicationLinkTitle {
+  expires_at: string;
   id: string;
   title: string;
-  expires_at: string;
 }

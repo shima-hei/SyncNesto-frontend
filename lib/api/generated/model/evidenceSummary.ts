@@ -7,16 +7,16 @@
 import type { EvidenceSummaryStatus } from "./evidenceSummaryStatus";
 
 export interface EvidenceSummary {
-  id: string;
-  plan_version: number;
-  status: EvidenceSummaryStatus;
-  version: number;
   actor_name: string;
-  created_at: string;
+  can_operate?: boolean;
   completed_at: string | null;
+  created_at: string;
   entry_count: number;
   file_count: number;
-  verified_files: number;
+  id: string;
+  plan_version: number;
   safe_error?: string | null;
-  can_operate?: boolean;
+  status: EvidenceSummaryStatus;
+  verified_files: number;
+  version: number;
 }

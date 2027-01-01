@@ -11,7 +11,7 @@ import type { PublicationEventRead } from "./publicationEventRead";
  */
 export interface PublicationEventList {
   items: PublicationEventRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

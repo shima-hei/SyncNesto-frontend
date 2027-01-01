@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MockupOffset } from "./mockup-preview-frame";
 import { reviewElementId } from "../../lib/specification";
+import { useSourceDigest } from "./use-source-digest";
 import type {
   LayoutAnnotation,
   SpecificationField,
@@ -59,26 +60,7 @@ export function LayoutAnnotations({
   focusId?: string;
   onReview?: (path: string) => void;
 }) {
-  const [basis, setBasis] = useState<{ source: string; digest: string }>();
-  useEffect(() => {
-    if (source === undefined) return;
-    let active = true;
-    void crypto.subtle
-      .digest("SHA-256", new TextEncoder().encode(source))
-      .then((value) => {
-        if (active)
-          setBasis({
-            source,
-            digest: Array.from(new Uint8Array(value), (byte) =>
-              byte.toString(16).padStart(2, "0"),
-            ).join(""),
-          });
-      });
-    return () => {
-      active = false;
-    };
-  }, [source]);
-  const digest = basis?.source === source ? basis?.digest : undefined;
+  const digest = useSourceDigest(source);
   const [selecting, setSelecting] = useState(false);
   const [area, setArea] = useState<Rectangle>();
   const [fieldId, setFieldId] = useState("");

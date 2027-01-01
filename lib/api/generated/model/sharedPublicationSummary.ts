@@ -10,14 +10,14 @@ import type { SharedPublicationSummaryOwnDecisionStatus } from "./sharedPublicat
  * 一覧に内部ID・作成者・他宛先・組織情報を持ち込まない。
  */
 export interface SharedPublicationSummary {
-  id: string;
-  title: string;
-  source_kinds: string[];
-  captured_at: string;
-  expires_at: string;
   authorization_revision: string;
+  captured_at: string;
+  decision_refresh_at?: string | null;
+  expires_at: string;
+  id: string;
+  own_decision_status?: SharedPublicationSummaryOwnDecisionStatus;
   public_project_name: string | null;
   shared_at: string;
-  own_decision_status?: SharedPublicationSummaryOwnDecisionStatus;
-  decision_refresh_at?: string | null;
+  source_kinds: string[];
+  title: string;
 }

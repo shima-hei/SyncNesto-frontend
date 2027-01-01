@@ -9,9 +9,9 @@
  * マイルストーン更新リクエストで受け取るschema。
  */
 export interface MilestoneUpdate {
-  version: number;
-  title?: string | null;
   description?: string | null;
-  target_date?: string | null;
   status?: string | null;
+  target_date?: string | null;
+  title?: string | null;
+  version: number;
 }

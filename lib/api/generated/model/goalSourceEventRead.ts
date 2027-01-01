@@ -9,16 +9,16 @@
  * 本文を含まない選択履歴。名称は現在参照できるものだけ。
  */
 export interface GoalSourceEventRead {
-  id: number;
-  previous_document_id: number | null;
-  document_id: number | null;
-  previous_document_title?: string | null;
-  document_title?: string | null;
-  previous_version: number;
-  version: number;
-  document_version: number | null;
-  reason: string | null;
+  changed_at: string;
   changed_by: number;
   changed_by_name: string | null;
-  changed_at: string;
+  document_id: number | null;
+  document_title?: string | null;
+  document_version: number | null;
+  id: number;
+  previous_document_id: number | null;
+  previous_document_title?: string | null;
+  previous_version: number;
+  reason: string | null;
+  version: number;
 }

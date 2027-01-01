@@ -10,11 +10,11 @@ import type { TodoLinkTargetKind } from "./todoLinkTargetKind";
  * 関連先。Q&Aは qa_item、それ以外はスマートリンクと同じ形式。
  */
 export interface TodoLinkTarget {
-  kind: TodoLinkTargetKind;
+  container_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 36
    */
   id: string;
-  container_id?: number | null;
+  kind: TodoLinkTargetKind;
 }

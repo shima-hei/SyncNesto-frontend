@@ -7,16 +7,16 @@
 import type { DesignReviewTargetReadKind } from "./designReviewTargetReadKind";
 
 export interface DesignReviewTargetRead {
-  /** @exclusiveMinimum 0 */
-  specification_id: number;
-  /** @exclusiveMinimum 0 */
-  version: number;
-  title: string;
+  approved_at?: string | null;
+  approved_by_name?: string | null;
+  approved_version?: number | null;
   kind: DesignReviewTargetReadKind;
   pending_api_count?: number;
-  unmapped_requirement_count?: number;
-  approved_at?: string | null;
-  approved_version?: number | null;
-  approved_by_name?: string | null;
   proxy_reason?: string | null;
+  /** @exclusiveMinimum 0 */
+  specification_id: number;
+  title: string;
+  unmapped_requirement_count?: number;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

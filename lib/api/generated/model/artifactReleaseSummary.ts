@@ -11,18 +11,18 @@ import type { ArtifactReleaseSummarySourceKind } from "./artifactReleaseSummaryS
  * 現在の本文とは区別する固定版のmetadata。
  */
 export interface ArtifactReleaseSummary {
-  id: string;
-  project_id: number;
-  source_kind: ArtifactReleaseSummarySourceKind;
-  source_id: number;
-  source_version: number;
-  schema_version: number;
-  projection_version: ArtifactReleaseSummaryProjectionVersion;
-  title: string;
-  content_digest: string;
-  node_count: number;
   byte_size: number;
   captured_at: string;
+  content_digest: string;
   created_at: string;
   created_by: number;
+  id: string;
+  node_count: number;
+  project_id: number;
+  projection_version: ArtifactReleaseSummaryProjectionVersion;
+  schema_version: number;
+  source_id: number;
+  source_kind: ArtifactReleaseSummarySourceKind;
+  source_version: number;
+  title: string;
 }

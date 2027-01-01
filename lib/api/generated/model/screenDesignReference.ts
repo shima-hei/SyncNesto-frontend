@@ -8,7 +8,7 @@ import type { ScreenDesignReferenceKind } from "./screenDesignReferenceKind";
 
 export interface ScreenDesignReference {
   id: number;
-  title: string;
   kind: ScreenDesignReferenceKind;
   paths: string[];
+  title: string;
 }

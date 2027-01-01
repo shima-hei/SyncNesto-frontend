@@ -9,14 +9,14 @@
  * ボード列読み取り時に返すschema。
  */
 export interface BoardColumnRead {
-  name: string;
-  status_key: string;
-  sort_order?: number;
-  wip_limit?: number | null;
-  is_done_column?: boolean;
-  id: number;
   board_id: number;
-  version: number;
   created_at: string;
+  id: number;
+  is_done_column?: boolean;
+  name: string;
+  sort_order?: number;
+  status_key: string;
   updated_at: string;
+  version: number;
+  wip_limit?: number | null;
 }

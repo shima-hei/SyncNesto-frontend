@@ -8,9 +8,9 @@ import type { VerdictPageState } from "./verdictPageState";
 import type { VerdictSummary } from "./verdictSummary";
 
 export interface VerdictPage {
-  enabled: boolean;
-  state: VerdictPageState;
   can_prepare?: boolean;
+  enabled: boolean;
   items?: VerdictSummary[];
   next_cursor?: string | null;
+  state: VerdictPageState;
 }

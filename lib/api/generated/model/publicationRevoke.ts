@@ -9,12 +9,12 @@
  * 確認時versionと理由を保持して停止・失効する。
  */
 export interface PublicationRevoke {
-  request_id: string;
-  /** @minimum 1 */
-  version: number;
   /**
    * @minLength 1
    * @maxLength 1000
    */
   reason: string;
+  request_id: string;
+  /** @minimum 1 */
+  version: number;
 }

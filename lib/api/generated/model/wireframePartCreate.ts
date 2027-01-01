@@ -7,10 +7,10 @@
 import type { WireframePartContent } from "./wireframePartContent";
 
 export interface WireframePartCreate {
+  content: WireframePartContent;
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
-  content: WireframePartContent;
 }

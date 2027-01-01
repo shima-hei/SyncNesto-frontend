@@ -10,7 +10,7 @@ import type { RoleRead } from "./roleRead";
  * 現在のログインユーザーのプロジェクトロール読み取りschema。
  */
 export interface CurrentProjectRoleRead {
+  is_system_admin: boolean;
   project_id: number;
   role: RoleRead | null;
-  is_system_admin: boolean;
 }

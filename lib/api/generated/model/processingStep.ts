@@ -11,17 +11,17 @@ import type { ProcessingStepKind } from "./processingStepKind";
  * イベント・APIで共通の処理仕様。
  */
 export interface ProcessingStep {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
-  /** @maxLength 5000 */
-  description?: string;
-  kind?: ProcessingStepKind;
+  api_use?: ApiUse | null;
   /** @maxLength 3000 */
   condition?: string;
-  on_success?: string | null;
+  /** @maxLength 5000 */
+  description?: string;
+  id?: string;
+  kind?: ProcessingStepKind;
+  /** @maxLength 200 */
+  name?: string;
   on_failure?: string | null;
+  on_success?: string | null;
   specification_id?: number | null;
   transition_id?: string | null;
-  api_use?: ApiUse | null;
 }

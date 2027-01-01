@@ -11,8 +11,8 @@ import type { ApprovalNextActor } from "./approvalNextActor";
  * 保存しない現在の状態と次操作。
  */
 export interface ApprovalNextActions {
-  approval_id: string;
-  status: string;
-  next_actor: ApprovalNextActor;
   actions: ApprovalNextAction[];
+  approval_id: string;
+  next_actor: ApprovalNextActor;
+  status: string;
 }

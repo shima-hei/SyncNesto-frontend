@@ -11,18 +11,18 @@ import type { RequirementWorkflowRecipient } from "./requirementWorkflowRecipien
  * 保存なしで、承認対象と申請できる条件を提示する。
  */
 export interface RequirementFormalApprovalPreview {
+  blockers: RequirementFormalApprovalBlocker[];
+  can_request: boolean;
+  confirmation_digest: string;
   document_id: number;
   document_version: number;
-  title: string;
-  section_count: number;
-  requirement_count: number;
+  pending_approval_id: string | null;
+  previous_baseline_id: string | null;
   recipients: RequirementWorkflowRecipient[];
+  requirement_count: number;
   review_required: boolean;
   reviewed_request_id: string | null;
   reviewed_request_ids?: string[];
-  blockers: RequirementFormalApprovalBlocker[];
-  pending_approval_id: string | null;
-  previous_baseline_id: string | null;
-  can_request: boolean;
-  confirmation_digest: string;
+  section_count: number;
+  title: string;
 }

@@ -103,3 +103,6 @@ export const guestQaListHref = (participationId: string) =>
   `/shared/projects/${encodeURIComponent(participationId)}/qa`;
 export const guestQaDetailHref = (participationId: string, qaId: number) =>
   `${guestQaListHref(participationId)}/${qaId}`;
+
+export const PENDING_IMAGE_MESSAGE =
+  "画像のアップロードを完了するか、取り消してから保存してください";

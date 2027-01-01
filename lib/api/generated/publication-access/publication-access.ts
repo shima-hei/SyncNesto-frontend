@@ -478,24 +478,406 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostUrl =
-  (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/publish`;
+export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetUrl =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments?${stringifiedParams}`
+      : `/projects/${projectId}/artifact-publications/${publicationId}/comments`;
   };
 
 /**
- * 全文と相手を確認した固定版を初めて公開する。
- * @summary Publish Artifact Publication
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
  */
-export const publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost =
+export const publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet =
   async (
     projectId: number,
     publicationId: string,
-    publicationPublish: PublicationPublish,
+    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationOperationResult> => {
-    return apiClient<PublicationOperationResult>(
-      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostUrl(
+  ): Promise<SharedPublicationCommentList> => {
+    return apiClient<SharedPublicationCommentList>(
+      getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetUrl(
+        projectId,
+        publicationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryKey =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-publications/${publicationId}/comments`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    publicationId: string,
+    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryKey(
+        projectId,
+        publicationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >
+    > = ({ signal }) =>
+      publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet(
+        projectId,
+        publicationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        publicationId !== null &&
+        publicationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >
+  >;
+export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
+export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params:
+    | undefined
+    | PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
+export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
+export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
+export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions(
+      projectId,
+      publicationId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostUrl =
+  (projectId: number, publicationId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/comments`;
+  };
+
+/**
+ * 社内担当者が明示的に選んだ本文を共有スレッドに投稿する。
+ * @summary Add Publication Shared Comment
+ */
+export const addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost =
+  async (
+    projectId: number,
+    publicationId: string,
+    sharedPublicationCommentCreate: SharedPublicationCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedPublicationCommentRead> => {
+    return apiClient<SharedPublicationCommentRead>(
+      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostUrl(
         projectId,
         publicationId,
       ),
@@ -506,42 +888,42 @@ export const publishArtifactPublicationProjectsProjectIdArtifactPublicationsPubl
           { "Content-Type": "application/json" },
           options?.headers,
         ),
-        body: JSON.stringify(publicationPublish),
+        body: JSON.stringify(sharedPublicationCommentCreate),
       },
     );
   };
 
-export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationKey =
+export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationKey =
   () =>
     [
-      "publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost",
+      "addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost",
     ] as const;
 
-export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationOptions =
+export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+          typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
         >
       >,
       TError,
-      PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+      AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
       >
     >,
     TError,
-    PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+    AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationKey();
+      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -553,14 +935,14 @@ export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsP
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+          typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
         >
       >,
-      PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables
+      AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables
     > = (props) => {
       const { projectId, publicationId, data } = props ?? {};
 
-      return publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost(
+      return addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost(
         projectId,
         publicationId,
         data,
@@ -571,40 +953,40 @@ export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsP
     return { mutationFn, ...mutationOptions };
   };
 
-export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationResult =
+export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
       >
     >
   >;
-export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationBody =
-  BodyType<PublicationPublish>;
-export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationError =
+export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationBody =
+  BodyType<SharedPublicationCommentCreate>;
+export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationError =
   ErrorType<HTTPValidationError>;
-export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables =
+export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables =
   {
     projectId: number;
     publicationId: string;
-    data: BodyType<PublicationPublish>;
+    data: BodyType<SharedPublicationCommentCreate>;
   };
 
 /**
- * 全文と相手を確認した固定版を初めて公開する。
- * @summary Publish Artifact Publication
+ * 社内担当者が明示的に選んだ本文を共有スレッドに投稿する。
+ * @summary Add Publication Shared Comment
  */
-export const usePublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost =
+export const useAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+            typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
           >
         >,
         TError,
-        PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+        AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -613,84 +995,89 @@ export const usePublishArtifactPublicationProjectsProjectIdArtifactPublicationsP
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
       >
     >,
     TError,
-    PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+    AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationOptions(
+      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationOptions(
         options,
       ),
       queryClient,
     );
   };
-export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostUrl =
+export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostUrl =
   (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/withdraw`;
+    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files`;
   };
 
 /**
- * 公開全体を停止し、同じ版を再公開しない。
- * @summary Withdraw Artifact Publication
+ * @summary Upload Publication Comment File
  */
-export const withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost =
+export const uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost =
   async (
     projectId: number,
     publicationId: string,
-    publicationRevoke: PublicationRevoke,
+    bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost: BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationOperationResult> => {
-    return apiClient<PublicationOperationResult>(
-      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostUrl(
+  ): Promise<SharedCommentFileRead> => {
+    const formData = new FormData();
+    formData.append(
+      `file`,
+      bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost.file,
+    );
+    formData.append(
+      `request_id`,
+      bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost.request_id,
+    );
+
+    return apiClient<SharedCommentFileRead>(
+      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostUrl(
         projectId,
         publicationId,
       ),
       {
         ...options,
         method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(publicationRevoke),
+        body: formData,
       },
     );
   };
 
-export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationKey =
+export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationKey =
   () =>
     [
-      "withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost",
+      "uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost",
     ] as const;
 
-export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationOptions =
+export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+          typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
         >
       >,
       TError,
-      WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+      UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
       >
     >,
     TError,
-    WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+    UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationKey();
+      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -702,14 +1089,14 @@ export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublications
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+          typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
         >
       >,
-      WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables
+      UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables
     > = (props) => {
       const { projectId, publicationId, data } = props ?? {};
 
-      return withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost(
+      return uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost(
         projectId,
         publicationId,
         data,
@@ -720,40 +1107,37 @@ export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublications
     return { mutationFn, ...mutationOptions };
   };
 
-export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationResult =
+export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
       >
     >
   >;
-export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationBody =
-  BodyType<PublicationRevoke>;
-export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationError =
+export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationBody =
+  BodyType<BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost>;
+export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationError =
   ErrorType<HTTPValidationError>;
-export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables =
+export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables =
   {
     projectId: number;
     publicationId: string;
-    data: BodyType<PublicationRevoke>;
+    data: BodyType<BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost>;
   };
 
-/**
- * 公開全体を停止し、同じ版を再公開しない。
- * @summary Withdraw Artifact Publication
- */
-export const useWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost =
+/** @summary Upload Publication Comment File */
+export const useUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+            typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
           >
         >,
         TError,
-        WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+        UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -762,20 +1146,1594 @@ export const useWithdrawArtifactPublicationProjectsProjectIdArtifactPublications
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
       >
     >,
     TError,
-    WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+    UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationOptions(
+      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationOptions(
         options,
       ),
       queryClient,
     );
   };
+export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostUrl =
+  (projectId: number, publicationId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/complete`;
+  };
+
+/**
+ * @summary Complete Publication Comment File
+ */
+export const completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost =
+  async (
+    projectId: number,
+    publicationId: string,
+    fileUploadComplete: FileUploadComplete,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedCommentFileRead> => {
+    return apiClient<SharedCommentFileRead>(
+      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostUrl(
+        projectId,
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadComplete),
+      },
+    );
+  };
+
+export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationKey =
+  () =>
+    [
+      "completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost",
+    ] as const;
+
+export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+        >
+      >,
+      TError,
+      CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >,
+    TError,
+    CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+        >
+      >,
+      CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables
+    > = (props) => {
+      const { projectId, publicationId, data } = props ?? {};
+
+      return completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost(
+        projectId,
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >
+  >;
+export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationBody =
+  BodyType<FileUploadComplete>;
+export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables =
+  {
+    projectId: number;
+    publicationId: string;
+    data: BodyType<FileUploadComplete>;
+  };
+
+/** @summary Complete Publication Comment File */
+export const useCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+          >
+        >,
+        TError,
+        CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >,
+    TError,
+    CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostUrl =
+  (projectId: number, publicationId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/plan`;
+  };
+
+/**
+ * @summary Plan Publication Comment File
+ */
+export const planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost =
+  async (
+    projectId: number,
+    publicationId: string,
+    fileUploadRequest: FileUploadRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostUrl(
+        projectId,
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
+      },
+    );
+  };
+
+export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationKey =
+  () =>
+    [
+      "planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost",
+    ] as const;
+
+export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+        >
+      >,
+      TError,
+      PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >,
+    TError,
+    PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+        >
+      >,
+      PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables
+    > = (props) => {
+      const { projectId, publicationId, data } = props ?? {};
+
+      return planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost(
+        projectId,
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >
+  >;
+export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables =
+  {
+    projectId: number;
+    publicationId: string;
+    data: BodyType<FileUploadRequest>;
+  };
+
+/** @summary Plan Publication Comment File */
+export const usePlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+          >
+        >,
+        TError,
+        PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >,
+    TError,
+    PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteUrl =
+  (projectId: number, publicationId: string, fileId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/${fileId}`;
+  };
+
+/**
+ * @summary Discard Publication Comment File
+ */
+export const discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete =
+  async (
+    projectId: number,
+    publicationId: string,
+    fileId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteUrl(
+        projectId,
+        publicationId,
+        fileId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey =
+  () =>
+    [
+      "discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete",
+    ] as const;
+
+export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+        >
+      >,
+      TError,
+      DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >,
+    TError,
+    DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+        >
+      >,
+      DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, publicationId, fileId } = props ?? {};
+
+      return discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete(
+        projectId,
+        publicationId,
+        fileId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >
+  >;
+
+export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
+  { projectId: number; publicationId: string; fileId: string };
+
+/** @summary Discard Publication Comment File */
+export const useDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+          >
+        >,
+        TError,
+        DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >,
+    TError,
+    DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetUrl =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates?${stringifiedParams}`
+      : `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates`;
+  };
+
+/**
+ * @summary Publication Comment Mention Candidates
+ */
+export const publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet =
+  async (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedCommentMentionCandidate[]> => {
+    return apiClient<SharedCommentMentionCandidate[]>(
+      getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetUrl(
+        projectId,
+        publicationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    publicationId: string,
+    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey(
+        projectId,
+        publicationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >
+    > = ({ signal }) =>
+      publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet(
+        projectId,
+        publicationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        publicationId !== null &&
+        publicationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >
+  >;
+export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Publication Comment Mention Candidates */
+export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params:
+    | undefined
+    | PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment Mention Candidates */
+export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment Mention Candidates */
+export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment Mention Candidates */
+export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
+      projectId,
+      publicationId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl =
+  (
+    projectId: number,
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content?${stringifiedParams}`
+      : `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content`;
+  };
+
+/**
+ * @summary Publication Comment File Content
+ */
+export const publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet =
+  async (
+    projectId: number,
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl(
+        projectId,
+        publicationId,
+        commentId,
+        fileId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey =
+  (
+    projectId: number,
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey(
+        projectId,
+        publicationId,
+        commentId,
+        fileId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >
+    > = ({ signal }) =>
+      publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet(
+        projectId,
+        publicationId,
+        commentId,
+        fileId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        publicationId !== null &&
+        publicationId !== undefined &&
+        commentId !== null &&
+        commentId !== undefined &&
+        fileId !== null &&
+        fileId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >
+  >;
+export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Publication Comment File Content */
+export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params:
+    | undefined
+    | PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment File Content */
+export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment File Content */
+export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Publication Comment File Content */
+export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
+      projectId,
+      publicationId,
+      commentId,
+      fileId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetUrl =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/artifact-publications/${publicationId}/events?${stringifiedParams}`
+      : `/projects/${projectId}/artifact-publications/${publicationId}/events`;
+  };
+
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
+export const publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet =
+  async (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PublicationEventList> => {
+    return apiClient<PublicationEventList>(
+      getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetUrl(
+        projectId,
+        publicationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryKey =
+  (
+    projectId: number,
+    publicationId: string,
+    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-publications/${publicationId}/events`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    publicationId: string,
+    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryKey(
+        projectId,
+        publicationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >
+    > = ({ signal }) =>
+      publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet(
+        projectId,
+        publicationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        publicationId !== null &&
+        publicationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >
+  >;
+export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
+export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params:
+    | undefined
+    | PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
+export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
+export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
+export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  publicationId: string,
+  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions(
+      projectId,
+      publicationId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getPublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetUrl =
   (
     projectId: number,
@@ -1460,388 +3418,304 @@ export const useRevokePublicationGrantProjectsProjectIdArtifactPublicationsPubli
       queryClient,
     );
   };
-export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetUrl =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/artifact-publications/${publicationId}/events?${stringifiedParams}`
-      : `/projects/${projectId}/artifact-publications/${publicationId}/events`;
+export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostUrl =
+  (projectId: number, publicationId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/publish`;
   };
 
 /**
- * 公開と失効の業務証跡を返す。
- * @summary Publication Events
+ * 全文と相手を確認した固定版を初めて公開する。
+ * @summary Publish Artifact Publication
  */
-export const publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet =
+export const publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost =
   async (
     projectId: number,
     publicationId: string,
-    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
+    publicationPublish: PublicationPublish,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationEventList> => {
-    return apiClient<PublicationEventList>(
-      getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetUrl(
+  ): Promise<PublicationOperationResult> => {
+    return apiClient<PublicationOperationResult>(
+      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostUrl(
         projectId,
         publicationId,
-        params,
       ),
       {
         ...options,
-        method: "GET",
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(publicationPublish),
       },
     );
   };
 
-export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryKey =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/artifact-publications/${publicationId}/events`,
-      ...(params ? [params] : []),
+export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationKey =
+  () =>
+    [
+      "publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost",
     ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
+
+export const getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    publicationId: string,
-    params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryKey(
-        projectId,
-        publicationId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-        >
-      >
-    > = ({ signal }) =>
-      publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet(
-        projectId,
-        publicationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        publicationId !== null &&
-        publicationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
         >
       >,
       TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-          >
-        >,
-        TError
-      >;
+      PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+      >
+    >,
+    TError,
+    PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+        >
+      >,
+      PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables
+    > = (props) => {
+      const { projectId, publicationId, data } = props ?? {};
+
+      return publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost(
+        projectId,
+        publicationId,
+        data,
+        requestOptions,
+      );
     };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryResult =
+export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
       >
     >
   >;
-export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryError =
+export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationBody =
+  BodyType<PublicationPublish>;
+export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationError =
   ErrorType<HTTPValidationError>;
-
-/**
- * 公開と失効の業務証跡を返す。
- * @summary Publication Events
- */
-export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params:
-    | undefined
-    | PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 公開と失効の業務証跡を返す。
- * @summary Publication Events
- */
-export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 公開と失効の業務証跡を返す。
- * @summary Publication Events
- */
-export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 公開と失効の業務証跡を返す。
- * @summary Publication Events
- */
-export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions(
-      projectId,
-      publicationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
-        >
-      >,
-      TError
-    >;
+export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables =
+  {
+    projectId: number;
+    publicationId: string;
+    data: BodyType<PublicationPublish>;
   };
 
-  return withQueryKey(query, queryOptions.queryKey);
-}
+/**
+ * 全文と相手を確認した固定版を初めて公開する。
+ * @summary Publish Artifact Publication
+ */
+export const usePublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+          >
+        >,
+        TError,
+        PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof publishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost
+      >
+    >,
+    TError,
+    PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostUrl =
+  (projectId: number, publicationId: string) => {
+    return `/projects/${projectId}/artifact-publications/${publicationId}/withdraw`;
+  };
 
+/**
+ * 公開全体を停止し、同じ版を再公開しない。
+ * @summary Withdraw Artifact Publication
+ */
+export const withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost =
+  async (
+    projectId: number,
+    publicationId: string,
+    publicationRevoke: PublicationRevoke,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PublicationOperationResult> => {
+    return apiClient<PublicationOperationResult>(
+      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostUrl(
+        projectId,
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(publicationRevoke),
+      },
+    );
+  };
+
+export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationKey =
+  () =>
+    [
+      "withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost",
+    ] as const;
+
+export const getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+        >
+      >,
+      TError,
+      WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+      >
+    >,
+    TError,
+    WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+        >
+      >,
+      WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables
+    > = (props) => {
+      const { projectId, publicationId, data } = props ?? {};
+
+      return withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost(
+        projectId,
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+      >
+    >
+  >;
+export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationBody =
+  BodyType<PublicationRevoke>;
+export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables =
+  {
+    projectId: number;
+    publicationId: string;
+    data: BodyType<PublicationRevoke>;
+  };
+
+/**
+ * 公開全体を停止し、同じ版を再公開しない。
+ * @summary Withdraw Artifact Publication
+ */
+export const useWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+          >
+        >,
+        TError,
+        WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost
+      >
+    >,
+    TError,
+    WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetUrl =
   (
     projectId: number,
@@ -2208,155 +4082,388 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostUrl =
-  (projectId: number, participationId: string) => {
-    return `/projects/${projectId}/guest-participations/${participationId}/revoke`;
+export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetUrl =
+  (
+    projectId: number,
+    participationId: string,
+    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/guest-participations/${participationId}/decisions?${stringifiedParams}`
+      : `/projects/${projectId}/guest-participations/${participationId}/decisions`;
   };
 
 /**
- * 参加世代と、その世代の全公開許可を失効する。
- * @summary Revoke Project Guest Participation
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
  */
-export const revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost =
+export const listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet =
   async (
     projectId: number,
     participationId: string,
-    publicationRevoke: PublicationRevoke,
+    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationOperationResult> => {
-    return apiClient<PublicationOperationResult>(
-      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostUrl(
+  ): Promise<GuestParticipationDecisionList> => {
+    return apiClient<GuestParticipationDecisionList>(
+      getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetUrl(
         projectId,
         participationId,
+        params,
       ),
       {
         ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(publicationRevoke),
+        method: "GET",
       },
     );
   };
 
-export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationKey =
-  () =>
-    [
-      "revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost",
+export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryKey =
+  (
+    projectId: number,
+    participationId: string,
+    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/guest-participations/${participationId}/decisions`,
+      ...(params ? [params] : []),
     ] as const;
-
-export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
         ReturnType<
-          typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
         >
       >,
-      TError,
-      RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
-      TContext
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
+  };
+
+export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions =
+  <
+    TData = Awaited<
       ReturnType<
-        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
       >
     >,
-    TError,
-    RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
-        >
-      >,
-      RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables
-    > = (props) => {
-      const { projectId, participationId, data } = props ?? {};
-
-      return revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost(
-        projectId,
-        participationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
-      >
-    >
-  >;
-export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationBody =
-  BodyType<PublicationRevoke>;
-export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables =
-  {
-    projectId: number;
-    participationId: string;
-    data: BodyType<PublicationRevoke>;
-  };
-
-/**
- * 参加世代と、その世代の全公開許可を失効する。
- * @summary Revoke Project Guest Participation
- */
-export const useRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    participationId: string,
+    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
     options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
-          >
-        >,
-        TError,
-        RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
-        TContext
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+            >
+          >,
+          TError,
+          TData
+        >
       >;
       request?: SecondParameter<typeof apiClient>;
     },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryKey(
+        projectId,
+        participationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+        >
+      >
+    > = ({ signal }) =>
+      listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet(
+        projectId,
+        participationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        participationId !== null &&
+        participationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryResult =
+  NonNullable<
     Awaited<
       ReturnType<
-        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >
+  >;
+export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
+export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  participationId: string,
+  params:
+    | undefined
+    | ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
       >
     >,
-    TError,
-    RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationOptions(
-        options,
-      ),
-      queryClient,
+    TError
+  >;
+};
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
+export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  participationId: string,
+  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
+export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  participationId: string,
+  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
+export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  participationId: string,
+  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions(
+      projectId,
+      participationId,
+      params,
+      options,
     );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+        >
+      >,
+      TError
+    >;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getUpdateGuestParticipationExpiryProjectsProjectIdGuestParticipationsParticipationIdExpiryPutUrl =
   (projectId: number, participationId: string) => {
     return `/projects/${projectId}/guest-participations/${participationId}/expiry`;
@@ -2888,776 +4995,26 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetUrl =
-  (
-    projectId: number,
-    participationId: string,
-    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/guest-participations/${participationId}/decisions?${stringifiedParams}`
-      : `/projects/${projectId}/guest-participations/${participationId}/decisions`;
+export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostUrl =
+  (projectId: number, participationId: string) => {
+    return `/projects/${projectId}/guest-participations/${participationId}/revoke`;
   };
 
 /**
- * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
- * @summary List Guest Participation Decisions
+ * 参加世代と、その世代の全公開許可を失効する。
+ * @summary Revoke Project Guest Participation
  */
-export const listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet =
+export const revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost =
   async (
     projectId: number,
     participationId: string,
-    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
+    publicationRevoke: PublicationRevoke,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<GuestParticipationDecisionList> => {
-    return apiClient<GuestParticipationDecisionList>(
-      getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetUrl(
+  ): Promise<PublicationOperationResult> => {
+    return apiClient<PublicationOperationResult>(
+      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostUrl(
         projectId,
         participationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryKey =
-  (
-    projectId: number,
-    participationId: string,
-    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/guest-participations/${participationId}/decisions`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    participationId: string,
-    params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryKey(
-        projectId,
-        participationId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-        >
-      >
-    > = ({ signal }) =>
-      listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet(
-        projectId,
-        participationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        participationId !== null &&
-        participationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >
-  >;
-export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
- * @summary List Guest Participation Decisions
- */
-export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  participationId: string,
-  params:
-    | undefined
-    | ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
- * @summary List Guest Participation Decisions
- */
-export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  participationId: string,
-  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
- * @summary List Guest Participation Decisions
- */
-export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  participationId: string,
-  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
- * @summary List Guest Participation Decisions
- */
-export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  participationId: string,
-  params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions(
-      projectId,
-      participationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetUrl =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates?${stringifiedParams}`
-      : `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates`;
-  };
-
-/**
- * @summary Publication Comment Mention Candidates
- */
-export const publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet =
-  async (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentMentionCandidate[]> => {
-    return apiClient<SharedCommentMentionCandidate[]>(
-      getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetUrl(
-        projectId,
-        publicationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    publicationId: string,
-    params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey(
-        projectId,
-        publicationId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-        >
-      >
-    > = ({ signal }) =>
-      publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet(
-        projectId,
-        publicationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        publicationId !== null &&
-        publicationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >
-  >;
-export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Publication Comment Mention Candidates */
-export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params:
-    | undefined
-    | PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment Mention Candidates */
-export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment Mention Candidates */
-export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment Mention Candidates */
-export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
-      projectId,
-      publicationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostUrl =
-  (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/plan`;
-  };
-
-/**
- * @summary Plan Publication Comment File
- */
-export const planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost =
-  async (
-    projectId: number,
-    publicationId: string,
-    fileUploadRequest: FileUploadRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostUrl(
-        projectId,
-        publicationId,
       ),
       {
         ...options,
@@ -3666,42 +5023,42 @@ export const planPublicationCommentFileProjectsProjectIdArtifactPublicationsPubl
           { "Content-Type": "application/json" },
           options?.headers,
         ),
-        body: JSON.stringify(fileUploadRequest),
+        body: JSON.stringify(publicationRevoke),
       },
     );
   };
 
-export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationKey =
+export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationKey =
   () =>
     [
-      "planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost",
+      "revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost",
     ] as const;
 
-export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationOptions =
+export const getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+          typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
         >
       >,
       TError,
-      PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+      RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
       >
     >,
     TError,
-    PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationKey();
+      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -3713,16 +5070,16 @@ export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsP
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+          typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
         >
       >,
-      PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables
+      RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables
     > = (props) => {
-      const { projectId, publicationId, data } = props ?? {};
+      const { projectId, participationId, data } = props ?? {};
 
-      return planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost(
+      return revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost(
         projectId,
-        publicationId,
+        participationId,
         data,
         requestOptions,
       );
@@ -3731,37 +5088,40 @@ export const getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsP
     return { mutationFn, ...mutationOptions };
   };
 
-export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationResult =
+export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
       >
     >
   >;
-export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationError =
+export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationBody =
+  BodyType<PublicationRevoke>;
+export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationError =
   ErrorType<HTTPValidationError>;
-export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables =
+export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables =
   {
     projectId: number;
-    publicationId: string;
-    data: BodyType<FileUploadRequest>;
+    participationId: string;
+    data: BodyType<PublicationRevoke>;
   };
 
-/** @summary Plan Publication Comment File */
-export const usePlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost =
+/**
+ * 参加世代と、その世代の全公開許可を失効する。
+ * @summary Revoke Project Guest Participation
+ */
+export const useRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+            typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
           >
         >,
         TError,
-        PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+        RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -3770,1375 +5130,15 @@ export const usePlanPublicationCommentFileProjectsProjectIdArtifactPublicationsP
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof planPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost
+        typeof revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost
       >
     >,
     TError,
-    PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostUrl =
-  (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/complete`;
-  };
-
-/**
- * @summary Complete Publication Comment File
- */
-export const completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost =
-  async (
-    projectId: number,
-    publicationId: string,
-    fileUploadComplete: FileUploadComplete,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentFileRead> => {
-    return apiClient<SharedCommentFileRead>(
-      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostUrl(
-        projectId,
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadComplete),
-      },
-    );
-  };
-
-export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationKey =
-  () =>
-    [
-      "completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost",
-    ] as const;
-
-export const getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-        >
-      >,
-      TError,
-      CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >,
-    TError,
-    CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-        >
-      >,
-      CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables
-    > = (props) => {
-      const { projectId, publicationId, data } = props ?? {};
-
-      return completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost(
-        projectId,
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >
-  >;
-export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationBody =
-  BodyType<FileUploadComplete>;
-export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables =
-  {
-    projectId: number;
-    publicationId: string;
-    data: BodyType<FileUploadComplete>;
-  };
-
-/** @summary Complete Publication Comment File */
-export const useCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-          >
-        >,
-        TError,
-        CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof completePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >,
-    TError,
-    CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostUrl =
-  (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files`;
-  };
-
-/**
- * @summary Upload Publication Comment File
- */
-export const uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost =
-  async (
-    projectId: number,
-    publicationId: string,
-    bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost: BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentFileRead> => {
-    const formData = new FormData();
-    formData.append(
-      `file`,
-      bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost.file,
-    );
-    formData.append(
-      `request_id`,
-      bodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost.request_id,
-    );
-
-    return apiClient<SharedCommentFileRead>(
-      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostUrl(
-        projectId,
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        body: formData,
-      },
-    );
-  };
-
-export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationKey =
-  () =>
-    [
-      "uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost",
-    ] as const;
-
-export const getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-        >
-      >,
-      TError,
-      UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-      >
-    >,
-    TError,
-    UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-        >
-      >,
-      UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables
-    > = (props) => {
-      const { projectId, publicationId, data } = props ?? {};
-
-      return uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost(
-        projectId,
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-      >
-    >
-  >;
-export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationBody =
-  BodyType<BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost>;
-export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables =
-  {
-    projectId: number;
-    publicationId: string;
-    data: BodyType<BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost>;
-  };
-
-/** @summary Upload Publication Comment File */
-export const useUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-          >
-        >,
-        TError,
-        UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof uploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost
-      >
-    >,
-    TError,
-    UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteUrl =
-  (projectId: number, publicationId: string, fileId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/comments/files/${fileId}`;
-  };
-
-/**
- * @summary Discard Publication Comment File
- */
-export const discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete =
-  async (
-    projectId: number,
-    publicationId: string,
-    fileId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteUrl(
-        projectId,
-        publicationId,
-        fileId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey =
-  () =>
-    [
-      "discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete",
-    ] as const;
-
-export const getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-        >
-      >,
-      TError,
-      DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >,
-    TError,
-    DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-        >
-      >,
-      DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, publicationId, fileId } = props ?? {};
-
-      return discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete(
-        projectId,
-        publicationId,
-        fileId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >
-  >;
-
-export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
-  { projectId: number; publicationId: string; fileId: string };
-
-/** @summary Discard Publication Comment File */
-export const useDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-          >
-        >,
-        TError,
-        DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof discardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >,
-    TError,
-    DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl =
-  (
-    projectId: number,
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content?${stringifiedParams}`
-      : `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content`;
-  };
-
-/**
- * @summary Publication Comment File Content
- */
-export const publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet =
-  async (
-    projectId: number,
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl(
-        projectId,
-        publicationId,
-        commentId,
-        fileId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey =
-  (
-    projectId: number,
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey(
-        projectId,
-        publicationId,
-        commentId,
-        fileId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-        >
-      >
-    > = ({ signal }) =>
-      publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet(
-        projectId,
-        publicationId,
-        commentId,
-        fileId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        publicationId !== null &&
-        publicationId !== undefined &&
-        commentId !== null &&
-        commentId !== undefined &&
-        fileId !== null &&
-        fileId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >
-  >;
-export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Publication Comment File Content */
-export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  commentId: string,
-  fileId: string,
-  params:
-    | undefined
-    | PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment File Content */
-export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment File Content */
-export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary Publication Comment File Content */
-export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
-      projectId,
-      publicationId,
-      commentId,
-      fileId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetUrl =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/artifact-publications/${publicationId}/comments?${stringifiedParams}`
-      : `/projects/${projectId}/artifact-publications/${publicationId}/comments`;
-  };
-
-/**
- * 社内の固定版閲覧画面へ共有スレッドを表示する。
- * @summary Publication Shared Comments
- */
-export const publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet =
-  async (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedPublicationCommentList> => {
-    return apiClient<SharedPublicationCommentList>(
-      getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetUrl(
-        projectId,
-        publicationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryKey =
-  (
-    projectId: number,
-    publicationId: string,
-    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/artifact-publications/${publicationId}/comments`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    publicationId: string,
-    params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryKey(
-        projectId,
-        publicationId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-        >
-      >
-    > = ({ signal }) =>
-      publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet(
-        projectId,
-        publicationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        publicationId !== null &&
-        publicationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >
-  >;
-export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 社内の固定版閲覧画面へ共有スレッドを表示する。
- * @summary Publication Shared Comments
- */
-export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params:
-    | undefined
-    | PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 社内の固定版閲覧画面へ共有スレッドを表示する。
- * @summary Publication Shared Comments
- */
-export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 社内の固定版閲覧画面へ共有スレッドを表示する。
- * @summary Publication Shared Comments
- */
-export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 社内の固定版閲覧画面へ共有スレッドを表示する。
- * @summary Publication Shared Comments
- */
-export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  publicationId: string,
-  params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions(
-      projectId,
-      publicationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostUrl =
-  (projectId: number, publicationId: string) => {
-    return `/projects/${projectId}/artifact-publications/${publicationId}/comments`;
-  };
-
-/**
- * 社内担当者が明示的に選んだ本文を共有スレッドに投稿する。
- * @summary Add Publication Shared Comment
- */
-export const addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost =
-  async (
-    projectId: number,
-    publicationId: string,
-    sharedPublicationCommentCreate: SharedPublicationCommentCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedPublicationCommentRead> => {
-    return apiClient<SharedPublicationCommentRead>(
-      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostUrl(
-        projectId,
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(sharedPublicationCommentCreate),
-      },
-    );
-  };
-
-export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationKey =
-  () =>
-    [
-      "addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost",
-    ] as const;
-
-export const getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-        >
-      >,
-      TError,
-      AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-      >
-    >,
-    TError,
-    AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-        >
-      >,
-      AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables
-    > = (props) => {
-      const { projectId, publicationId, data } = props ?? {};
-
-      return addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost(
-        projectId,
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-      >
-    >
-  >;
-export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationBody =
-  BodyType<SharedPublicationCommentCreate>;
-export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables =
-  {
-    projectId: number;
-    publicationId: string;
-    data: BodyType<SharedPublicationCommentCreate>;
-  };
-
-/**
- * 社内担当者が明示的に選んだ本文を共有スレッドに投稿する。
- * @summary Add Publication Shared Comment
- */
-export const useAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-          >
-        >,
-        TError,
-        AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost
-      >
-    >,
-    TError,
-    AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostMutationOptions(
+      getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostMutationOptions(
         options,
       ),
       queryClient,

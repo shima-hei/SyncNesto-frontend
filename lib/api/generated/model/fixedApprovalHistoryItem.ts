@@ -12,20 +12,20 @@ import type { FixedApprovalHistoryItemScheme } from "./fixedApprovalHistoryItemS
  * 従来記録と版固定依頼を、同じIDや同じ意味として扱わない。
  */
 export interface FixedApprovalHistoryItem {
-  scheme: FixedApprovalHistoryItemScheme;
-  id: string;
-  title: string;
-  target_kind: string;
-  source_id: number;
-  status: string;
-  requester_id: number;
   approver_id: number;
-  requester_name?: string | null;
   approver_name?: string | null;
+  audience?: FixedApprovalHistoryItemAudience;
   created_at: string;
-  finalized_at?: string | null;
   evidence?: FixedApprovalHistoryItemEvidence;
+  finalized_at?: string | null;
+  id: string;
   import_id?: string | null;
   migrated_to?: string | null;
-  audience?: FixedApprovalHistoryItemAudience;
+  requester_id: number;
+  requester_name?: string | null;
+  scheme: FixedApprovalHistoryItemScheme;
+  source_id: number;
+  status: string;
+  target_kind: string;
+  title: string;
 }

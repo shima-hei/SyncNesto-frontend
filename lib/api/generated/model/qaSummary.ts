@@ -9,10 +9,10 @@
  * 一覧上部の件数。
  */
 export interface QaSummary {
-  total: number;
   awaiting_answer: number;
   awaiting_confirmation: number;
-  resolved: number;
-  withdrawn: number;
   overdue: number;
+  resolved: number;
+  total: number;
+  withdrawn: number;
 }

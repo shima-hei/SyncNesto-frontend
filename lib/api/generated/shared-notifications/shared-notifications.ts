@@ -323,6 +323,128 @@ export function useListSharedNotificationsSharedNotificationsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostUrl =
+  () => {
+    return `/shared/notifications/read-all`;
+  };
+
+/**
+ * 現在読める通知だけを既読にする。
+ * @summary Mark Shared Notifications Read
+ */
+export const markSharedNotificationsReadSharedNotificationsReadAllPost = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<NotificationMarkAllRead> => {
+  return apiClient<NotificationMarkAllRead>(
+    getMarkSharedNotificationsReadSharedNotificationsReadAllPostUrl(),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationKey =
+  () => ["markSharedNotificationsReadSharedNotificationsReadAllPost"] as const;
+
+export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
+        >
+      >,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof markSharedNotificationsReadSharedNotificationsReadAllPost
+      >
+    >,
+    TError,
+    void,
+    TContext
+  > => {
+    const mutationKey =
+      getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
+        >
+      >,
+      void
+    > = () => {
+      return markSharedNotificationsReadSharedNotificationsReadAllPost(
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type MarkSharedNotificationsReadSharedNotificationsReadAllPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof markSharedNotificationsReadSharedNotificationsReadAllPost
+      >
+    >
+  >;
+
+export type MarkSharedNotificationsReadSharedNotificationsReadAllPostMutationError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在読める通知だけを既読にする。
+ * @summary Mark Shared Notifications Read
+ */
+export const useMarkSharedNotificationsReadSharedNotificationsReadAllPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
+        >
+      >,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof markSharedNotificationsReadSharedNotificationsReadAllPost>
+  >,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetUrl =
   () => {
     return `/shared/notifications/unread-count`;
@@ -638,128 +760,6 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostUrl =
-  () => {
-    return `/shared/notifications/read-all`;
-  };
-
-/**
- * 現在読める通知だけを既読にする。
- * @summary Mark Shared Notifications Read
- */
-export const markSharedNotificationsReadSharedNotificationsReadAllPost = async (
-  options?: Parameters<typeof apiClient>[1],
-): Promise<NotificationMarkAllRead> => {
-  return apiClient<NotificationMarkAllRead>(
-    getMarkSharedNotificationsReadSharedNotificationsReadAllPostUrl(),
-    {
-      ...options,
-      method: "POST",
-    },
-  );
-};
-
-export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationKey =
-  () => ["markSharedNotificationsReadSharedNotificationsReadAllPost"] as const;
-
-export const getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
-        >
-      >,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof markSharedNotificationsReadSharedNotificationsReadAllPost
-      >
-    >,
-    TError,
-    void,
-    TContext
-  > => {
-    const mutationKey =
-      getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
-        >
-      >,
-      void
-    > = () => {
-      return markSharedNotificationsReadSharedNotificationsReadAllPost(
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type MarkSharedNotificationsReadSharedNotificationsReadAllPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof markSharedNotificationsReadSharedNotificationsReadAllPost
-      >
-    >
-  >;
-
-export type MarkSharedNotificationsReadSharedNotificationsReadAllPostMutationError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在読める通知だけを既読にする。
- * @summary Mark Shared Notifications Read
- */
-export const useMarkSharedNotificationsReadSharedNotificationsReadAllPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof markSharedNotificationsReadSharedNotificationsReadAllPost
-        >
-      >,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof markSharedNotificationsReadSharedNotificationsReadAllPost>
-  >,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getMarkSharedNotificationsReadSharedNotificationsReadAllPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getMarkSharedNotificationReadSharedNotificationsEventIdReadPostUrl =
   (eventId: string) => {
     return `/shared/notifications/${eventId}/read`;

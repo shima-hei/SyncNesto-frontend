@@ -7,6 +7,6 @@
 
 export interface VerdictCandidate {
   id: number;
-  name: string;
   is_self: boolean;
+  name: string;
 }

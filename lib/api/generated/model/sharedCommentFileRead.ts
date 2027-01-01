@@ -9,9 +9,9 @@
  * 内部IDや保存先を含めない共有コメントのファイル情報。
  */
 export interface SharedCommentFileRead {
-  id: string;
-  filename: string;
-  content_type: string;
   byte_size: number;
   content_digest: string;
+  content_type: string;
+  filename: string;
+  id: string;
 }

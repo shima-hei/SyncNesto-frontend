@@ -9,7 +9,7 @@
  * タスク依存関係更新リクエストで受け取るschema。
  */
 export interface TaskDependencyUpdate {
-  version: number;
   dependency_type?: string | null;
   lag_days?: number | null;
+  version: number;
 }

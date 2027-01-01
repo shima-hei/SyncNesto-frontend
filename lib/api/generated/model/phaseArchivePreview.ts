@@ -7,6 +7,6 @@
 
 export interface PhaseArchivePreview {
   phase_id: number;
-  task_count: number;
   snapshot: string;
+  task_count: number;
 }

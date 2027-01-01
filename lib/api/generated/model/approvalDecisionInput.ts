@@ -10,14 +10,14 @@ import type { ApprovalDecisionInputDecision } from "./approvalDecisionInputDecis
  * 確認した内容にだけ、指定本人として判断する。
  */
 export interface ApprovalDecisionInput {
-  /** @minimum 1 */
-  version: number;
-  operation_id: string;
-  /** @pattern ^[a-f0-9]{64}$ */
-  expected_review_digest: string;
-  decision: ApprovalDecisionInputDecision;
   comment?: string | null;
-  confirm_fixed_scope: boolean;
   confirm_changed_or_unknown?: boolean;
   confirm_exceptions?: boolean;
+  confirm_fixed_scope: boolean;
+  decision: ApprovalDecisionInputDecision;
+  /** @pattern ^[a-f0-9]{64}$ */
+  expected_review_digest: string;
+  operation_id: string;
+  /** @minimum 1 */
+  version: number;
 }

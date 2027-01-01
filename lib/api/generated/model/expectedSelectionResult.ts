@@ -10,9 +10,9 @@ import type { TestPatternExpectedValueInput } from "./testPatternExpectedValueIn
  * 確定した設計書の版と、取得順に並べた選択行。
  */
 export interface ExpectedSelectionResult {
+  expected_selections: TestPatternExpectedValueInput[];
   id: number;
   project_id: number;
-  version: number;
   updated_at: string;
-  expected_selections: TestPatternExpectedValueInput[];
+  version: number;
 }

@@ -9,11 +9,11 @@
  * 文書の初期本文。
  */
 export interface DocumentCreate {
+  /** @maxLength 100000 */
+  body?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 100000 */
-  body?: string;
 }

@@ -6,7 +6,7 @@
  */
 
 export interface VerificationTargetOption {
-  item_id: string;
   code: string;
+  item_id: string;
   title: string;
 }

@@ -10,12 +10,12 @@ import type { SystemTenantOwner } from "./systemTenantOwner";
  * 所属人数とOwnerを含む運営用組織メタデータ。
  */
 export interface SystemTenantRead {
+  active_member_count: number;
   id: number;
+  member_count: number;
   name: string;
+  owners: SystemTenantOwner[];
   slug: string;
   status: string;
   version: number;
-  member_count: number;
-  active_member_count: number;
-  owners: SystemTenantOwner[];
 }

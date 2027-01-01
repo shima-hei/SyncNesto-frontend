@@ -91,7 +91,7 @@ function MemberUserField({
         )
         .map((guest) => ({
           id: guest.id,
-          name: `${guest.name}（招待ゲスト：${guest.display_label}）`,
+          name: `${guest.name}（ゲスト：${guest.display_label}）`,
           email: "",
           user_type: "guest",
           is_active: true,

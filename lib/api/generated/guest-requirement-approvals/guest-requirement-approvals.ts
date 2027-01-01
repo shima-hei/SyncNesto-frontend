@@ -64,148 +64,6 @@ const getHeaders = (
   >;
 };
 
-export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/guest-requirement-approvals/preview`;
-  };
-
-/**
- * 現在の公開本文・承認者・承認条件を確認する。
- * @summary Preview Guest Requirement Approval
- */
-export const previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost =
-  async (
-    projectId: number,
-    guestRequirementFormalApprovalInput: GuestRequirementFormalApprovalInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementFormalApprovalPreview> => {
-    return apiClient<RequirementFormalApprovalPreview>(
-      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(guestRequirementFormalApprovalInput),
-      },
-    );
-  };
-
-export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationKey =
-  () =>
-    [
-      "previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost",
-    ] as const;
-
-export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-        >
-      >,
-      TError,
-      PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-      >
-    >,
-    TError,
-    PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-        >
-      >,
-      PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-      >
-    >
-  >;
-export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationBody =
-  BodyType<GuestRequirementFormalApprovalInput>;
-export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables =
-  { projectId: number; data: BodyType<GuestRequirementFormalApprovalInput> };
-
-/**
- * 現在の公開本文・承認者・承認条件を確認する。
- * @summary Preview Guest Requirement Approval
- */
-export const usePreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-          >
-        >,
-        TError,
-        PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
-      >
-    >,
-    TError,
-    PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getCreateGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPostUrl =
   (projectId: number) => {
     return `/projects/${projectId}/guest-requirement-approvals`;
@@ -343,6 +201,148 @@ export const useCreateGuestRequirementApprovalProjectsProjectIdGuestRequirementA
   > => {
     return useMutation(
       getCreateGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/guest-requirement-approvals/preview`;
+  };
+
+/**
+ * 現在の公開本文・承認者・承認条件を確認する。
+ * @summary Preview Guest Requirement Approval
+ */
+export const previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost =
+  async (
+    projectId: number,
+    guestRequirementFormalApprovalInput: GuestRequirementFormalApprovalInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementFormalApprovalPreview> => {
+    return apiClient<RequirementFormalApprovalPreview>(
+      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(guestRequirementFormalApprovalInput),
+      },
+    );
+  };
+
+export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationKey =
+  () =>
+    [
+      "previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost",
+    ] as const;
+
+export const getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+        >
+      >,
+      TError,
+      PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+      >
+    >,
+    TError,
+    PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+        >
+      >,
+      PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+      >
+    >
+  >;
+export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationBody =
+  BodyType<GuestRequirementFormalApprovalInput>;
+export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<GuestRequirementFormalApprovalInput> };
+
+/**
+ * 現在の公開本文・承認者・承認条件を確認する。
+ * @summary Preview Guest Requirement Approval
+ */
+export const usePreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+          >
+        >,
+        TError,
+        PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPost
+      >
+    >,
+    TError,
+    PreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewGuestRequirementApprovalProjectsProjectIdGuestRequirementApprovalsPreviewPostMutationOptions(
         options,
       ),
       queryClient,

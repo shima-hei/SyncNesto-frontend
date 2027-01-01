@@ -10,13 +10,13 @@ import type { ProjectNavigation } from "./projectNavigation";
  * プロジェクト更新リクエストで受け取るschema。
  */
 export interface ProjectUpdate {
-  version: number;
-  navigation?: ProjectNavigation | null;
-  requirement_review_required?: boolean | null;
-  project_code?: string | null;
-  name?: string | null;
   description?: string | null;
-  status?: string | null;
-  start_date?: string | null;
   end_date?: string | null;
+  name?: string | null;
+  navigation?: ProjectNavigation | null;
+  project_code?: string | null;
+  requirement_review_required?: boolean | null;
+  start_date?: string | null;
+  status?: string | null;
+  version: number;
 }

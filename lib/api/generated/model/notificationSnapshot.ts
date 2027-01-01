@@ -10,7 +10,7 @@
  */
 export interface NotificationSnapshot {
   actor_name: string;
+  excerpt?: string | null;
   project_name: string;
   target_title: string;
-  excerpt?: string | null;
 }

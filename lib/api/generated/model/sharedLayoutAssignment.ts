@@ -9,15 +9,15 @@
  * 共通画面を適用する際の参照版と個別の例外。
  */
 export interface SharedLayoutAssignment {
+  /** @maxLength 5000 */
+  description?: string;
+  /** @maxItems 200 */
+  hidden_component_ids?: string[];
   id?: string;
   /** @maxLength 200 */
   name?: string;
-  /** @maxLength 5000 */
-  description?: string;
   /** @minimum 1 */
   target_id: number;
   /** @minimum 1 */
   version: number;
-  /** @maxItems 200 */
-  hidden_component_ids?: string[];
 }

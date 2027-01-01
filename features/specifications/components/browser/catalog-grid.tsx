@@ -377,6 +377,7 @@ export function useCatalogGrid(
     <Button
       size="sm"
       variant="ghost"
+      className="px-0"
       aria-label={`${label}で並べ替え`}
       onClick={() => {
         resetListSelection();

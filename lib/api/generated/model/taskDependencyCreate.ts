@@ -9,8 +9,8 @@
  * タスク依存関係作成リクエストで受け取るschema。
  */
 export interface TaskDependencyCreate {
-  predecessor_task_id: number;
-  successor_task_id: number;
   dependency_type?: string;
   lag_days?: number;
+  predecessor_task_id: number;
+  successor_task_id: number;
 }

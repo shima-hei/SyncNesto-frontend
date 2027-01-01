@@ -10,8 +10,8 @@
  */
 export interface OpenApiUsageItem {
   id: number;
-  title: string;
-  path: string;
   method: string | null;
+  path: string;
+  title: string;
   version: number;
 }

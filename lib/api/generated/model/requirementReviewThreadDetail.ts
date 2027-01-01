@@ -12,8 +12,8 @@ import type { RequirementReviewThreadRead } from "./requirementReviewThreadRead"
  * レビュー指摘の詳細と操作履歴。
  */
 export interface RequirementReviewThreadDetail {
-  thread: RequirementReviewThreadRead;
-  events: RequirementReviewThreadEventRead[];
-  event_count: number;
   available_actions: RequirementReviewThreadDetailAvailableActionsItem[];
+  event_count: number;
+  events: RequirementReviewThreadEventRead[];
+  thread: RequirementReviewThreadRead;
 }

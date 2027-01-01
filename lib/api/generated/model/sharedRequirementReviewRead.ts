@@ -11,25 +11,25 @@ import type { SharedRequirementReviewReadStatus } from "./sharedRequirementRevie
  * 内部参照を含まない、公開された固定範囲のレビュー。
  */
 export interface SharedRequirementReviewRead {
-  id: string;
-  publication_id: string;
-  title: string;
-  version_label: string;
-  status: SharedRequirementReviewReadStatus;
-  scope_kind: SharedRequirementReviewReadScopeKind;
-  due_on: string | null;
-  created_at: string;
-  expires_at: string;
-  responded: boolean;
-  public_project_name?: string | null;
-  captured_at?: string | null;
-  note: string | null;
-  target_node_id: string;
-  version: number;
-  can_respond: boolean;
-  can_discuss: boolean;
-  requirement_count: number;
-  confirmed_count: number;
-  changes_requested_count: number;
   authorization_revision: string;
+  can_discuss: boolean;
+  can_respond: boolean;
+  captured_at?: string | null;
+  changes_requested_count: number;
+  confirmed_count: number;
+  created_at: string;
+  due_on: string | null;
+  expires_at: string;
+  id: string;
+  note: string | null;
+  public_project_name?: string | null;
+  publication_id: string;
+  requirement_count: number;
+  responded: boolean;
+  scope_kind: SharedRequirementReviewReadScopeKind;
+  status: SharedRequirementReviewReadStatus;
+  target_node_id: string;
+  title: string;
+  version: number;
+  version_label: string;
 }

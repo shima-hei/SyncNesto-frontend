@@ -66,7 +66,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            接続するご自身の権限で、許可したプロジェクトだけを操作します。接続は30日間で、いつでも解除できます。
+            接続するご自身の権限で、許可した案件だけを操作します。接続は30日間で、いつでも解除できます。
           </p>
           {!installUrl ? (
             <p className="text-sm text-muted-foreground">
@@ -75,7 +75,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
           ) : null}
           {availability.data?.can_connect === false ? (
             <p className="text-sm text-muted-foreground">
-              接続できるプロジェクトがありません。閲覧専用・テスト実行専用では利用できません。
+              接続できる案件がありません。閲覧専用・テスト実行専用では利用できません。
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
@@ -105,7 +105,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
           </div>
           {installUrl ? (
             <p className="text-xs text-muted-foreground">
-              別タブでプラグインを追加し、Syncnestoにログインしてプロジェクトを選択します。完了後、この画面で接続状態を更新してください。
+              別タブでプラグインを追加し、Syncnestoにログインして案件を選択します。完了後、この画面で接続状態を更新してください。
             </p>
           ) : null}
           <FormApiError
@@ -147,7 +147,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
                       </Badge>
                     </div>
                     <p className="text-muted-foreground">
-                      プロジェクト:{" "}
+                      案件:{" "}
                       {connection.project_ids.map((id) => `#${id}`).join(", ")}
                     </p>
                     <p className="text-muted-foreground">
@@ -158,7 +158,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
                   <Button
                     variant="outline"
                     disabled={inactive || revoke.isPending}
-                    aria-label={`${connection.client_name}からプロジェクト ${connection.project_ids.join(", ")} への接続を解除`}
+                    aria-label={`${connection.client_name}から案件 ${connection.project_ids.join(", ")} への接続を解除`}
                     onClick={() => setDisconnectId(connection.id)}
                   >
                     接続を解除
@@ -179,7 +179,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>この接続を解除しますか？</AlertDialogTitle>
             <AlertDialogDescription>
-              この接続を使った次の操作から、プロジェクトにアクセスできなくなります。再び利用するには連携し直してください。
+              この接続を使った次の操作から、案件にアクセスできなくなります。再び利用するには連携し直してください。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

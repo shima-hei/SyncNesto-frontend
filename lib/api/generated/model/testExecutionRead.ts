@@ -10,18 +10,18 @@ import type { TestExecutionReadSource } from "./testExecutionReadSource";
  * 一回のテスト実行履歴。
  */
 export interface TestExecutionRead {
-  id: string;
+  actual_result: string;
   case_id: string;
-  run_number: number;
   /** 実行結果の保存時に取得した設計書の版。未記録はnull。 */
   design_version_at_execution?: number | null;
-  status: string;
-  actual_result: string;
-  notes: string;
-  source: TestExecutionReadSource;
-  executed_by: number | null;
-  executed_by_name: string | null;
-  executed_by_avatar_url?: string | null;
-  executed_at: string;
   evidence_count: number;
+  executed_at: string;
+  executed_by: number | null;
+  executed_by_avatar_url?: string | null;
+  executed_by_name: string | null;
+  id: string;
+  notes: string;
+  run_number: number;
+  source: TestExecutionReadSource;
+  status: string;
 }

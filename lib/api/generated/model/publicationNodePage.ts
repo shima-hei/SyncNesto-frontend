@@ -11,9 +11,9 @@ import type { PublicationNodeRead } from "./publicationNodeRead";
  * 公開用本文の順序付きページ。
  */
 export interface PublicationNodePage {
-  publication_id: string;
-  projection_version: PublicationNodePageProjectionVersion;
   items: PublicationNodeRead[];
-  total: number;
   next_cursor: string | null;
+  projection_version: PublicationNodePageProjectionVersion;
+  publication_id: string;
+  total: number;
 }

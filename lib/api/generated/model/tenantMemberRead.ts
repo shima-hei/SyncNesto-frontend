@@ -10,14 +10,14 @@ import type { TenantMemberReadRoleKey } from "./tenantMemberReadRoleKey";
  * 現在の組織に属するユーザーの組織内情報。
  */
 export interface TenantMemberRead {
-  id: number;
-  user_id: number;
-  email: string;
-  display_name: string;
   department: string | null;
+  display_name: string;
+  email: string;
+  id: number;
+  joined_at: string;
   position: string | null;
   role_key: TenantMemberReadRoleKey;
   status: string;
+  user_id: number;
   version: number;
-  joined_at: string;
 }

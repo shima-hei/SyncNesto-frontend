@@ -7,8 +7,9 @@
 import type { VerdictDecisionResult } from "./verdictDecisionResult";
 
 export interface VerdictDecision {
-  /** @exclusiveMinimum 0 */
-  version: number;
+  acknowledge_requirement_difference?: boolean;
+  /** @maxItems 100 */
+  confirmed_not_applicable_rows?: string[];
   operation_id: string;
   /**
    * @minLength 1
@@ -18,9 +19,8 @@ export interface VerdictDecision {
   result: VerdictDecisionResult;
   /** @minimum 0 */
   review_version: number;
-  acknowledge_requirement_difference?: boolean;
-  /** @maxItems 100 */
-  confirmed_not_applicable_rows?: string[];
   /** @maxItems 100 */
   unresolved_rows?: string[];
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

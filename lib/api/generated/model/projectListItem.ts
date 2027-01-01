@@ -9,12 +9,12 @@
  * プロジェクト一覧で返す軽量schema。
  */
 export interface ProjectListItem {
-  project_code: string;
-  name: string;
   description?: string | null;
-  status?: string;
-  start_date?: string | null;
   end_date?: string | null;
   id: number;
+  name: string;
+  project_code: string;
+  start_date?: string | null;
+  status?: string;
   updated_at: string;
 }

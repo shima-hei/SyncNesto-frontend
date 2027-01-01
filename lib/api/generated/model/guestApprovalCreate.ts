@@ -11,16 +11,16 @@ import type { PublicationShareInput } from "./publicationShareInput";
  * 相手と同じ表現を確認した構成へのみ申請する。
  */
 export interface GuestApprovalCreate {
-  publication_id: string;
-  target_node_id: string;
-  grant_id?: string | null;
-  sharing?: PublicationShareInput | null;
-  request_note?: string | null;
+  confirm_public_scope: boolean;
   decision_expires_at?: string | null;
   /** @maxItems 1000 */
   exceptions?: ApprovalExceptionInput[];
-  request_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_preview_digest: string;
-  confirm_public_scope: boolean;
+  grant_id?: string | null;
+  publication_id: string;
+  request_id: string;
+  request_note?: string | null;
+  sharing?: PublicationShareInput | null;
+  target_node_id: string;
 }

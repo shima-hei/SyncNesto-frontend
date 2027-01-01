@@ -6,21 +6,21 @@
  */
 
 export interface SpecificationCommentCreate {
-  /** @maxItems 4 */
-  image_ids?: string[];
-  /** @minimum 1 */
-  specification_version: number;
-  /**
-   * @minLength 1
-   * @maxLength 300
-   */
-  field_path: string;
-  parent_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 5000
    */
   body: string;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   */
+  field_path: string;
+  /** @maxItems 4 */
+  image_ids?: string[];
+  parent_id?: number | null;
   quote?: string | null;
   quote_start?: number | null;
+  /** @minimum 1 */
+  specification_version: number;
 }

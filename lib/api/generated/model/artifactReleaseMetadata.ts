@@ -13,22 +13,22 @@ import type { ArtifactSource } from "./artifactSource";
  * 元対象の現在版だけを補足し、本文全体の一致とはみなさない。
  */
 export interface ArtifactReleaseMetadata {
-  id: string;
-  project_id: number;
-  source_kind: ArtifactReleaseMetadataSourceKind;
-  source_id: number;
-  source_version: number;
-  schema_version: number;
-  projection_version: ArtifactReleaseMetadataProjectionVersion;
-  title: string;
-  content_digest: string;
-  node_count: number;
   byte_size: number;
   captured_at: string;
+  content_digest: string;
   created_at: string;
   created_by: number;
   current_source_version: number | null;
-  source_state: ArtifactReleaseMetadataSourceState;
+  id: string;
+  node_count: number;
+  project_id: number;
+  projection_version: ArtifactReleaseMetadataProjectionVersion;
+  schema_version: number;
   scope_comparison?: "not_checked";
+  source_id: number;
+  source_kind: ArtifactReleaseMetadataSourceKind;
+  source_state: ArtifactReleaseMetadataSourceState;
+  source_version: number;
   sources: ArtifactSource[];
+  title: string;
 }

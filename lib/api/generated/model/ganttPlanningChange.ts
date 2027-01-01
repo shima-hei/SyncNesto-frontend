@@ -6,15 +6,15 @@
  */
 
 export interface GanttPlanningChange {
-  /** @minimum 1 */
-  version: number;
   assignee_id?: number | null;
-  start_date?: string | null;
+  change_reason?: string | null;
   due_date?: string | null;
   estimated_minutes?: number | null;
   planned_minutes?: number | null;
   remaining_minutes?: number | null;
-  change_reason?: string | null;
+  start_date?: string | null;
   /** @exclusiveMinimum 0 */
   task_id: number;
+  /** @minimum 1 */
+  version: number;
 }

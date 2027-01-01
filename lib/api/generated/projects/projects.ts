@@ -101,125 +101,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getCreateProjectProjectsPostUrl = () => {
-  return `/projects`;
-};
-
-/**
- * プロジェクトを作成する。
- *
- * Args:
- *     project_in: プロジェクト作成リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成されたプロジェクト。
- * @summary Create Project
- */
-export const createProjectProjectsPost = async (
-  projectCreate: ProjectCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ProjectRead> => {
-  return apiClient<ProjectRead>(getCreateProjectProjectsPostUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(projectCreate),
-  });
-};
-
-export const getCreateProjectProjectsPostMutationKey = () =>
-  ["createProjectProjectsPost"] as const;
-
-export const getCreateProjectProjectsPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createProjectProjectsPost>>,
-    TError,
-    CreateProjectProjectsPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createProjectProjectsPost>>,
-  TError,
-  CreateProjectProjectsPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCreateProjectProjectsPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createProjectProjectsPost>>,
-    CreateProjectProjectsPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return createProjectProjectsPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateProjectProjectsPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createProjectProjectsPost>>
->;
-export type CreateProjectProjectsPostMutationBody = BodyType<ProjectCreate>;
-export type CreateProjectProjectsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateProjectProjectsPostMutationVariables = {
-  data: BodyType<ProjectCreate>;
-};
-
-/**
- * プロジェクトを作成する。
- *
- * Args:
- *     project_in: プロジェクト作成リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成されたプロジェクト。
- * @summary Create Project
- */
-export const useCreateProjectProjectsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createProjectProjectsPost>>,
-      TError,
-      CreateProjectProjectsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createProjectProjectsPost>>,
-  TError,
-  CreateProjectProjectsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateProjectProjectsPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getListProjectsProjectsGetUrl = (
   params?: ListProjectsProjectsGetParams,
 ) => {
@@ -507,620 +388,238 @@ export function useListProjectsProjectsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/overview?${stringifiedParams}`
-    : `/projects/${projectId}/overview`;
+export const getCreateProjectProjectsPostUrl = () => {
+  return `/projects`;
 };
 
 /**
- * プロジェクトの現在値と優先対応、直近の履歴を返す。
- * @summary Read Project Overview
+ * プロジェクトを作成する。
+ *
+ * Args:
+ *     project_in: プロジェクト作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたプロジェクト。
+ * @summary Create Project
  */
-export const readProjectOverviewProjectsProjectIdOverviewGet = async (
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+export const createProjectProjectsPost = async (
+  projectCreate: ProjectCreate,
   options?: Parameters<typeof apiClient>[1],
-): Promise<ProjectOverviewRead> => {
-  return apiClient<ProjectOverviewRead>(
-    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey = (
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-) => {
-  const queryKey = [
-    `/projects/${projectId}/overview`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(
-      projectId,
-      params,
-    );
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
-  > = ({ signal }) =>
-    readProjectOverviewProjectsProjectIdOverviewGet(projectId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-      >,
-      TError
-    >;
-  };
-};
-
-export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
-  >;
-export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * プロジェクトの現在値と優先対応、直近の履歴を返す。
- * @summary Read Project Overview
- */
-export function useReadProjectOverviewProjectsProjectIdOverviewGet<
-  TData = Awaited<
-    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: undefined | ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクトの現在値と優先対応、直近の履歴を返す。
- * @summary Read Project Overview
- */
-export function useReadProjectOverviewProjectsProjectIdOverviewGet<
-  TData = Awaited<
-    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクトの現在値と優先対応、直近の履歴を返す。
- * @summary Read Project Overview
- */
-export function useReadProjectOverviewProjectsProjectIdOverviewGet<
-  TData = Awaited<
-    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    TError
-  >;
-};
-/**
- * プロジェクトの現在値と優先対応、直近の履歴を返す。
- * @summary Read Project Overview
- */
-export function useReadProjectOverviewProjectsProjectIdOverviewGet<
-  TData = Awaited<
-    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListProjectActivitiesProjectsProjectIdActivitiesGetUrl = (
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/activities?${stringifiedParams}`
-    : `/projects/${projectId}/activities`;
-};
-
-/**
- * プロジェクト横断の変更履歴を日時順に返す。
- * @summary List Project Activities
- */
-export const listProjectActivitiesProjectsProjectIdActivitiesGet = async (
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ProjectActivityListRead> => {
-  return apiClient<ProjectActivityListRead>(
-    getListProjectActivitiesProjectsProjectIdActivitiesGetUrl(
-      projectId,
-      params,
+): Promise<ProjectRead> => {
+  return apiClient<ProjectRead>(getCreateProjectProjectsPostUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
     ),
+    body: JSON.stringify(projectCreate),
+  });
+};
+
+export const getCreateProjectProjectsPostMutationKey = () =>
+  ["createProjectProjectsPost"] as const;
+
+export const getCreateProjectProjectsPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createProjectProjectsPost>>,
+    TError,
+    CreateProjectProjectsPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createProjectProjectsPost>>,
+  TError,
+  CreateProjectProjectsPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateProjectProjectsPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createProjectProjectsPost>>,
+    CreateProjectProjectsPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createProjectProjectsPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateProjectProjectsPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createProjectProjectsPost>>
+>;
+export type CreateProjectProjectsPostMutationBody = BodyType<ProjectCreate>;
+export type CreateProjectProjectsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateProjectProjectsPostMutationVariables = {
+  data: BodyType<ProjectCreate>;
+};
+
+/**
+ * プロジェクトを作成する。
+ *
+ * Args:
+ *     project_in: プロジェクト作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたプロジェクト。
+ * @summary Create Project
+ */
+export const useCreateProjectProjectsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createProjectProjectsPost>>,
+      TError,
+      CreateProjectProjectsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createProjectProjectsPost>>,
+  TError,
+  CreateProjectProjectsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateProjectProjectsPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteProjectProjectsProjectIdDeleteUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}`;
+};
+
+/**
+ * プロジェクトを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象プロジェクトID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Project
+ */
+export const deleteProjectProjectsProjectIdDelete = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteProjectProjectsProjectIdDeleteUrl(projectId),
     {
       ...options,
-      method: "GET",
+      method: "DELETE",
     },
   );
 };
 
-export const getListProjectActivitiesProjectsProjectIdActivitiesGetQueryKey = (
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-) => {
-  const queryKey = [
-    `/projects/${projectId}/activities`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    ErrorType<HTTPValidationError>
+export const getDeleteProjectProjectsProjectIdDeleteMutationKey = () =>
+  ["deleteProjectProjectsProjectIdDelete"] as const;
+
+export const getDeleteProjectProjectsProjectIdDeleteMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
+    TError,
+    DeleteProjectProjectsProjectIdDeleteMutationVariables,
+    TContext
   >;
-};
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
+  TError,
+  DeleteProjectProjectsProjectIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteProjectProjectsProjectIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-export const getListProjectActivitiesProjectsProjectIdActivitiesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
+    DeleteProjectProjectsProjectIdDeleteMutationVariables
+  > = (props) => {
+    const { projectId } = props ?? {};
 
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListProjectActivitiesProjectsProjectIdActivitiesGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-      >
-    > = ({ signal }) =>
-      listProjectActivitiesProjectsProjectIdActivitiesGet(projectId, params, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-        >,
-        TError
-      >;
-    };
+    return deleteProjectProjectsProjectIdDelete(projectId, requestOptions);
   };
 
-export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >
-  >;
-export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryError =
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteProjectProjectsProjectIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>
+>;
+
+export type DeleteProjectProjectsProjectIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
+export type DeleteProjectProjectsProjectIdDeleteMutationVariables = {
+  projectId: number;
+};
 
 /**
- * プロジェクト横断の変更履歴を日時順に返す。
- * @summary List Project Activities
+ * プロジェクトを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象プロジェクトID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Project
  */
-export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-  >,
+export const useDeleteProjectProjectsProjectIdDelete = <
   TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
 >(
-  projectId: number,
-  params: undefined | ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    TError
-  >;
-};
-/**
- * プロジェクト横断の変更履歴を日時順に返す。
- * @summary List Project Activities
- */
-export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
   options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    TError
-  >;
-};
-/**
- * プロジェクト横断の変更履歴を日時順に返す。
- * @summary List Project Activities
- */
-export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-        >,
-        TError,
-        TData
-      >
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
+      TError,
+      DeleteProjectProjectsProjectIdDeleteMutationVariables,
+      TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    TError
-  >;
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
+  TError,
+  DeleteProjectProjectsProjectIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteProjectProjectsProjectIdDeleteMutationOptions(options),
+    queryClient,
+  );
 };
-/**
- * プロジェクト横断の変更履歴を日時順に返す。
- * @summary List Project Activities
- */
-export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListProjectActivitiesProjectsProjectIdActivitiesGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getReadProjectProjectsProjectIdGetUrl = (projectId: number) => {
   return `/projects/${projectId}`;
 };
@@ -1511,119 +1010,328 @@ export const useUpdateProjectProjectsProjectIdPatch = <
     queryClient,
   );
 };
-export const getDeleteProjectProjectsProjectIdDeleteUrl = (
+export const getListProjectActivitiesProjectsProjectIdActivitiesGetUrl = (
   projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
 ) => {
-  return `/projects/${projectId}`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/activities?${stringifiedParams}`
+    : `/projects/${projectId}/activities`;
 };
 
 /**
- * プロジェクトを論理削除する。
- *
- * Args:
- *     project_id: 削除対象プロジェクトID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete Project
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
  */
-export const deleteProjectProjectsProjectIdDelete = async (
+export const listProjectActivitiesProjectsProjectIdActivitiesGet = async (
   projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteProjectProjectsProjectIdDeleteUrl(projectId),
+): Promise<ProjectActivityListRead> => {
+  return apiClient<ProjectActivityListRead>(
+    getListProjectActivitiesProjectsProjectIdActivitiesGetUrl(
+      projectId,
+      params,
+    ),
     {
       ...options,
-      method: "DELETE",
+      method: "GET",
     },
   );
 };
 
-export const getDeleteProjectProjectsProjectIdDeleteMutationKey = () =>
-  ["deleteProjectProjectsProjectIdDelete"] as const;
-
-export const getDeleteProjectProjectsProjectIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
-    TError,
-    DeleteProjectProjectsProjectIdDeleteMutationVariables,
-    TContext
+export const getListProjectActivitiesProjectsProjectIdActivitiesGetQueryKey = (
+  projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/activities`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    ErrorType<HTTPValidationError>
   >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
-  TError,
-  DeleteProjectProjectsProjectIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteProjectProjectsProjectIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+};
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
-    DeleteProjectProjectsProjectIdDeleteMutationVariables
-  > = (props) => {
-    const { projectId } = props ?? {};
+export const getListProjectActivitiesProjectsProjectIdActivitiesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
 
-    return deleteProjectProjectsProjectIdDelete(projectId, requestOptions);
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListProjectActivitiesProjectsProjectIdActivitiesGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+      >
+    > = ({ signal }) =>
+      listProjectActivitiesProjectsProjectIdActivitiesGet(projectId, params, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+        >,
+        TError
+      >;
+    };
   };
 
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteProjectProjectsProjectIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>
->;
-
-export type DeleteProjectProjectsProjectIdDeleteMutationError =
+export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >
+  >;
+export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryError =
   ErrorType<HTTPValidationError>;
-export type DeleteProjectProjectsProjectIdDeleteMutationVariables = {
-  projectId: number;
-};
 
 /**
- * プロジェクトを論理削除する。
- *
- * Args:
- *     project_id: 削除対象プロジェクトID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete Project
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
  */
-export const useDeleteProjectProjectsProjectIdDelete = <
+export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+  >,
   TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
 >(
+  projectId: number,
+  params: undefined | ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    TError
+  >;
+};
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
+export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
   options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
-      TError,
-      DeleteProjectProjectsProjectIdDeleteMutationVariables,
-      TContext
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listProjectActivitiesProjectsProjectIdActivitiesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    TError
+  >;
+};
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
+export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteProjectProjectsProjectIdDelete>>,
-  TError,
-  DeleteProjectProjectsProjectIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteProjectProjectsProjectIdDeleteMutationOptions(options),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    TError
+  >;
 };
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
+export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectActivitiesProjectsProjectIdActivitiesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListProjectActivitiesProjectsProjectIdActivitiesGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getReadCurrentProjectRoleProjectsProjectIdMeGetUrl = (
   projectId: number,
 ) => {
@@ -1918,385 +1626,6 @@ export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
     queryKey: DataTag<
       QueryKey,
       Awaited<ReturnType<typeof readCurrentProjectRoleProjectsProjectIdMeGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetUrl = (
-  projectId: number,
-  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/member-users?${stringifiedParams}`
-    : `/projects/${projectId}/member-users`;
-};
-
-/**
- * プロジェクト所属ユーザー一覧を取得する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     q: 検索キーワード。
- *     limit: 最大取得件数。
- *     db: DBセッション。
- *
- * Returns:
- *     プロジェクト所属ユーザー一覧。
- * @summary List Project Member Users
- */
-export const listProjectMemberUsersProjectsProjectIdMemberUsersGet = async (
-  projectId: number,
-  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<UserSummaryListResponse> => {
-  return apiClient<UserSummaryListResponse>(
-    getListProjectMemberUsersProjectsProjectIdMemberUsersGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryKey =
-  (
-    projectId: number,
-    params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/member-users`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-      >
-    > = ({ signal }) =>
-      listProjectMemberUsersProjectsProjectIdMemberUsersGet(projectId, params, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >
-  >;
-export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * プロジェクト所属ユーザー一覧を取得する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     q: 検索キーワード。
- *     limit: 最大取得件数。
- *     db: DBセッション。
- *
- * Returns:
- *     プロジェクト所属ユーザー一覧。
- * @summary List Project Member Users
- */
-export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    undefined | ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >,
-    TError
-  >;
-};
-/**
- * プロジェクト所属ユーザー一覧を取得する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     q: 検索キーワード。
- *     limit: 最大取得件数。
- *     db: DBセッション。
- *
- * Returns:
- *     プロジェクト所属ユーザー一覧。
- * @summary List Project Member Users
- */
-export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >,
-    TError
-  >;
-};
-/**
- * プロジェクト所属ユーザー一覧を取得する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     q: 検索キーワード。
- *     limit: 最大取得件数。
- *     db: DBセッション。
- *
- * Returns:
- *     プロジェクト所属ユーザー一覧。
- * @summary List Project Member Users
- */
-export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >,
-    TError
-  >;
-};
-/**
- * プロジェクト所属ユーザー一覧を取得する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     q: 検索キーワード。
- *     limit: 最大取得件数。
- *     db: DBセッション。
- *
- * Returns:
- *     プロジェクト所属ユーザー一覧。
- * @summary List Project Member Users
- */
-export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
-  TData = Awaited<
-    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
-      >,
       TError
     >;
   };
@@ -2715,141 +2044,385 @@ export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesG
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAddProjectMemberProjectsProjectIdMembersPostUrl = (
+export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetUrl = (
   projectId: number,
+  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
 ) => {
-  return `/projects/${projectId}/members`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/member-users?${stringifiedParams}`
+    : `/projects/${projectId}/member-users`;
 };
 
 /**
- * プロジェクトメンバーを追加する。
+ * プロジェクト所属ユーザー一覧を取得する。
  *
  * Args:
  *     project_id: プロジェクトID。
- *     member_in: メンバー追加リクエストの入力値。
- *     current_user: 認可済みユーザー。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
  *     db: DBセッション。
  *
  * Returns:
- *     追加されたプロジェクトメンバー。
- * @summary Add Project Member
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
  */
-export const addProjectMemberProjectsProjectIdMembersPost = async (
+export const listProjectMemberUsersProjectsProjectIdMemberUsersGet = async (
   projectId: number,
-  projectMemberCreate: ProjectMemberCreate,
+  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<ProjectMemberRead> => {
-  return apiClient<ProjectMemberRead>(
-    getAddProjectMemberProjectsProjectIdMembersPostUrl(projectId),
+): Promise<UserSummaryListResponse> => {
+  return apiClient<UserSummaryListResponse>(
+    getListProjectMemberUsersProjectsProjectIdMemberUsersGetUrl(
+      projectId,
+      params,
+    ),
     {
       ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(projectMemberCreate),
+      method: "GET",
     },
   );
 };
 
-export const getAddProjectMemberProjectsProjectIdMembersPostMutationKey = () =>
-  ["addProjectMemberProjectsProjectIdMembersPost"] as const;
-
-export const getAddProjectMemberProjectsProjectIdMembersPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
-    TError,
-    AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
-  TError,
-  AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getAddProjectMemberProjectsProjectIdMembersPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
-    AddProjectMemberProjectsProjectIdMembersPostMutationVariables
-  > = (props) => {
-    const { projectId, data } = props ?? {};
-
-    return addProjectMemberProjectsProjectIdMembersPost(
-      projectId,
-      data,
-      requestOptions,
-    );
+export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryKey =
+  (
+    projectId: number,
+    params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/member-users`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-  return { mutationFn, ...mutationOptions };
-};
+export const getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
 
-export type AddProjectMemberProjectsProjectIdMembersPostMutationResult =
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+      >
+    > = ({ signal }) =>
+      listProjectMemberUsersProjectsProjectIdMemberUsersGet(projectId, params, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryResult =
   NonNullable<
-    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>
+    Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >
   >;
-export type AddProjectMemberProjectsProjectIdMembersPostMutationBody =
-  BodyType<ProjectMemberCreate>;
-export type AddProjectMemberProjectsProjectIdMembersPostMutationError =
+export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryError =
   ErrorType<HTTPValidationError>;
-export type AddProjectMemberProjectsProjectIdMembersPostMutationVariables = {
-  projectId: number;
-  data: BodyType<ProjectMemberCreate>;
-};
 
 /**
- * プロジェクトメンバーを追加する。
+ * プロジェクト所属ユーザー一覧を取得する。
  *
  * Args:
  *     project_id: プロジェクトID。
- *     member_in: メンバー追加リクエストの入力値。
- *     current_user: 認可済みユーザー。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
  *     db: DBセッション。
  *
  * Returns:
- *     追加されたプロジェクトメンバー。
- * @summary Add Project Member
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
  */
-export const useAddProjectMemberProjectsProjectIdMembersPost = <
+export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+  >,
   TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
 >(
+  projectId: number,
+  params:
+    undefined | ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >,
+    TError
+  >;
+};
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
+export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
   options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
-      TError,
-      AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
-      TContext
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >,
+    TError
+  >;
+};
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
+export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+          >
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
-  TError,
-  AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAddProjectMemberProjectsProjectIdMembersPostMutationOptions(options),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >,
+    TError
+  >;
 };
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
+export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
+  TData = Awaited<
+    ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListProjectMembersProjectsProjectIdMembersGetUrl = (
   projectId: number,
 ) => {
@@ -3146,6 +2719,284 @@ export function useListProjectMembersProjectsProjectIdMembersGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getAddProjectMemberProjectsProjectIdMembersPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/members`;
+};
+
+/**
+ * プロジェクトメンバーを追加する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     member_in: メンバー追加リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     追加されたプロジェクトメンバー。
+ * @summary Add Project Member
+ */
+export const addProjectMemberProjectsProjectIdMembersPost = async (
+  projectId: number,
+  projectMemberCreate: ProjectMemberCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<ProjectMemberRead> => {
+  return apiClient<ProjectMemberRead>(
+    getAddProjectMemberProjectsProjectIdMembersPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(projectMemberCreate),
+    },
+  );
+};
+
+export const getAddProjectMemberProjectsProjectIdMembersPostMutationKey = () =>
+  ["addProjectMemberProjectsProjectIdMembersPost"] as const;
+
+export const getAddProjectMemberProjectsProjectIdMembersPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
+    TError,
+    AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
+  TError,
+  AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getAddProjectMemberProjectsProjectIdMembersPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
+    AddProjectMemberProjectsProjectIdMembersPostMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return addProjectMemberProjectsProjectIdMembersPost(
+      projectId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddProjectMemberProjectsProjectIdMembersPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>
+  >;
+export type AddProjectMemberProjectsProjectIdMembersPostMutationBody =
+  BodyType<ProjectMemberCreate>;
+export type AddProjectMemberProjectsProjectIdMembersPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type AddProjectMemberProjectsProjectIdMembersPostMutationVariables = {
+  projectId: number;
+  data: BodyType<ProjectMemberCreate>;
+};
+
+/**
+ * プロジェクトメンバーを追加する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     member_in: メンバー追加リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     追加されたプロジェクトメンバー。
+ * @summary Add Project Member
+ */
+export const useAddProjectMemberProjectsProjectIdMembersPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
+      TError,
+      AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addProjectMemberProjectsProjectIdMembersPost>>,
+  TError,
+  AddProjectMemberProjectsProjectIdMembersPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAddProjectMemberProjectsProjectIdMembersPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteUrl = (
+  projectId: number,
+  userId: number,
+) => {
+  return `/projects/${projectId}/members/${userId}`;
+};
+
+/**
+ * プロジェクトメンバーを物理削除する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Remove Project Member
+ */
+export const removeProjectMemberProjectsProjectIdMembersUserIdDelete = async (
+  projectId: number,
+  userId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteUrl(
+      projectId,
+      userId,
+    ),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationKey =
+  () => ["removeProjectMemberProjectsProjectIdMembersUserIdDelete"] as const;
+
+export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
+        >
+      >,
+      TError,
+      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
+    >,
+    TError,
+    RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
+        >
+      >,
+      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, userId } = props ?? {};
+
+      return removeProjectMemberProjectsProjectIdMembersUserIdDelete(
+        projectId,
+        userId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
+    >
+  >;
+
+export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables =
+  { projectId: number; userId: number };
+
+/**
+ * プロジェクトメンバーを物理削除する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Remove Project Member
+ */
+export const useRemoveProjectMemberProjectsProjectIdMembersUserIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
+        >
+      >,
+      TError,
+      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
+  >,
+  TError,
+  RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getUpdateProjectMemberProjectsProjectIdMembersUserIdPatchUrl = (
   projectId: number,
   userId: number,
@@ -3305,146 +3156,294 @@ export const useUpdateProjectMemberProjectsProjectIdMembersUserIdPatch = <
     queryClient,
   );
 };
-export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteUrl = (
+export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
   projectId: number,
-  userId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
 ) => {
-  return `/projects/${projectId}/members/${userId}`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/overview?${stringifiedParams}`
+    : `/projects/${projectId}/overview`;
 };
 
 /**
- * プロジェクトメンバーを物理削除する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Remove Project Member
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
  */
-export const removeProjectMemberProjectsProjectIdMembersUserIdDelete = async (
+export const readProjectOverviewProjectsProjectIdOverviewGet = async (
   projectId: number,
-  userId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteUrl(
-      projectId,
-      userId,
-    ),
+): Promise<ProjectOverviewRead> => {
+  return apiClient<ProjectOverviewRead>(
+    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId, params),
     {
       ...options,
-      method: "DELETE",
+      method: "GET",
     },
   );
 };
 
-export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationKey =
-  () => ["removeProjectMemberProjectsProjectIdMembersUserIdDelete"] as const;
+export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey = (
+  projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/overview`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
 
-export const getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
-        >
-      >,
-      TError,
-      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
-      TContext
+export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
-    >,
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(
+      projectId,
+      params,
+    );
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
+  > = ({ signal }) =>
+    readProjectOverviewProjectsProjectIdOverviewGet(projectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
     TError,
-    RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
       Awaited<
-        ReturnType<
-          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
-        >
+        ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
       >,
-      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, userId } = props ?? {};
-
-      return removeProjectMemberProjectsProjectIdMembersUserIdDelete(
-        projectId,
-        userId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
+      TError
+    >;
   };
+};
 
-export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationResult =
+export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryResult =
   NonNullable<
-    Awaited<
-      ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
-    >
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
   >;
-
-export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationError =
+export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryError =
   ErrorType<HTTPValidationError>;
-export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables =
-  { projectId: number; userId: number };
 
 /**
- * プロジェクトメンバーを物理削除する。
- *
- * Args:
- *     project_id: プロジェクトID。
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Remove Project Member
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
  */
-export const useRemoveProjectMemberProjectsProjectIdMembersUserIdDelete = <
+export function useReadProjectOverviewProjectsProjectIdOverviewGet<
+  TData = Awaited<
+    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+  >,
   TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
 >(
+  projectId: number,
+  params: undefined | ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
+export function useReadProjectOverviewProjectsProjectIdOverviewGet<
+  TData = Awaited<
+    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete
-        >
-      >,
-      TError,
-      RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
-      TContext
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
+    TError
+  >;
+};
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
+export function useReadProjectOverviewProjectsProjectIdOverviewGet<
+  TData = Awaited<
+    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof removeProjectMemberProjectsProjectIdMembersUserIdDelete>
-  >,
-  TError,
-  RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getRemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
+    TError
+  >;
 };
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
+export function useReadProjectOverviewProjectsProjectIdOverviewGet<
+  TData = Awaited<
+    ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

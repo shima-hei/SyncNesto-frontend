@@ -9,9 +9,9 @@
  * パターンの期待値選択。
  */
 export interface TestPatternExpectedValueInput {
+  expected_value_id: string;
   id: string;
+  pattern_id: string;
   /** @minimum 0 */
   position?: number;
-  pattern_id: string;
-  expected_value_id: string;
 }

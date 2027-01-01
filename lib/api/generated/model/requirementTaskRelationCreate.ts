@@ -9,6 +9,6 @@
  * 要件タスク関連作成リクエストで受け取るschema。
  */
 export interface RequirementTaskRelationCreate {
-  task_id: number;
   relation_type?: string;
+  task_id: number;
 }

@@ -111,7 +111,7 @@ export function ProjectMemberForm({
           </Field>
 
           <Field data-invalid={errors.roleKey ? true : undefined}>
-            <FieldLabel>プロジェクト内の役割</FieldLabel>
+            <FieldLabel>案件内の役割</FieldLabel>
             <Select
               value={values.roleKey}
               onValueChange={(value) => updateValue("roleKey", value)}

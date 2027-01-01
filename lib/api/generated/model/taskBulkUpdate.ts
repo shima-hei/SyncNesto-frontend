@@ -11,10 +11,10 @@ import type { TaskBulkUpdateTarget } from "./taskBulkUpdateTarget";
  * 同じ変更を案件内の複数タスクに適用する。
  */
 export interface TaskBulkUpdate {
+  changes: TaskBulkUpdateFields;
   /**
    * @minItems 1
    * @maxItems 100
    */
   tasks: TaskBulkUpdateTarget[];
-  changes: TaskBulkUpdateFields;
 }

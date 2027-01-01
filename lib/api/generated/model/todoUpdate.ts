@@ -9,10 +9,10 @@
  * 行の上での編集と完了の切り替え。
  */
 export interface TodoUpdate {
-  version: number;
-  title?: string | null;
   assignee_id?: number | null;
   due_date?: string | null;
-  note?: string | null;
   is_done?: boolean | null;
+  note?: string | null;
+  title?: string | null;
+  version: number;
 }

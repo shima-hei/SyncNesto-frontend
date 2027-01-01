@@ -11,6 +11,7 @@ import type { CollectionInputKind } from "./collectionInputKind";
  * グループ・仕様セット・DBモデル・利用者区分の設定。
  */
 export interface CollectionInput {
+  configuration?: CollectionInputConfiguration;
   kind: CollectionInputKind;
   /**
    * @minLength 1
@@ -18,7 +19,6 @@ export interface CollectionInput {
    */
   name: string;
   parent_id?: string | null;
-  configuration?: CollectionInputConfiguration;
   /** @minimum 0 */
   version?: number;
 }

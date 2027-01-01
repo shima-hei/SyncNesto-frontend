@@ -10,8 +10,8 @@ import type { QaItemRead } from "./qaItemRead";
  * 作成した要件と更新後のQ&A。
  */
 export interface QaRequirementCreated {
-  requirement_id: number;
-  requirement_code: string;
   document_id: number;
   item: QaItemRead;
+  requirement_code: string;
+  requirement_id: number;
 }

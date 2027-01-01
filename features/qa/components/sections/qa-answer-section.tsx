@@ -19,7 +19,11 @@ import {
   updateQaItemProjectsProjectIdQaItemsQaIdPatch as updateQaItem,
 } from "@/lib/api/generated/qa/qa";
 import type { QaItemRead } from "@/lib/api/generated/model";
+import { useAuth } from "@/features/auth/providers/auth-provider";
 import { formatDateTime } from "@/lib/format/date";
+import { pendingBodyImages } from "@/lib/markdown-body-images";
+
+import { PENDING_IMAGE_MESSAGE } from "../../lib/qa";
 
 // 回答待ちでは回答者（未割り当てなら社内メンバー）が回答し、確認待ちでは回答者が修正できる。
 export function QaAnswerSection({
@@ -131,7 +135,9 @@ function QaAnswerForm({
 }) {
   const initial = item.answer ?? "";
   const [answer, setAnswer] = useState(initial);
-  const [missing, setMissing] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  // 画像の添付は社内ユーザーだけ（APIでも拒否する）。
+  const internal = useAuth().user?.user_type === "internal";
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<"conflict" | "unknown" | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -146,10 +152,13 @@ function QaAnswerForm({
       onSubmit={async (event) => {
         event.preventDefault();
         if (inFlight.current) return;
-        if (!answer.trim()) {
-          setMissing(true);
-          return;
-        }
+        const found = !answer.trim()
+          ? "回答を入力してください"
+          : pendingBodyImages(answer).length
+            ? PENDING_IMAGE_MESSAGE
+            : null;
+        setInvalid(found);
+        if (found) return;
         inFlight.current = true;
         setPending(true);
         setError(null);
@@ -188,14 +197,15 @@ function QaAnswerForm({
         value={answer}
         disabled={pending}
         placeholder="回答を入力します"
+        images={internal ? { projectId, kind: "qa" } : undefined}
         onChange={(value) => {
           setAnswer(value);
-          setMissing(false);
+          setInvalid(null);
         }}
       />
-      {missing ? (
+      {invalid ? (
         <p role="alert" className="text-sm text-destructive">
-          回答を入力してください
+          {invalid}
         </p>
       ) : null}
       {state === "conflict" ? (

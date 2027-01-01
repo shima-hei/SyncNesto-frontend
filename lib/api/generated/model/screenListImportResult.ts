@@ -7,7 +7,7 @@
 import type { ScreenListSaved } from "./screenListSaved";
 
 export interface ScreenListImportResult {
-  saved?: ScreenListSaved[];
   matching_names?: string[];
   matching_routes?: string[];
+  saved?: ScreenListSaved[];
 }

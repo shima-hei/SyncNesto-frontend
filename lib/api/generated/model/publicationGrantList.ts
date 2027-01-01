@@ -11,7 +11,7 @@ import type { PublicationGrantRead } from "./publicationGrantRead";
  */
 export interface PublicationGrantList {
   items: PublicationGrantRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

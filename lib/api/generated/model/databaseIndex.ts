@@ -10,17 +10,17 @@ import type { DatabaseIndexMethod } from "./databaseIndexMethod";
  * 順序を持つ複合インデックス。
  */
 export interface DatabaseIndex {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
-  /** @maxLength 5000 */
-  description?: string;
   /** @maxItems 32 */
   column_ids?: string[];
   /** @maxItems 32 */
   descending?: string[];
-  unique?: boolean;
+  /** @maxLength 5000 */
+  description?: string;
+  id?: string;
   method?: DatabaseIndexMethod;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxLength 3000 */
   predicate?: string;
+  unique?: boolean;
 }

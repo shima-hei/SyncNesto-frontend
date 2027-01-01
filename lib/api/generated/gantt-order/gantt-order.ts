@@ -57,131 +57,6 @@ const getHeaders = (
   >;
 };
 
-export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/gantt/task-order`;
-};
-
-/**
- * 同じ工程・親の配下でタスクのガント表示順を変更する。
- * @summary Move Gantt Task
- */
-export const moveGanttTaskProjectsProjectIdGanttTaskOrderPatch = async (
-  projectId: number,
-  ganttOrderMove: GanttOrderMove,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchUrl(projectId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(ganttOrderMove),
-    },
-  );
-};
-
-export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationKey =
-  () => ["moveGanttTaskProjectsProjectIdGanttTaskOrderPatch"] as const;
-
-export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
-      >,
-      TError,
-      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
-    >,
-    TError,
-    MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
-      >,
-      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return moveGanttTaskProjectsProjectIdGanttTaskOrderPatch(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
-    >
-  >;
-export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationBody =
-  BodyType<GanttOrderMove>;
-export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables =
-  { projectId: number; data: BodyType<GanttOrderMove> };
-
-/**
- * 同じ工程・親の配下でタスクのガント表示順を変更する。
- * @summary Move Gantt Task
- */
-export const useMoveGanttTaskProjectsProjectIdGanttTaskOrderPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
-      >,
-      TError,
-      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>>,
-  TError,
-  MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getMoveGanttPhaseProjectsProjectIdGanttPhaseOrderPatchUrl = (
   projectId: number,
 ) => {
@@ -304,6 +179,131 @@ export const useMoveGanttPhaseProjectsProjectIdGanttPhaseOrderPatch = <
 > => {
   return useMutation(
     getMoveGanttPhaseProjectsProjectIdGanttPhaseOrderPatchMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/gantt/task-order`;
+};
+
+/**
+ * 同じ工程・親の配下でタスクのガント表示順を変更する。
+ * @summary Move Gantt Task
+ */
+export const moveGanttTaskProjectsProjectIdGanttTaskOrderPatch = async (
+  projectId: number,
+  ganttOrderMove: GanttOrderMove,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchUrl(projectId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(ganttOrderMove),
+    },
+  );
+};
+
+export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationKey =
+  () => ["moveGanttTaskProjectsProjectIdGanttTaskOrderPatch"] as const;
+
+export const getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
+      >,
+      TError,
+      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
+    >,
+    TError,
+    MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
+      >,
+      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return moveGanttTaskProjectsProjectIdGanttTaskOrderPatch(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
+    >
+  >;
+export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationBody =
+  BodyType<GanttOrderMove>;
+export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables =
+  { projectId: number; data: BodyType<GanttOrderMove> };
+
+/**
+ * 同じ工程・親の配下でタスクのガント表示順を変更する。
+ * @summary Move Gantt Task
+ */
+export const useMoveGanttTaskProjectsProjectIdGanttTaskOrderPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>
+      >,
+      TError,
+      MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof moveGanttTaskProjectsProjectIdGanttTaskOrderPatch>>,
+  TError,
+  MoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getMoveGanttTaskProjectsProjectIdGanttTaskOrderPatchMutationOptions(
       options,
     ),
     queryClient,

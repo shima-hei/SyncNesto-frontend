@@ -11,16 +11,16 @@ import type { GuestApprovalPreviewTargetKind } from "./guestApprovalPreviewTarge
  * 相手に見せる依頼の確認要約。本文は既存の公開readerを使う。
  */
 export interface GuestApprovalPreview {
-  publication_id: string;
-  target_node_id: string;
-  target_kind: GuestApprovalPreviewTargetKind;
-  title: string;
   approver_name: string;
-  requester_name: string;
-  request_note: string | null;
+  basis_counts: GuestApprovalPreviewBasisCounts;
   decision_expires_at?: string | null;
   exception_count: number;
-  basis_counts: GuestApprovalPreviewBasisCounts;
-  public_scope_digest: string;
   preview_digest: string;
+  public_scope_digest: string;
+  publication_id: string;
+  request_note: string | null;
+  requester_name: string;
+  target_kind: GuestApprovalPreviewTargetKind;
+  target_node_id: string;
+  title: string;
 }

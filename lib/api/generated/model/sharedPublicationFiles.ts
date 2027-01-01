@@ -10,7 +10,7 @@ import type { PublicFile } from "./publicFile";
  * 添付一覧だけ。配信URLは3cで別設計する。
  */
 export interface SharedPublicationFiles {
-  items: PublicFile[];
   authorization_revision: string;
   download_allowed: boolean;
+  items: PublicFile[];
 }

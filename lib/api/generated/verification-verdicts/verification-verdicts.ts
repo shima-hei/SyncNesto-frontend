@@ -100,6 +100,362 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl =
+  (
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["requirement_ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-verdicts?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-verdicts`;
+  };
+
+/**
+ * @summary List Requirement Verdicts
+ */
+export const listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet =
+  async (
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementVerdicts> => {
+    return apiClient<RequirementVerdicts>(
+      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-verdicts`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >
+  >;
+export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetUrl =
   (
     projectId: number,
@@ -591,144 +947,6 @@ export const useCreateVerificationRequestProjectsProjectIdRequirementVerificatio
       queryClient,
     );
   };
-export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/requirement-verification-requests/preview`;
-  };
-
-/**
- * @summary Preview Verification Request
- */
-export const previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost =
-  async (
-    projectId: number,
-    verdictSelection: VerdictSelection,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictPreview> => {
-    return apiClient<VerdictPreview>(
-      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictSelection),
-      },
-    );
-  };
-
-export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationKey =
-  () =>
-    [
-      "previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost",
-    ] as const;
-
-export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-        >
-      >,
-      TError,
-      PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-        >
-      >,
-      PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-      >
-    >
-  >;
-export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationBody =
-  BodyType<VerdictSelection>;
-export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables =
-  { projectId: number; data: BodyType<VerdictSelection> };
-
-/** @summary Preview Verification Request */
-export const usePreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-          >
-        >,
-        TError,
-        PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
-      >
-    >,
-    TError,
-    PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetUrl =
   (projectId: number) => {
     return `/projects/${projectId}/requirement-verification-requests/candidates`;
@@ -1051,6 +1269,144 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/requirement-verification-requests/preview`;
+  };
+
+/**
+ * @summary Preview Verification Request
+ */
+export const previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost =
+  async (
+    projectId: number,
+    verdictSelection: VerdictSelection,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictPreview> => {
+    return apiClient<VerdictPreview>(
+      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictSelection),
+      },
+    );
+  };
+
+export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationKey =
+  () =>
+    [
+      "previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost",
+    ] as const;
+
+export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+        >
+      >,
+      TError,
+      PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+        >
+      >,
+      PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+      >
+    >
+  >;
+export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationBody =
+  BodyType<VerdictSelection>;
+export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<VerdictSelection> };
+
+/** @summary Preview Verification Request */
+export const usePreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+          >
+        >,
+        TError,
+        PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost
+      >
+    >,
+    TError,
+    PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/requirement-verification-requests/${requestId}`;
@@ -1387,429 +1743,6 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/review`;
-  };
-
-/**
- * @summary Review Verification Request
- */
-export const reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost =
-  async (
-    projectId: number,
-    requestId: string,
-    verdictReview: VerdictReview,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictDetail> => {
-    return apiClient<VerdictDetail>(
-      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictReview),
-      },
-    );
-  };
-
-export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationKey =
-  () =>
-    [
-      "reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost",
-    ] as const;
-
-export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-        >
-      >,
-      TError,
-      ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-      >
-    >,
-    TError,
-    ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-        >
-      >,
-      ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-      >
-    >
-  >;
-export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationBody =
-  BodyType<VerdictReview>;
-export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictReview> };
-
-/** @summary Review Verification Request */
-export const useReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-          >
-        >,
-        TError,
-        ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
-      >
-    >,
-    TError,
-    ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/review/advance`;
-  };
-
-/**
- * @summary Advance Verification Review
- */
-export const advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost =
-  async (
-    projectId: number,
-    requestId: string,
-    verdictReview: VerdictReview,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictDetail> => {
-    return apiClient<VerdictDetail>(
-      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictReview),
-      },
-    );
-  };
-
-export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationKey =
-  () =>
-    [
-      "advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost",
-    ] as const;
-
-export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-        >
-      >,
-      TError,
-      AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-      >
-    >,
-    TError,
-    AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-        >
-      >,
-      AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-      >
-    >
-  >;
-export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationBody =
-  BodyType<VerdictReview>;
-export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictReview> };
-
-/** @summary Advance Verification Review */
-export const useAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-          >
-        >,
-        TError,
-        AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
-      >
-    >,
-    TError,
-    AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/decide`;
-  };
-
-/**
- * @summary Decide Verification Request
- */
-export const decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
-  async (
-    projectId: number,
-    requestId: string,
-    verdictDecision: VerdictDecision,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictDetail> => {
-    return apiClient<VerdictDetail>(
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictDecision),
-      },
-    );
-  };
-
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey =
-  () =>
-    [
-      "decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost",
-    ] as const;
-
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-        >
-      >,
-      TError,
-      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >,
-    TError,
-    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-        >
-      >,
-      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >
-  >;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationBody =
-  BodyType<VerdictDecision>;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictDecision> };
-
-/** @summary Decide Verification Request */
-export const useDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-          >
-        >,
-        TError,
-        DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >,
-    TError,
-    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/requirement-verification-requests/${requestId}/cancel`;
@@ -1951,23 +1884,23 @@ export const useCancelVerificationRequestProjectsProjectIdRequirementVerificatio
       queryClient,
     );
   };
-export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl =
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl =
   (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/withdraw`;
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/decide`;
   };
 
 /**
- * @summary Withdraw Verification Decision
+ * @summary Decide Verification Request
  */
-export const withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost =
+export const decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
   async (
     projectId: number,
     requestId: string,
-    verdictOperation: VerdictOperation,
+    verdictDecision: VerdictDecision,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
     return apiClient<VerdictDetail>(
-      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl(
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl(
         projectId,
         requestId,
       ),
@@ -1978,42 +1911,42 @@ export const withdrawVerificationDecisionProjectsProjectIdRequirementVerificatio
           { "Content-Type": "application/json" },
           options?.headers,
         ),
-        body: JSON.stringify(verdictOperation),
+        body: JSON.stringify(verdictDecision),
       },
     );
   };
 
-export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationKey =
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey =
   () =>
     [
-      "withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost",
+      "decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost",
     ] as const;
 
-export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationOptions =
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
         >
       >,
       TError,
-      WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
       >
     >,
     TError,
-    WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationKey();
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -2025,14 +1958,14 @@ export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerifica
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
         >
       >,
-      WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables
+      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables
     > = (props) => {
       const { projectId, requestId, data } = props ?? {};
 
-      return withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost(
+      return decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost(
         projectId,
         requestId,
         data,
@@ -2043,33 +1976,33 @@ export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerifica
     return { mutationFn, ...mutationOptions };
   };
 
-export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationResult =
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
       >
     >
   >;
-export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationBody =
-  BodyType<VerdictOperation>;
-export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationError =
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationBody =
+  BodyType<VerdictDecision>;
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationError =
   ErrorType<HTTPValidationError>;
-export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictDecision> };
 
-/** @summary Withdraw Verification Decision */
-export const useWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost =
+/** @summary Decide Verification Request */
+export const useDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+            typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
           >
         >,
         TError,
-        WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+        DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -2078,15 +2011,15 @@ export const useWithdrawVerificationDecisionProjectsProjectIdRequirementVerifica
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
       >
     >,
     TError,
-    WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationOptions(
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions(
         options,
       ),
       queryClient,
@@ -2461,358 +2394,426 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl =
-  (
-    projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      const explodeParameters = ["requirement_ids"];
-
-      if (Array.isArray(value) && explodeParameters.includes(key)) {
-        value.forEach((v) => {
-          normalizedParams.append(key, v === null ? "null" : String(v));
-        });
-        return;
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-verdicts?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-verdicts`;
+export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/review`;
   };
 
 /**
- * @summary List Requirement Verdicts
+ * @summary Review Verification Request
  */
-export const listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet =
+export const reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost =
   async (
     projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+    requestId: string,
+    verdictReview: VerdictReview,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementVerdicts> => {
-    return apiClient<RequirementVerdicts>(
-      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl(
+  ): Promise<VerdictDetail> => {
+    return apiClient<VerdictDetail>(
+      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostUrl(
         projectId,
-        params,
+        requestId,
       ),
       {
         ...options,
-        method: "GET",
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictReview),
       },
     );
   };
 
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey =
-  (
-    projectId: number,
-    params?: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  ) => {
-    const queryKey = [
-      `/projects/${projectId}/requirement-verdicts`,
-      ...(params ? [params] : []),
+export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationKey =
+  () =>
+    [
+      "reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost",
     ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
+
+export const getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
         >
       >,
       TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError
-      >;
+      ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
+      >
+    >,
+    TError,
+    ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
+        >
+      >,
+      ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
     };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryResult =
+export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
       >
     >
   >;
-export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryError =
+export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationBody =
+  BodyType<VerdictReview>;
+export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationError =
   ErrorType<HTTPValidationError>;
+export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictReview> };
 
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+/** @summary Review Verification Request */
+export const useReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >
-        >,
-        "initialData"
+        ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        typeof reviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost
       >
     >,
-    TError
-  >;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions(
-      projectId,
-      params,
-      options,
+    TError,
+    ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-        >
-      >,
-      TError
-    >;
+  };
+export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/review/advance`;
   };
 
-  return withQueryKey(query, queryOptions.queryKey);
-}
+/**
+ * @summary Advance Verification Review
+ */
+export const advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost =
+  async (
+    projectId: number,
+    requestId: string,
+    verdictReview: VerdictReview,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictDetail> => {
+    return apiClient<VerdictDetail>(
+      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostUrl(
+        projectId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictReview),
+      },
+    );
+  };
+
+export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationKey =
+  () =>
+    [
+      "advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost",
+    ] as const;
+
+export const getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+        >
+      >,
+      TError,
+      AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+      >
+    >,
+    TError,
+    AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+        >
+      >,
+      AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+      >
+    >
+  >;
+export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationBody =
+  BodyType<VerdictReview>;
+export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictReview> };
+
+/** @summary Advance Verification Review */
+export const useAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+          >
+        >,
+        TError,
+        AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof advanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost
+      >
+    >,
+    TError,
+    AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/withdraw`;
+  };
+
+/**
+ * @summary Withdraw Verification Decision
+ */
+export const withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost =
+  async (
+    projectId: number,
+    requestId: string,
+    verdictOperation: VerdictOperation,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictDetail> => {
+    return apiClient<VerdictDetail>(
+      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl(
+        projectId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictOperation),
+      },
+    );
+  };
+
+export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationKey =
+  () =>
+    [
+      "withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost",
+    ] as const;
+
+export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+        >
+      >,
+      TError,
+      WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+      >
+    >,
+    TError,
+    WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+        >
+      >,
+      WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+      >
+    >
+  >;
+export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationBody =
+  BodyType<VerdictOperation>;
+export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
+
+/** @summary Withdraw Verification Decision */
+export const useWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+          >
+        >,
+        TError,
+        WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof withdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost
+      >
+    >,
+    TError,
+    WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };

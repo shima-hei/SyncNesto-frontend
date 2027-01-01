@@ -10,14 +10,14 @@ import type { DatabaseRelationshipCardinality } from "./databaseRelationshipCard
  * 物理外部キーから独立した論理リレーション。
  */
 export interface DatabaseRelationship {
+  cardinality?: DatabaseRelationshipCardinality;
+  constraint_id?: string | null;
+  /** @maxLength 5000 */
+  description?: string;
   id?: string;
   /** @maxLength 200 */
   name?: string;
-  /** @maxLength 5000 */
-  description?: string;
+  optional?: boolean;
   /** @minimum 1 */
   target_id: number;
-  cardinality?: DatabaseRelationshipCardinality;
-  optional?: boolean;
-  constraint_id?: string | null;
 }

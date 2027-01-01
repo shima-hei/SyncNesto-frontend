@@ -6,7 +6,7 @@
  */
 
 export interface GanttPlanningConfirmation {
-  expires_at: number;
   /** @pattern ^[a-f0-9]{64}$ */
   confirmation_hash: string;
+  expires_at: number;
 }

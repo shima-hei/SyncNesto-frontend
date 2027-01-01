@@ -6,7 +6,15 @@
  */
 
 export interface ScreenListDuplicate {
+  assignee_id?: number | null;
+  /** @maxItems 40 */
+  group_ids?: string[];
+  include_api?: boolean;
+  include_relations?: boolean;
+  include_transitions?: boolean;
   request_id: string;
+  /** @maxLength 1000 */
+  route?: string;
   /** @exclusiveMinimum 0 */
   source_version: number;
   /**
@@ -14,12 +22,4 @@ export interface ScreenListDuplicate {
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 1000 */
-  route?: string;
-  assignee_id?: number | null;
-  /** @maxItems 40 */
-  group_ids?: string[];
-  include_api?: boolean;
-  include_relations?: boolean;
-  include_transitions?: boolean;
 }

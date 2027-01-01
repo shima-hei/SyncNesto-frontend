@@ -55,13 +55,13 @@ export function SearchProjectSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          aria-label="プロジェクトで絞り込む"
+          aria-label="案件で絞り込む"
           className="w-full justify-between"
         >
           <span className="truncate">
             {value === undefined
-              ? "すべての参加プロジェクト"
-              : (query.data?.selected?.name ?? "選択したプロジェクト")}
+              ? "すべての参加案件"
+              : (query.data?.selected?.name ?? "選択した案件")}
           </span>
           <ChevronsUpDownIcon data-icon="inline-end" />
         </Button>
@@ -69,9 +69,9 @@ export function SearchProjectSelect({
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
         <Command shouldFilter={false}>
           <CommandInput
-            aria-label="プロジェクト候補を検索"
+            aria-label="案件候補を検索"
             maxLength={200}
-            placeholder="プロジェクト名・コードで検索"
+            placeholder="案件名・コードで検索"
             value={search}
             onValueChange={(text) => {
               setSearch(text);
@@ -81,7 +81,7 @@ export function SearchProjectSelect({
           <CommandList>
             <CommandGroup>
               <CommandItem value="all" onSelect={() => select(undefined)}>
-                すべての参加プロジェクト
+                すべての参加案件
               </CommandItem>
             </CommandGroup>
             {query.isFetching ? (
@@ -90,7 +90,7 @@ export function SearchProjectSelect({
               </p>
             ) : query.isError ? (
               <div className="flex flex-col gap-2 p-3" role="alert">
-                <p className="text-sm">プロジェクトを取得できませんでした。</p>
+                <p className="text-sm">案件を取得できませんでした。</p>
                 <Button
                   variant="outline"
                   size="sm"
@@ -100,7 +100,7 @@ export function SearchProjectSelect({
                 </Button>
               </div>
             ) : (
-              <CommandGroup heading="参加プロジェクト">
+              <CommandGroup heading="参加案件">
                 {query.data?.items.map((project) => (
                   <CommandItem
                     key={project.id}
@@ -120,7 +120,7 @@ export function SearchProjectSelect({
                     className="p-3 text-sm text-muted-foreground"
                     role="status"
                   >
-                    条件に一致する参加プロジェクトがありません。
+                    条件に一致する参加案件がありません。
                   </p>
                 ) : null}
               </CommandGroup>

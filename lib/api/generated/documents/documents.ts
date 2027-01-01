@@ -854,6 +854,161 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteUrl = (
+  projectId: number,
+  documentId: number,
+  params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/documents/${documentId}?${stringifiedParams}`
+    : `/projects/${projectId}/documents/${documentId}`;
+};
+
+/**
+ * 本文と子リソースの取得経路を閉じる。
+ * @summary Delete Document
+ */
+export const deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = async (
+  projectId: number,
+  documentId: number,
+  params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteUrl(
+      projectId,
+      documentId,
+      params,
+    ),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationKey =
+  () => ["deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete"] as const;
+
+export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+        >
+      >,
+      TError,
+      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+      >
+    >,
+    TError,
+    DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+        >
+      >,
+      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, documentId, params } = props ?? {};
+
+      return deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete(
+        projectId,
+        documentId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+      >
+    >
+  >;
+
+export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams;
+  };
+
+/**
+ * 本文と子リソースの取得経路を閉じる。
+ * @summary Delete Document
+ */
+export const useDeleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+        >
+      >,
+      TError,
+      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete>
+  >,
+  TError,
+  DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetUrl = (
   projectId: number,
   documentId: number,
@@ -1305,77 +1460,421 @@ export const useUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatch = <
     queryClient,
   );
 };
-export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteUrl = (
-  projectId: number,
-  documentId: number,
-  params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/documents/${documentId}?${stringifiedParams}`
-    : `/projects/${projectId}/documents/${documentId}`;
-};
+export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments`;
+  };
 
 /**
- * 本文と子リソースの取得経路を閉じる。
- * @summary Delete Document
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
  */
-export const deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = async (
+export const listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentAttachmentRead[]> => {
+    return apiClient<DocumentAttachmentRead[]>(
+      getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/attachments`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >
+    > = ({ signal }) =>
+      listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >
+  >;
+export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
+export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
   projectId: number,
   documentId: number,
-  params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteUrl(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
+export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
+export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
+export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions(
       projectId,
       documentId,
-      params,
-    ),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
+      options,
+    );
 
-export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationKey =
-  () => ["deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete"] as const;
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
-export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationOptions =
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments`;
+  };
+
+/**
+ * サーバー送信モードの添付を上限付きで受け取る。
+ * @summary Upload Document Attachment
+ */
+export const uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost =
+  async (
+    projectId: number,
+    documentId: number,
+    bodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost: BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentAttachmentRead> => {
+    const formData = new FormData();
+    formData.append(
+      `file`,
+      bodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost.file,
+    );
+
+    return apiClient<DocumentAttachmentRead>(
+      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        body: formData,
+      },
+    );
+  };
+
+export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationKey =
+  () =>
+    [
+      "uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost",
+    ] as const;
+
+export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+          typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
         >
       >,
       TError,
-      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+      UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
       >
     >,
     TError,
-    DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
+    UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationKey();
+      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -1387,17 +1886,17 @@ export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutation
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+          typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
         >
       >,
-      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables
+      UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables
     > = (props) => {
-      const { projectId, documentId, params } = props ?? {};
+      const { projectId, documentId, data } = props ?? {};
 
-      return deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete(
+      return uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost(
         projectId,
         documentId,
-        params,
+        data,
         requestOptions,
       );
     };
@@ -1405,61 +1904,1487 @@ export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutation
     return { mutationFn, ...mutationOptions };
   };
 
-export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationResult =
+export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
+      >
+    >
+  >;
+export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationBody =
+  BodyType<BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost>;
+export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables =
+  {
+    projectId: number;
+    documentId: number;
+    data: BodyType<BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost>;
+  };
+
+/**
+ * サーバー送信モードの添付を上限付きで受け取る。
+ * @summary Upload Document Attachment
+ */
+export const useUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
+          >
+        >,
+        TError,
+        UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
+      >
+    >,
+    TError,
+    UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/upload-complete`;
+  };
+
+/**
+ * 一時ファイルを検証して確定する。
+ * @summary Complete Document Attachment
+ */
+export const completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost =
+  async (
+    projectId: number,
+    documentId: number,
+    fileUploadComplete: FileUploadComplete,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentAttachmentRead> => {
+    return apiClient<DocumentAttachmentRead>(
+      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadComplete),
+      },
+    );
+  };
+
+export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationKey =
+  () =>
+    [
+      "completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost",
+    ] as const;
+
+export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+        >
+      >,
+      TError,
+      CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+        >
+      >,
+      CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+      >
+    >
+  >;
+export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationBody =
+  BodyType<FileUploadComplete>;
+export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables =
+  { projectId: number; documentId: number; data: BodyType<FileUploadComplete> };
+
+/**
+ * 一時ファイルを検証して確定する。
+ * @summary Complete Document Attachment
+ */
+export const useCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+          >
+        >,
+        TError,
+        CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/upload-plan`;
+  };
+
+/**
+ * 直接送信を本人・文書・期限に結び付ける。
+ * @summary Plan Document Attachment
+ */
+export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
+  async (
+    projectId: number,
+    documentId: number,
+    fileUploadRequest: FileUploadRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
+      },
+    );
+  };
+
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey =
+  () =>
+    [
+      "planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost",
+    ] as const;
+
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+        >
+      >,
+      TError,
+      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+      >
+    >,
+    TError,
+    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+        >
+      >,
+      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+      >
+    >
+  >;
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables =
+  { projectId: number; documentId: number; data: BodyType<FileUploadRequest> };
+
+/**
+ * 直接送信を本人・文書・期限に結び付ける。
+ * @summary Plan Document Attachment
+ */
+export const usePlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+          >
+        >,
+        TError,
+        PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+      >
+    >,
+    TError,
+    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteUrl =
+  (projectId: number, documentId: number, attachmentId: string) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}`;
+  };
+
+/**
+ * 添付の以後の取得を拒否する。
+ * @summary Delete Document Attachment
+ */
+export const deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete =
+  async (
+    projectId: number,
+    documentId: number,
+    attachmentId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteUrl(
+        projectId,
+        documentId,
+        attachmentId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationKey =
+  () =>
+    [
+      "deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete",
+    ] as const;
+
+export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
+        >
+      >,
+      TError,
+      DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
+      >
+    >,
+    TError,
+    DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
+        >
+      >,
+      DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, documentId, attachmentId } = props ?? {};
+
+      return deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete(
+        projectId,
+        documentId,
+        attachmentId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
       >
     >
   >;
 
-export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationError =
+export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
-export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    params: DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams;
+export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables =
+  { projectId: number; documentId: number; attachmentId: string };
+
+/**
+ * 添付の以後の取得を拒否する。
+ * @summary Delete Document Attachment
+ */
+export const useDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
+          >
+        >,
+        TError,
+        DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
+      >
+    >,
+    TError,
+    DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl =
+  (projectId: number, documentId: number, attachmentId: string) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`;
   };
 
 /**
- * 本文と子リソースの取得経路を閉じる。
- * @summary Delete Document
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
  */
-export const useDeleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
+export const downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet =
+  async (
+    projectId: number,
+    documentId: number,
+    attachmentId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentDownload> => {
+    return apiClient<DocumentDownload>(
+      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl(
+        projectId,
+        documentId,
+        attachmentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey =
+  (projectId: number, documentId: number, attachmentId: string) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
         ReturnType<
-          typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    attachmentId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey(
+        projectId,
+        documentId,
+        attachmentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >
+    > = ({ signal }) =>
+      downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet(
+        projectId,
+        documentId,
+        attachmentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined &&
+        attachmentId !== null &&
+        attachmentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
         >
       >,
       TError,
-      DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
-      TContext
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >
+  >;
+export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof deleteDocumentProjectsProjectIdDocumentsDocumentIdDelete>
-  >,
-  TError,
-  DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions(
+      projectId,
+      documentId,
+      attachmentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/links`;
+  };
+
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
+export const listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentLinkRead[]> => {
+    return apiClient<DocumentLinkRead[]>(
+      getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/links`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >
+    > = ({ signal }) =>
+      listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >
+  >;
+export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
+export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
+export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
+export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
+export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions(
+      projectId,
+      documentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/links`;
+  };
+
+/**
+ * 同一Project内の資源へ関連付ける。
+ * @summary Create Document Link
+ */
+export const createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
+  async (
+    projectId: number,
+    documentId: number,
+    documentLinkCreate: DocumentLinkCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentLinkRead[]> => {
+    return apiClient<DocumentLinkRead[]>(
+      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(documentLinkCreate),
+      },
+    );
+  };
+
+export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationKey =
+  () =>
+    [
+      "createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost",
+    ] as const;
+
+export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+        >
+      >,
+      TError,
+      CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+      >
+    >,
+    TError,
+    CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+        >
+      >,
+      CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+      >
+    >
+  >;
+export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationBody =
+  BodyType<DocumentLinkCreate>;
+export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables =
+  { projectId: number; documentId: number; data: BodyType<DocumentLinkCreate> };
+
+/**
+ * 同一Project内の資源へ関連付ける。
+ * @summary Create Document Link
+ */
+export const useCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+          >
+        >,
+        TError,
+        CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
+      >
+    >,
+    TError,
+    CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteUrl =
+  (projectId: number, documentId: number, linkId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/links/${linkId}`;
+  };
+
+/**
+ * 文書の関連を解除する。
+ * @summary Delete Document Link
+ */
+export const deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete =
+  async (
+    projectId: number,
+    documentId: number,
+    linkId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteUrl(
+        projectId,
+        documentId,
+        linkId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationKey =
+  () =>
+    [
+      "deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete",
+    ] as const;
+
+export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+        >
+      >,
+      TError,
+      DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+      >
+    >,
+    TError,
+    DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+        >
+      >,
+      DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, documentId, linkId } = props ?? {};
+
+      return deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete(
+        projectId,
+        documentId,
+        linkId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+      >
+    >
+  >;
+
+export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables =
+  { projectId: number; documentId: number; linkId: number };
+
+/**
+ * 文書の関連を解除する。
+ * @summary Delete Document Link
+ */
+export const useDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+          >
+        >,
+        TError,
+        DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
+      >
+    >,
+    TError,
+    DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/documents/${documentId}/revisions`;
@@ -2169,1929 +4094,3 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments`;
-  };
-
-/**
- * 署名URLを含めず添付一覧を取得する。
- * @summary List Document Attachments
- */
-export const listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentAttachmentRead[]> => {
-    return apiClient<DocumentAttachmentRead[]>(
-      getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryKey =
-  (projectId: number, documentId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/documents/${documentId}/attachments`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-        >
-      >
-    > = ({ signal }) =>
-      listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >
-  >;
-export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 署名URLを含めず添付一覧を取得する。
- * @summary List Document Attachments
- */
-export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 署名URLを含めず添付一覧を取得する。
- * @summary List Document Attachments
- */
-export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 署名URLを含めず添付一覧を取得する。
- * @summary List Document Attachments
- */
-export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 署名URLを含めず添付一覧を取得する。
- * @summary List Document Attachments
- */
-export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments`;
-  };
-
-/**
- * サーバー送信モードの添付を上限付きで受け取る。
- * @summary Upload Document Attachment
- */
-export const uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost =
-  async (
-    projectId: number,
-    documentId: number,
-    bodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost: BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentAttachmentRead> => {
-    const formData = new FormData();
-    formData.append(
-      `file`,
-      bodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost.file,
-    );
-
-    return apiClient<DocumentAttachmentRead>(
-      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        body: formData,
-      },
-    );
-  };
-
-export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationKey =
-  () =>
-    [
-      "uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost",
-    ] as const;
-
-export const getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-        >
-      >,
-      TError,
-      UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-      >
-    >,
-    TError,
-    UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-        >
-      >,
-      UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-      >
-    >
-  >;
-export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationBody =
-  BodyType<BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost>;
-export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables =
-  {
-    projectId: number;
-    documentId: number;
-    data: BodyType<BodyUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost>;
-  };
-
-/**
- * サーバー送信モードの添付を上限付きで受け取る。
- * @summary Upload Document Attachment
- */
-export const useUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-          >
-        >,
-        TError,
-        UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof uploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost
-      >
-    >,
-    TError,
-    UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/upload-plan`;
-  };
-
-/**
- * 直接送信を本人・文書・期限に結び付ける。
- * @summary Plan Document Attachment
- */
-export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
-  async (
-    projectId: number,
-    documentId: number,
-    fileUploadRequest: FileUploadRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadRequest),
-      },
-    );
-  };
-
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey =
-  () =>
-    [
-      "planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost",
-    ] as const;
-
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-        >
-      >,
-      TError,
-      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >,
-    TError,
-    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-        >
-      >,
-      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >
-  >;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables =
-  { projectId: number; documentId: number; data: BodyType<FileUploadRequest> };
-
-/**
- * 直接送信を本人・文書・期限に結び付ける。
- * @summary Plan Document Attachment
- */
-export const usePlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-          >
-        >,
-        TError,
-        PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >,
-    TError,
-    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/upload-complete`;
-  };
-
-/**
- * 一時ファイルを検証して確定する。
- * @summary Complete Document Attachment
- */
-export const completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost =
-  async (
-    projectId: number,
-    documentId: number,
-    fileUploadComplete: FileUploadComplete,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentAttachmentRead> => {
-    return apiClient<DocumentAttachmentRead>(
-      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadComplete),
-      },
-    );
-  };
-
-export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationKey =
-  () =>
-    [
-      "completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost",
-    ] as const;
-
-export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-        >
-      >,
-      TError,
-      CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-        >
-      >,
-      CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-      >
-    >
-  >;
-export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationBody =
-  BodyType<FileUploadComplete>;
-export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables =
-  { projectId: number; documentId: number; data: BodyType<FileUploadComplete> };
-
-/**
- * 一時ファイルを検証して確定する。
- * @summary Complete Document Attachment
- */
-export const useCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-          >
-        >,
-        TError,
-        CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl =
-  (projectId: number, documentId: number, attachmentId: string) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`;
-  };
-
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export const downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet =
-  async (
-    projectId: number,
-    documentId: number,
-    attachmentId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentDownload> => {
-    return apiClient<DocumentDownload>(
-      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl(
-        projectId,
-        documentId,
-        attachmentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey =
-  (projectId: number, documentId: number, attachmentId: string) => {
-    const queryKey = [
-      `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    attachmentId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey(
-        projectId,
-        documentId,
-        attachmentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-        >
-      >
-    > = ({ signal }) =>
-      downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet(
-        projectId,
-        documentId,
-        attachmentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined &&
-        attachmentId !== null &&
-        attachmentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >
-  >;
-export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions(
-      projectId,
-      documentId,
-      attachmentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteUrl =
-  (projectId: number, documentId: number, attachmentId: string) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}`;
-  };
-
-/**
- * 添付の以後の取得を拒否する。
- * @summary Delete Document Attachment
- */
-export const deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete =
-  async (
-    projectId: number,
-    documentId: number,
-    attachmentId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteUrl(
-        projectId,
-        documentId,
-        attachmentId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationKey =
-  () =>
-    [
-      "deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete",
-    ] as const;
-
-export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-        >
-      >,
-      TError,
-      DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-      >
-    >,
-    TError,
-    DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-        >
-      >,
-      DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, documentId, attachmentId } = props ?? {};
-
-      return deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete(
-        projectId,
-        documentId,
-        attachmentId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-      >
-    >
-  >;
-
-export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables =
-  { projectId: number; documentId: number; attachmentId: string };
-
-/**
- * 添付の以後の取得を拒否する。
- * @summary Delete Document Attachment
- */
-export const useDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-          >
-        >,
-        TError,
-        DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete
-      >
-    >,
-    TError,
-    DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/links`;
-  };
-
-/**
- * 関連先の閲覧権限を考慮して参照を返す。
- * @summary List Document Links
- */
-export const listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentLinkRead[]> => {
-    return apiClient<DocumentLinkRead[]>(
-      getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryKey =
-  (projectId: number, documentId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/documents/${documentId}/links`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-        >
-      >
-    > = ({ signal }) =>
-      listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >
-  >;
-export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 関連先の閲覧権限を考慮して参照を返す。
- * @summary List Document Links
- */
-export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 関連先の閲覧権限を考慮して参照を返す。
- * @summary List Document Links
- */
-export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 関連先の閲覧権限を考慮して参照を返す。
- * @summary List Document Links
- */
-export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 関連先の閲覧権限を考慮して参照を返す。
- * @summary List Document Links
- */
-export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/links`;
-  };
-
-/**
- * 同一Project内の資源へ関連付ける。
- * @summary Create Document Link
- */
-export const createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
-  async (
-    projectId: number,
-    documentId: number,
-    documentLinkCreate: DocumentLinkCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentLinkRead[]> => {
-    return apiClient<DocumentLinkRead[]>(
-      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(documentLinkCreate),
-      },
-    );
-  };
-
-export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationKey =
-  () =>
-    [
-      "createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost",
-    ] as const;
-
-export const getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-        >
-      >,
-      TError,
-      CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-      >
-    >,
-    TError,
-    CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-        >
-      >,
-      CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-      >
-    >
-  >;
-export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationBody =
-  BodyType<DocumentLinkCreate>;
-export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables =
-  { projectId: number; documentId: number; data: BodyType<DocumentLinkCreate> };
-
-/**
- * 同一Project内の資源へ関連付ける。
- * @summary Create Document Link
- */
-export const useCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-          >
-        >,
-        TError,
-        CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost
-      >
-    >,
-    TError,
-    CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteUrl =
-  (projectId: number, documentId: number, linkId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/links/${linkId}`;
-  };
-
-/**
- * 文書の関連を解除する。
- * @summary Delete Document Link
- */
-export const deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete =
-  async (
-    projectId: number,
-    documentId: number,
-    linkId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteUrl(
-        projectId,
-        documentId,
-        linkId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationKey =
-  () =>
-    [
-      "deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete",
-    ] as const;
-
-export const getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-        >
-      >,
-      TError,
-      DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-      >
-    >,
-    TError,
-    DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-        >
-      >,
-      DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, documentId, linkId } = props ?? {};
-
-      return deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete(
-        projectId,
-        documentId,
-        linkId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-      >
-    >
-  >;
-
-export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables =
-  { projectId: number; documentId: number; linkId: number };
-
-/**
- * 文書の関連を解除する。
- * @summary Delete Document Link
- */
-export const useDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-          >
-        >,
-        TError,
-        DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete
-      >
-    >,
-    TError,
-    DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };

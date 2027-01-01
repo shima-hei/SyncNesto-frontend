@@ -9,9 +9,9 @@
  * 案件と種類の絞り込みを反映した、期限の区分ごとの件数。soonは7日以内。
  */
 export interface MyWorkGroupCounts {
-  overdue: number;
-  today: number;
-  soon: number;
   later: number;
   none: number;
+  overdue: number;
+  soon: number;
+  today: number;
 }

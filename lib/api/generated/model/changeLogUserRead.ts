@@ -9,8 +9,8 @@
  * 変更履歴の変更者として返す軽量ユーザーschema。
  */
 export interface ChangeLogUserRead {
+  avatar_url?: string | null;
+  email: string;
   id: number;
   name: string;
-  email: string;
-  avatar_url?: string | null;
 }

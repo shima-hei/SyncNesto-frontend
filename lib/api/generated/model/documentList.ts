@@ -11,7 +11,7 @@ import type { DocumentListItem } from "./documentListItem";
  */
 export interface DocumentList {
   items: DocumentListItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

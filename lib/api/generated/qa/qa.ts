@@ -33,8 +33,8 @@ import type {
   QaCategoryRead,
   QaCategoryUpdate,
   QaChangeLogList,
-  QaCommentCreate,
   QaCommentList,
+  QaCommentPost,
   QaCommentRead,
   QaCommentUpdate,
   QaGuestAnswererList,
@@ -124,6 +124,690 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListQaCategoriesProjectsProjectIdQaCategoriesGetUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-categories`;
+};
+
+/**
+ * @summary List Qa Categories
+ */
+export const listQaCategoriesProjectsProjectIdQaCategoriesGet = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaCategoryList> => {
+  return apiClient<QaCategoryList>(
+    getListQaCategoriesProjectsProjectIdQaCategoriesGetUrl(projectId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryKey = (
+  projectId: number,
+) => {
+  const queryKey = [`/projects/${projectId}/qa-categories`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryKey(projectId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>>
+  > = ({ signal }) =>
+    listQaCategoriesProjectsProjectIdQaCategoriesGet(projectId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+      >,
+      TError
+    >;
+  };
+};
+
+export type ListQaCategoriesProjectsProjectIdQaCategoriesGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>>
+  >;
+export type ListQaCategoriesProjectsProjectIdQaCategoriesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Qa Categories */
+export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Categories */
+export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Categories */
+export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Categories */
+export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-categories`;
+};
+
+/**
+ * @summary Create Qa Category
+ */
+export const createQaCategoryProjectsProjectIdQaCategoriesPost = async (
+  projectId: number,
+  qaCategoryCreate: QaCategoryCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaCategoryRead> => {
+  return apiClient<QaCategoryRead>(
+    getCreateQaCategoryProjectsProjectIdQaCategoriesPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaCategoryCreate),
+    },
+  );
+};
+
+export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationKey =
+  () => ["createQaCategoryProjectsProjectIdQaCategoriesPost"] as const;
+
+export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
+      >,
+      TError,
+      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
+    >,
+    TError,
+    CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
+      >,
+      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createQaCategoryProjectsProjectIdQaCategoriesPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
+    >
+  >;
+export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationBody =
+  BodyType<QaCategoryCreate>;
+export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables =
+  { projectId: number; data: BodyType<QaCategoryCreate> };
+
+/** @summary Create Qa Category */
+export const useCreateQaCategoryProjectsProjectIdQaCategoriesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
+      >,
+      TError,
+      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>>,
+  TError,
+  CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteUrl =
+  (
+    projectId: number,
+    categoryId: number,
+    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/qa-categories/${categoryId}?${stringifiedParams}`
+      : `/projects/${projectId}/qa-categories/${categoryId}`;
+  };
+
+/**
+ * 使用中でも削除でき、既存のQ&Aは分類なしとして表示する。
+ * @summary Delete Qa Category
+ */
+export const deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete =
+  async (
+    projectId: number,
+    categoryId: number,
+    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteUrl(
+        projectId,
+        categoryId,
+        params,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationKey =
+  () =>
+    ["deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete"] as const;
+
+export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+        >
+      >,
+      TError,
+      DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+      >
+    >,
+    TError,
+    DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+        >
+      >,
+      DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, categoryId, params } = props ?? {};
+
+      return deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete(
+        projectId,
+        categoryId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+      >
+    >
+  >;
+
+export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables =
+  {
+    projectId: number;
+    categoryId: number;
+    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams;
+  };
+
+/**
+ * 使用中でも削除でき、既存のQ&Aは分類なしとして表示する。
+ * @summary Delete Qa Category
+ */
+export const useDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+          >
+        >,
+        TError,
+        DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
+      >
+    >,
+    TError,
+    DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchUrl =
+  (projectId: number, categoryId: number) => {
+    return `/projects/${projectId}/qa-categories/${categoryId}`;
+  };
+
+/**
+ * @summary Update Qa Category
+ */
+export const updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch =
+  async (
+    projectId: number,
+    categoryId: number,
+    qaCategoryUpdate: QaCategoryUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaCategoryRead> => {
+    return apiClient<QaCategoryRead>(
+      getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchUrl(
+        projectId,
+        categoryId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(qaCategoryUpdate),
+      },
+    );
+  };
+
+export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationKey =
+  () =>
+    ["updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch"] as const;
+
+export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+        >
+      >,
+      TError,
+      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+      >
+    >,
+    TError,
+    UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+        >
+      >,
+      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, categoryId, data } = props ?? {};
+
+      return updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch(
+        projectId,
+        categoryId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+      >
+    >
+  >;
+export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationBody =
+  BodyType<QaCategoryUpdate>;
+export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables =
+  { projectId: number; categoryId: number; data: BodyType<QaCategoryUpdate> };
+
+/** @summary Update Qa Category */
+export const useUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+        >
+      >,
+      TError,
+      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
+    >
+  >,
+  TError,
+  UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetUrl = (
   projectId: number,
 ) => {
@@ -827,6 +1511,276 @@ export const useCreateQaItemProjectsProjectIdQaItemsPost = <
     queryClient,
   );
 };
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-items/import/commit`;
+};
+
+/**
+ * CSVを検証し直し、選んだ方法で新規の質問を登録する。
+ * @summary Commit Qa Import
+ */
+export const commitQaImportProjectsProjectIdQaItemsImportCommitPost = async (
+  projectId: number,
+  qaImportCommit: QaImportCommit,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaImportResult> => {
+  return apiClient<QaImportResult>(
+    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaImportCommit),
+    },
+  );
+};
+
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey =
+  () => ["commitQaImportProjectsProjectIdQaItemsImportCommitPost"] as const;
+
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      TError,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+    >,
+    TError,
+    CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return commitQaImportProjectsProjectIdQaItemsImportCommitPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+    >
+  >;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationBody =
+  BodyType<QaImportCommit>;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables =
+  { projectId: number; data: BodyType<QaImportCommit> };
+
+/**
+ * CSVを検証し直し、選んだ方法で新規の質問を登録する。
+ * @summary Commit Qa Import
+ */
+export const useCommitQaImportProjectsProjectIdQaItemsImportCommitPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      TError,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+  >,
+  TError,
+  CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-items/import/preview`;
+};
+
+/**
+ * CSVの各行を検証して返す。何も登録しない。
+ * @summary Preview Qa Import
+ */
+export const previewQaImportProjectsProjectIdQaItemsImportPreviewPost = async (
+  projectId: number,
+  qaImportRequest: QaImportRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaImportPreview> => {
+  return apiClient<QaImportPreview>(
+    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaImportRequest),
+    },
+  );
+};
+
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey =
+  () => ["previewQaImportProjectsProjectIdQaItemsImportPreviewPost"] as const;
+
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      TError,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+      >
+    >,
+    TError,
+    PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewQaImportProjectsProjectIdQaItemsImportPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+      >
+    >
+  >;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationBody =
+  BodyType<QaImportRequest>;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<QaImportRequest> };
+
+/**
+ * CSVの各行を検証して返す。何も登録しない。
+ * @summary Preview Qa Import
+ */
+export const usePreviewQaImportProjectsProjectIdQaItemsImportPreviewPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      TError,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost>
+  >,
+  TError,
+  PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getSummarizeQaItemsProjectsProjectIdQaItemsSummaryGetUrl = (
   projectId: number,
   params?: SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetParams,
@@ -1146,63 +2100,71 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl = (
+export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteUrl = (
   projectId: number,
+  qaId: number,
+  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams,
 ) => {
-  return `/projects/${projectId}/qa-items/import/preview`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/qa-items/${qaId}?${stringifiedParams}`
+    : `/projects/${projectId}/qa-items/${qaId}`;
 };
 
 /**
- * CSVの各行を検証して返す。何も登録しない。
- * @summary Preview Qa Import
+ * ごみ箱へ移す。
+ * @summary Delete Qa Item
  */
-export const previewQaImportProjectsProjectIdQaItemsImportPreviewPost = async (
+export const deleteQaItemProjectsProjectIdQaItemsQaIdDelete = async (
   projectId: number,
-  qaImportRequest: QaImportRequest,
+  qaId: number,
+  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams,
   options?: Parameters<typeof apiClient>[1],
-): Promise<QaImportPreview> => {
-  return apiClient<QaImportPreview>(
-    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl(projectId),
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteUrl(
+      projectId,
+      qaId,
+      params,
+    ),
     {
       ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaImportRequest),
+      method: "DELETE",
     },
   );
 };
 
-export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey =
-  () => ["previewQaImportProjectsProjectIdQaItemsImportPreviewPost"] as const;
+export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationKey =
+  () => ["deleteQaItemProjectsProjectIdQaItemsQaIdDelete"] as const;
 
-export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions =
+export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<
-          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
-        >
+        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
       >,
       TError,
-      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
-      >
-    >,
+    Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>,
     TError,
-    PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+    DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey();
+      getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -1213,17 +2175,16 @@ export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutation
 
     const mutationFn: MutationFunction<
       Awaited<
-        ReturnType<
-          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
-        >
+        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
       >,
-      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables
+      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables
     > = (props) => {
-      const { projectId, data } = props ?? {};
+      const { projectId, qaId, params } = props ?? {};
 
-      return previewQaImportProjectsProjectIdQaItemsImportPreviewPost(
+      return deleteQaItemProjectsProjectIdQaItemsQaIdDelete(
         projectId,
-        data,
+        qaId,
+        params,
         requestOptions,
       );
     };
@@ -1231,188 +2192,47 @@ export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutation
     return { mutationFn, ...mutationOptions };
   };
 
-export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationResult =
+export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationResult =
   NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
-      >
-    >
+    Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>
   >;
-export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationBody =
-  BodyType<QaImportRequest>;
-export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationError =
+
+export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
-export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables =
-  { projectId: number; data: BodyType<QaImportRequest> };
+export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables = {
+  projectId: number;
+  qaId: number;
+  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams;
+};
 
 /**
- * CSVの各行を検証して返す。何も登録しない。
- * @summary Preview Qa Import
+ * ごみ箱へ移す。
+ * @summary Delete Qa Item
  */
-export const usePreviewQaImportProjectsProjectIdQaItemsImportPreviewPost = <
+export const useDeleteQaItemProjectsProjectIdQaItemsQaIdDelete = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<
-          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
-        >
+        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
       >,
       TError,
-      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<
-    ReturnType<typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost>
-  >,
+  Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>,
   TError,
-  PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+  DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
   TContext
 > => {
   return useMutation(
-    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/qa-items/import/commit`;
-};
-
-/**
- * CSVを検証し直し、選んだ方法で新規の質問を登録する。
- * @summary Commit Qa Import
- */
-export const commitQaImportProjectsProjectIdQaItemsImportCommitPost = async (
-  projectId: number,
-  qaImportCommit: QaImportCommit,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaImportResult> => {
-  return apiClient<QaImportResult>(
-    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaImportCommit),
-    },
-  );
-};
-
-export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey =
-  () => ["commitQaImportProjectsProjectIdQaItemsImportCommitPost"] as const;
-
-export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
-        >
-      >,
-      TError,
-      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
-    >,
-    TError,
-    CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
-        >
-      >,
-      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return commitQaImportProjectsProjectIdQaItemsImportCommitPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
-    >
-  >;
-export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationBody =
-  BodyType<QaImportCommit>;
-export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables =
-  { projectId: number; data: BodyType<QaImportCommit> };
-
-/**
- * CSVを検証し直し、選んだ方法で新規の質問を登録する。
- * @summary Commit Qa Import
- */
-export const useCommitQaImportProjectsProjectIdQaItemsImportCommitPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
-        >
-      >,
-      TError,
-      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
-  >,
-  TError,
-  CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions(
-      options,
-    ),
+    getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions(options),
     queryClient,
   );
 };
@@ -1764,71 +2584,61 @@ export const useUpdateQaItemProjectsProjectIdQaItemsQaIdPatch = <
     queryClient,
   );
 };
-export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteUrl = (
+export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostUrl = (
   projectId: number,
   qaId: number,
-  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams,
 ) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/qa-items/${qaId}?${stringifiedParams}`
-    : `/projects/${projectId}/qa-items/${qaId}`;
+  return `/projects/${projectId}/qa-items/${qaId}/accept`;
 };
 
 /**
- * ごみ箱へ移す。
- * @summary Delete Qa Item
+ * 確認待ち → 解決済み。
+ * @summary Accept Qa Item
  */
-export const deleteQaItemProjectsProjectIdQaItemsQaIdDelete = async (
+export const acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost = async (
   projectId: number,
   qaId: number,
-  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams,
+  qaAccept: QaAccept,
   options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteUrl(
-      projectId,
-      qaId,
-      params,
-    ),
+): Promise<QaItemRead> => {
+  return apiClient<QaItemRead>(
+    getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostUrl(projectId, qaId),
     {
       ...options,
-      method: "DELETE",
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaAccept),
     },
   );
 };
 
-export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationKey =
-  () => ["deleteQaItemProjectsProjectIdQaItemsQaIdDelete"] as const;
+export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationKey =
+  () => ["acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost"] as const;
 
-export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions =
+export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
+        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
       >,
       TError,
-      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
+      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
-    Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>,
+    Awaited<
+      ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
+    >,
     TError,
-    DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
+    AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationKey();
+      getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -1839,16 +2649,16 @@ export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions =
 
     const mutationFn: MutationFunction<
       Awaited<
-        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
+        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
       >,
-      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables
+      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables
     > = (props) => {
-      const { projectId, qaId, params } = props ?? {};
+      const { projectId, qaId, data } = props ?? {};
 
-      return deleteQaItemProjectsProjectIdQaItemsQaIdDelete(
+      return acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost(
         projectId,
         qaId,
-        params,
+        data,
         requestOptions,
       );
     };
@@ -1856,47 +2666,51 @@ export const getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions =
     return { mutationFn, ...mutationOptions };
   };
 
-export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationResult =
+export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>
+    Awaited<
+      ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
+    >
   >;
-
-export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationError =
+export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationBody =
+  BodyType<QaAccept>;
+export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationError =
   ErrorType<HTTPValidationError>;
-export type DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables = {
-  projectId: number;
-  qaId: number;
-  params: DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteParams;
-};
+export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaAccept> };
 
 /**
- * ごみ箱へ移す。
- * @summary Delete Qa Item
+ * 確認待ち → 解決済み。
+ * @summary Accept Qa Item
  */
-export const useDeleteQaItemProjectsProjectIdQaItemsQaIdDelete = <
+export const useAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>
+        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
       >,
       TError,
-      DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
+      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof deleteQaItemProjectsProjectIdQaItemsQaIdDelete>>,
+  Awaited<
+    ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
+  >,
   TError,
-  DeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationVariables,
+  AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
   TContext
 > => {
   return useMutation(
-    getDeleteQaItemProjectsProjectIdQaItemsQaIdDeleteMutationOptions(options),
+    getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationOptions(
+      options,
+    ),
     queryClient,
   );
 };
@@ -2030,285 +2844,661 @@ export const useAnswerQaItemProjectsProjectIdQaItemsQaIdAnswerPost = <
     queryClient,
   );
 };
-export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostUrl = (
+export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetUrl = (
   projectId: number,
   qaId: number,
 ) => {
-  return `/projects/${projectId}/qa-items/${qaId}/accept`;
+  return `/projects/${projectId}/qa-items/${qaId}/change-logs`;
 };
 
 /**
- * 確認待ち → 解決済み。
- * @summary Accept Qa Item
+ * @summary List Qa Change Logs
  */
-export const acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost = async (
+export const listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet = async (
   projectId: number,
   qaId: number,
-  qaAccept: QaAccept,
   options?: Parameters<typeof apiClient>[1],
-): Promise<QaItemRead> => {
-  return apiClient<QaItemRead>(
-    getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostUrl(projectId, qaId),
+): Promise<QaChangeLogList> => {
+  return apiClient<QaChangeLogList>(
+    getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetUrl(
+      projectId,
+      qaId,
+    ),
     {
       ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaAccept),
+      method: "GET",
     },
   );
 };
 
-export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationKey =
-  () => ["acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost"] as const;
-
-export const getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
+export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryKey =
+  (projectId: number, qaId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/qa-items/${qaId}/change-logs`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
-        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
       >,
-      TError,
-      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
-      TContext
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
-    >,
-    TError,
-    AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
-      >,
-      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
   };
 
-export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
-    >
-  >;
-export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationBody =
-  BodyType<QaAccept>;
-export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaAccept> };
+export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    qaId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
 
-/**
- * 確認待ち → 解決済み。
- * @summary Accept Qa Item
- */
-export const useAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryKey(
+        projectId,
+        qaId,
+      );
+
+    const queryFn: QueryFunction<
       Awaited<
-        ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
+      >
+    > = ({ signal }) =>
+      listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet(
+        projectId,
+        qaId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
       >,
       TError,
-      AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
-      TContext
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >
+  >;
+export type ListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Qa Change Logs */
+export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Change Logs */
+export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Change Logs */
+export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof acceptQaItemProjectsProjectIdQaItemsQaIdAcceptPost>
-  >,
-  TError,
-  AcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAcceptQaItemProjectsProjectIdQaItemsQaIdAcceptPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
-export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostUrl = (
+/** @summary List Qa Change Logs */
+export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions(
+      projectId,
+      qaId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetUrl = (
   projectId: number,
   qaId: number,
 ) => {
-  return `/projects/${projectId}/qa-items/${qaId}/return`;
+  return `/projects/${projectId}/qa-items/${qaId}/comments`;
 };
 
 /**
- * 確認待ち → 回答待ち。内容をコメントとして残す。
- * @summary Return Qa Item
+ * @summary List Qa Comments
  */
-export const returnQaItemProjectsProjectIdQaItemsQaIdReturnPost = async (
+export const listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet = async (
   projectId: number,
   qaId: number,
-  qaReturn: QaReturn,
   options?: Parameters<typeof apiClient>[1],
-): Promise<QaItemRead> => {
-  return apiClient<QaItemRead>(
-    getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostUrl(projectId, qaId),
+): Promise<QaCommentList> => {
+  return apiClient<QaCommentList>(
+    getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetUrl(
+      projectId,
+      qaId,
+    ),
     {
       ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaReturn),
+      method: "GET",
     },
   );
 };
 
-export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationKey =
-  () => ["returnQaItemProjectsProjectIdQaItemsQaIdReturnPost"] as const;
-
-export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
+export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryKey =
+  (projectId: number, qaId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/qa-items/${qaId}/comments`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
-        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
       >,
-      TError,
-      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
-      TContext
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
-    >,
-    TError,
-    ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
-      >,
-      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return returnQaItemProjectsProjectIdQaItemsQaIdReturnPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
   };
 
-export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
-    >
-  >;
-export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationBody =
-  BodyType<QaReturn>;
-export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaReturn> };
+export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    qaId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
 
-/**
- * 確認待ち → 回答待ち。内容をコメントとして残す。
- * @summary Return Qa Item
- */
-export const useReturnQaItemProjectsProjectIdQaItemsQaIdReturnPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryKey(
+        projectId,
+        qaId,
+      );
+
+    const queryFn: QueryFunction<
       Awaited<
-        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+      >
+    > = ({ signal }) =>
+      listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet(projectId, qaId, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
       >,
       TError,
-      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
-      TContext
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >
+  >;
+export type ListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Qa Comments */
+export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Comments */
+export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Qa Comments */
+export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
-  >,
-  TError,
-  ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
 };
-export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostUrl = (
+/** @summary List Qa Comments */
+export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions(
+      projectId,
+      qaId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostUrl = (
   projectId: number,
   qaId: number,
 ) => {
-  return `/projects/${projectId}/qa-items/${qaId}/withdraw`;
+  return `/projects/${projectId}/qa-items/${qaId}/comments`;
 };
 
 /**
- * 回答待ち・確認待ち → 取り下げ。
- * @summary Withdraw Qa Item
+ * @summary Create Qa Comment
  */
-export const withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = async (
+export const createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = async (
   projectId: number,
   qaId: number,
-  qaWithdraw: QaWithdraw,
+  qaCommentPost: QaCommentPost,
   options?: Parameters<typeof apiClient>[1],
-): Promise<QaItemRead> => {
-  return apiClient<QaItemRead>(
-    getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostUrl(
+): Promise<QaCommentRead> => {
+  return apiClient<QaCommentRead>(
+    getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostUrl(
       projectId,
       qaId,
     ),
@@ -2319,37 +3509,37 @@ export const withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = async (
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(qaWithdraw),
+      body: JSON.stringify(qaCommentPost),
     },
   );
 };
 
-export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationKey =
-  () => ["withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost"] as const;
+export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationKey =
+  () => ["createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost"] as const;
 
-export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOptions =
+export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
         >
       >,
       TError,
-      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
-      ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+      ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
     >,
     TError,
-    WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+    CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationKey();
+      getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -2361,14 +3551,14 @@ export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOp
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
         >
       >,
-      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables
+      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables
     > = (props) => {
       const { projectId, qaId, data } = props ?? {};
 
-      return withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost(
+      return createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost(
         projectId,
         qaId,
         data,
@@ -2379,24 +3569,21 @@ export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOp
     return { mutationFn, ...mutationOptions };
   };
 
-export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationResult =
+export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationResult =
   NonNullable<
     Awaited<
-      ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+      ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
     >
   >;
-export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationBody =
-  BodyType<QaWithdraw>;
-export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationError =
+export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationBody =
+  BodyType<QaCommentPost>;
+export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationError =
   ErrorType<HTTPValidationError>;
-export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaWithdraw> };
+export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaCommentPost> };
 
-/**
- * 回答待ち・確認待ち → 取り下げ。
- * @summary Withdraw Qa Item
- */
-export const useWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = <
+/** @summary Create Qa Comment */
+export const useCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
@@ -2404,11 +3591,11 @@ export const useWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = <
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
         >
       >,
       TError,
-      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
@@ -2416,74 +3603,97 @@ export const useWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = <
   queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<
-    ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+    ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
   >,
   TError,
-  WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+  CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
   TContext
 > => {
   return useMutation(
-    getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOptions(
+    getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationOptions(
       options,
     ),
     queryClient,
   );
 };
-export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/reopen`;
-};
+export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteUrl =
+  (
+    projectId: number,
+    qaId: number,
+    commentId: number,
+    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}?${stringifiedParams}`
+      : `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}`;
+  };
 
 /**
- * 解決済み・取り下げ → 回答待ち。
- * @summary Reopen Qa Item
+ * @summary Delete Qa Comment
  */
-export const reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost = async (
-  projectId: number,
-  qaId: number,
-  qaReopen: QaReopen,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaItemRead> => {
-  return apiClient<QaItemRead>(
-    getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostUrl(projectId, qaId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
+export const deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete =
+  async (
+    projectId: number,
+    qaId: number,
+    commentId: number,
+    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteUrl(
+        projectId,
+        qaId,
+        commentId,
+        params,
       ),
-      body: JSON.stringify(qaReopen),
-    },
-  );
-};
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
 
-export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationKey =
-  () => ["reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost"] as const;
+export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationKey =
+  () =>
+    [
+      "deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete",
+    ] as const;
 
-export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOptions =
+export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
-        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+        ReturnType<
+          typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+        >
       >,
       TError,
-      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+      DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
-      ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+      ReturnType<
+        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+      >
     >,
     TError,
-    ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+    DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationKey();
+      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -2494,15 +3704,166 @@ export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOption
 
     const mutationFn: MutationFunction<
       Awaited<
-        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+        ReturnType<
+          typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+        >
       >,
-      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables
+      DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables
     > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
+      const { projectId, qaId, commentId, params } = props ?? {};
 
-      return reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost(
+      return deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete(
         projectId,
         qaId,
+        commentId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+      >
+    >
+  >;
+
+export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables =
+  {
+    projectId: number;
+    qaId: number;
+    commentId: number;
+    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams;
+  };
+
+/** @summary Delete Qa Comment */
+export const useDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+          >
+        >,
+        TError,
+        DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
+      >
+    >,
+    TError,
+    DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchUrl =
+  (projectId: number, qaId: number, commentId: number) => {
+    return `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}`;
+  };
+
+/**
+ * @summary Update Qa Comment
+ */
+export const updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch =
+  async (
+    projectId: number,
+    qaId: number,
+    commentId: number,
+    qaCommentUpdate: QaCommentUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaCommentRead> => {
+    return apiClient<QaCommentRead>(
+      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchUrl(
+        projectId,
+        qaId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(qaCommentUpdate),
+      },
+    );
+  };
+
+export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationKey =
+  () =>
+    [
+      "updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch",
+    ] as const;
+
+export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+        >
+      >,
+      TError,
+      UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+        >
+      >,
+      UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, qaId, commentId, data } = props ?? {};
+
+      return updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch(
+        projectId,
+        qaId,
+        commentId,
         data,
         requestOptions,
       );
@@ -2511,54 +3872,60 @@ export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOption
     return { mutationFn, ...mutationOptions };
   };
 
-export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationResult =
+export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationResult =
   NonNullable<
     Awaited<
-      ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+      ReturnType<
+        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+      >
     >
   >;
-export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationBody =
-  BodyType<QaReopen>;
-export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationError =
+export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationBody =
+  BodyType<QaCommentUpdate>;
+export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaReopen> };
+export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables =
+  {
+    projectId: number;
+    qaId: number;
+    commentId: number;
+    data: BodyType<QaCommentUpdate>;
+  };
 
-/**
- * 解決済み・取り下げ → 回答待ち。
- * @summary Reopen Qa Item
- */
-export const useReopenQaItemProjectsProjectIdQaItemsQaIdReopenPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
-      >,
-      TError,
-      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
-  >,
-  TError,
-  ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
+/** @summary Update Qa Comment */
+export const useUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+          >
+        >,
+        TError,
+        UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getListQaLinksProjectsProjectIdQaItemsQaIdLinksGetUrl = (
   projectId: number,
   qaId: number,
@@ -3093,6 +4460,816 @@ export const useRemoveQaLinkProjectsProjectIdQaItemsQaIdLinksLinkIdDelete = <
     queryClient,
   );
 };
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl =
+  (projectId: number, qaId: number) => {
+    return `/projects/${projectId}/qa-items/${qaId}/promote-to-requirement`;
+  };
+
+/**
+ * 要件への反映。requirement:createも必要。
+ * @summary Create Requirement From Qa
+ */
+export const createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
+  async (
+    projectId: number,
+    qaId: number,
+    qaRequirementCreate: QaRequirementCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaRequirementCreated> => {
+    return apiClient<QaRequirementCreated>(
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl(
+        projectId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(qaRequirementCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey =
+  () =>
+    [
+      "createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost",
+    ] as const;
+
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+        >
+      >,
+      TError,
+      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >,
+    TError,
+    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+        >
+      >,
+      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >
+  >;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationBody =
+  BodyType<QaRequirementCreate>;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaRequirementCreate> };
+
+/**
+ * 要件への反映。requirement:createも必要。
+ * @summary Create Requirement From Qa
+ */
+export const useCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+          >
+        >,
+        TError,
+        CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >,
+    TError,
+    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostUrl = (
+  projectId: number,
+  qaId: number,
+) => {
+  return `/projects/${projectId}/qa-items/${qaId}/reopen`;
+};
+
+/**
+ * 解決済み・取り下げ → 回答待ち。
+ * @summary Reopen Qa Item
+ */
+export const reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost = async (
+  projectId: number,
+  qaId: number,
+  qaReopen: QaReopen,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaItemRead> => {
+  return apiClient<QaItemRead>(
+    getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostUrl(projectId, qaId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaReopen),
+    },
+  );
+};
+
+export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationKey =
+  () => ["reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost"] as const;
+
+export const getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+      >,
+      TError,
+      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+    >,
+    TError,
+    ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+      >,
+      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+    >
+  >;
+export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationBody =
+  BodyType<QaReopen>;
+export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaReopen> };
+
+/**
+ * 解決済み・取り下げ → 回答待ち。
+ * @summary Reopen Qa Item
+ */
+export const useReopenQaItemProjectsProjectIdQaItemsQaIdReopenPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+      >,
+      TError,
+      ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof reopenQaItemProjectsProjectIdQaItemsQaIdReopenPost>
+  >,
+  TError,
+  ReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReopenQaItemProjectsProjectIdQaItemsQaIdReopenPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostUrl = (
+  projectId: number,
+  qaId: number,
+) => {
+  return `/projects/${projectId}/qa-items/${qaId}/return`;
+};
+
+/**
+ * 確認待ち → 回答待ち。内容をコメントとして残す。
+ * @summary Return Qa Item
+ */
+export const returnQaItemProjectsProjectIdQaItemsQaIdReturnPost = async (
+  projectId: number,
+  qaId: number,
+  qaReturn: QaReturn,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaItemRead> => {
+  return apiClient<QaItemRead>(
+    getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostUrl(projectId, qaId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaReturn),
+    },
+  );
+};
+
+export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationKey =
+  () => ["returnQaItemProjectsProjectIdQaItemsQaIdReturnPost"] as const;
+
+export const getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+      >,
+      TError,
+      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+    >,
+    TError,
+    ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+      >,
+      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return returnQaItemProjectsProjectIdQaItemsQaIdReturnPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+    >
+  >;
+export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationBody =
+  BodyType<QaReturn>;
+export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaReturn> };
+
+/**
+ * 確認待ち → 回答待ち。内容をコメントとして残す。
+ * @summary Return Qa Item
+ */
+export const useReturnQaItemProjectsProjectIdQaItemsQaIdReturnPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+      >,
+      TError,
+      ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof returnQaItemProjectsProjectIdQaItemsQaIdReturnPost>
+  >,
+  TError,
+  ReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReturnQaItemProjectsProjectIdQaItemsQaIdReturnPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostUrl = (
+  projectId: number,
+  qaId: number,
+) => {
+  return `/projects/${projectId}/qa-items/${qaId}/tasks`;
+};
+
+/**
+ * タスク化。task:createも必要。
+ * @summary Create Task From Qa
+ */
+export const createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost = async (
+  projectId: number,
+  qaId: number,
+  qaTaskCreate: QaTaskCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaTaskCreated> => {
+  return apiClient<QaTaskCreated>(
+    getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostUrl(
+      projectId,
+      qaId,
+    ),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaTaskCreate),
+    },
+  );
+};
+
+export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationKey =
+  () => ["createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost"] as const;
+
+export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+      >,
+      TError,
+      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+    >,
+    TError,
+    CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+      >,
+      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+    >
+  >;
+export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationBody =
+  BodyType<QaTaskCreate>;
+export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaTaskCreate> };
+
+/**
+ * タスク化。task:createも必要。
+ * @summary Create Task From Qa
+ */
+export const useCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+      >,
+      TError,
+      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
+  >,
+  TError,
+  CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostUrl = (
+  projectId: number,
+  qaId: number,
+) => {
+  return `/projects/${projectId}/qa-items/${qaId}/todos`;
+};
+
+/**
+ * ToDo化。todo:createも必要。
+ * @summary Create Todo From Qa
+ */
+export const createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost = async (
+  projectId: number,
+  qaId: number,
+  qaTodoCreate: QaTodoCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TodoRead> => {
+  return apiClient<TodoRead>(
+    getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostUrl(
+      projectId,
+      qaId,
+    ),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaTodoCreate),
+    },
+  );
+};
+
+export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationKey =
+  () => ["createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost"] as const;
+
+export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+      >,
+      TError,
+      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+    >,
+    TError,
+    CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+      >,
+      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+    >
+  >;
+export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationBody =
+  BodyType<QaTodoCreate>;
+export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaTodoCreate> };
+
+/**
+ * ToDo化。todo:createも必要。
+ * @summary Create Todo From Qa
+ */
+export const useCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+      >,
+      TError,
+      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
+  >,
+  TError,
+  CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostUrl = (
+  projectId: number,
+  qaId: number,
+) => {
+  return `/projects/${projectId}/qa-items/${qaId}/withdraw`;
+};
+
+/**
+ * 回答待ち・確認待ち → 取り下げ。
+ * @summary Withdraw Qa Item
+ */
+export const withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = async (
+  projectId: number,
+  qaId: number,
+  qaWithdraw: QaWithdraw,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaItemRead> => {
+  return apiClient<QaItemRead>(
+    getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostUrl(
+      projectId,
+      qaId,
+    ),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaWithdraw),
+    },
+  );
+};
+
+export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationKey =
+  () => ["withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost"] as const;
+
+export const getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+        >
+      >,
+      TError,
+      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+    >,
+    TError,
+    WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+        >
+      >,
+      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+    >
+  >;
+export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationBody =
+  BodyType<QaWithdraw>;
+export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaWithdraw> };
+
+/**
+ * 回答待ち・確認待ち → 取り下げ。
+ * @summary Withdraw Qa Item
+ */
+export const useWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost
+        >
+      >,
+      TError,
+      WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof withdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPost>
+  >,
+  TError,
+  WithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getWithdrawQaItemProjectsProjectIdQaItemsQaIdWithdrawPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getReverseQaLinksProjectsProjectIdQaLinksGetUrl = (
   projectId: number,
   params: ReverseQaLinksProjectsProjectIdQaLinksGetParams,
@@ -3347,2181 +5524,3 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/comments`;
-};
-
-/**
- * @summary List Qa Comments
- */
-export const listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet = async (
-  projectId: number,
-  qaId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaCommentList> => {
-  return apiClient<QaCommentList>(
-    getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetUrl(
-      projectId,
-      qaId,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryKey =
-  (projectId: number, qaId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/qa-items/${qaId}/comments`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    qaId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryKey(
-        projectId,
-        qaId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-      >
-    > = ({ signal }) =>
-      listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet(projectId, qaId, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        qaId !== null &&
-        qaId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >
-  >;
-export type ListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Qa Comments */
-export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Comments */
-export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Comments */
-export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Comments */
-export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions(
-      projectId,
-      qaId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/comments`;
-};
-
-/**
- * @summary Create Qa Comment
- */
-export const createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = async (
-  projectId: number,
-  qaId: number,
-  qaCommentCreate: QaCommentCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaCommentRead> => {
-  return apiClient<QaCommentRead>(
-    getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostUrl(
-      projectId,
-      qaId,
-    ),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaCommentCreate),
-    },
-  );
-};
-
-export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationKey =
-  () => ["createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost"] as const;
-
-export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
-        >
-      >,
-      TError,
-      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
-    >,
-    TError,
-    CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
-        >
-      >,
-      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
-    >
-  >;
-export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationBody =
-  BodyType<QaCommentCreate>;
-export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaCommentCreate> };
-
-/** @summary Create Qa Comment */
-export const useCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost
-        >
-      >,
-      TError,
-      CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost>
-  >,
-  TError,
-  CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchUrl =
-  (projectId: number, qaId: number, commentId: number) => {
-    return `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}`;
-  };
-
-/**
- * @summary Update Qa Comment
- */
-export const updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch =
-  async (
-    projectId: number,
-    qaId: number,
-    commentId: number,
-    qaCommentUpdate: QaCommentUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaCommentRead> => {
-    return apiClient<QaCommentRead>(
-      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchUrl(
-        projectId,
-        qaId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(qaCommentUpdate),
-      },
-    );
-  };
-
-export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationKey =
-  () =>
-    [
-      "updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch",
-    ] as const;
-
-export const getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-        >
-      >,
-      TError,
-      UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-      >
-    >,
-    TError,
-    UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-        >
-      >,
-      UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, qaId, commentId, data } = props ?? {};
-
-      return updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch(
-        projectId,
-        qaId,
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-      >
-    >
-  >;
-export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationBody =
-  BodyType<QaCommentUpdate>;
-export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables =
-  {
-    projectId: number;
-    qaId: number;
-    commentId: number;
-    data: BodyType<QaCommentUpdate>;
-  };
-
-/** @summary Update Qa Comment */
-export const useUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-          >
-        >,
-        TError,
-        UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatch
-      >
-    >,
-    TError,
-    UpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteUrl =
-  (
-    projectId: number,
-    qaId: number,
-    commentId: number,
-    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}?${stringifiedParams}`
-      : `/projects/${projectId}/qa-items/${qaId}/comments/${commentId}`;
-  };
-
-/**
- * @summary Delete Qa Comment
- */
-export const deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete =
-  async (
-    projectId: number,
-    qaId: number,
-    commentId: number,
-    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteUrl(
-        projectId,
-        qaId,
-        commentId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationKey =
-  () =>
-    [
-      "deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete",
-    ] as const;
-
-export const getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-        >
-      >,
-      TError,
-      DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-        >
-      >,
-      DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, qaId, commentId, params } = props ?? {};
-
-      return deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete(
-        projectId,
-        qaId,
-        commentId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-      >
-    >
-  >;
-
-export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables =
-  {
-    projectId: number;
-    qaId: number;
-    commentId: number;
-    params: DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteParams;
-  };
-
-/** @summary Delete Qa Comment */
-export const useDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-          >
-        >,
-        TError,
-        DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteQaCommentProjectsProjectIdQaItemsQaIdCommentsCommentIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/change-logs`;
-};
-
-/**
- * @summary List Qa Change Logs
- */
-export const listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet = async (
-  projectId: number,
-  qaId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaChangeLogList> => {
-  return apiClient<QaChangeLogList>(
-    getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetUrl(
-      projectId,
-      qaId,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryKey =
-  (projectId: number, qaId: number) => {
-    const queryKey = [
-      `/projects/${projectId}/qa-items/${qaId}/change-logs`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    qaId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryKey(
-        projectId,
-        qaId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-        >
-      >
-    > = ({ signal }) =>
-      listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet(
-        projectId,
-        qaId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        qaId !== null &&
-        qaId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >
-  >;
-export type ListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Qa Change Logs */
-export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Change Logs */
-export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Change Logs */
-export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Change Logs */
-export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions(
-      projectId,
-      qaId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/tasks`;
-};
-
-/**
- * タスク化。task:createも必要。
- * @summary Create Task From Qa
- */
-export const createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost = async (
-  projectId: number,
-  qaId: number,
-  qaTaskCreate: QaTaskCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaTaskCreated> => {
-  return apiClient<QaTaskCreated>(
-    getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostUrl(
-      projectId,
-      qaId,
-    ),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaTaskCreate),
-    },
-  );
-};
-
-export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationKey =
-  () => ["createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost"] as const;
-
-export const getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-      >,
-      TError,
-      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-    >,
-    TError,
-    CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-      >,
-      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-    >
-  >;
-export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationBody =
-  BodyType<QaTaskCreate>;
-export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaTaskCreate> };
-
-/**
- * タスク化。task:createも必要。
- * @summary Create Task From Qa
- */
-export const useCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-      >,
-      TError,
-      CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost>
-  >,
-  TError,
-  CreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl =
-  (projectId: number, qaId: number) => {
-    return `/projects/${projectId}/qa-items/${qaId}/promote-to-requirement`;
-  };
-
-/**
- * 要件への反映。requirement:createも必要。
- * @summary Create Requirement From Qa
- */
-export const createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
-  async (
-    projectId: number,
-    qaId: number,
-    qaRequirementCreate: QaRequirementCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaRequirementCreated> => {
-    return apiClient<QaRequirementCreated>(
-      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl(
-        projectId,
-        qaId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(qaRequirementCreate),
-      },
-    );
-  };
-
-export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey =
-  () =>
-    [
-      "createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost",
-    ] as const;
-
-export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-        >
-      >,
-      TError,
-      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-      >
-    >,
-    TError,
-    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-        >
-      >,
-      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-      >
-    >
-  >;
-export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationBody =
-  BodyType<QaRequirementCreate>;
-export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaRequirementCreate> };
-
-/**
- * 要件への反映。requirement:createも必要。
- * @summary Create Requirement From Qa
- */
-export const useCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-          >
-        >,
-        TError,
-        CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
-      >
-    >,
-    TError,
-    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostUrl = (
-  projectId: number,
-  qaId: number,
-) => {
-  return `/projects/${projectId}/qa-items/${qaId}/todos`;
-};
-
-/**
- * ToDo化。todo:createも必要。
- * @summary Create Todo From Qa
- */
-export const createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost = async (
-  projectId: number,
-  qaId: number,
-  qaTodoCreate: QaTodoCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TodoRead> => {
-  return apiClient<TodoRead>(
-    getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostUrl(
-      projectId,
-      qaId,
-    ),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaTodoCreate),
-    },
-  );
-};
-
-export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationKey =
-  () => ["createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost"] as const;
-
-export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-      >,
-      TError,
-      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-    >,
-    TError,
-    CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-      >,
-      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables
-    > = (props) => {
-      const { projectId, qaId, data } = props ?? {};
-
-      return createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost(
-        projectId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-    >
-  >;
-export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationBody =
-  BodyType<QaTodoCreate>;
-export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaTodoCreate> };
-
-/**
- * ToDo化。todo:createも必要。
- * @summary Create Todo From Qa
- */
-export const useCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-      >,
-      TError,
-      CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createTodoFromQaProjectsProjectIdQaItemsQaIdTodosPost>
-  >,
-  TError,
-  CreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListQaCategoriesProjectsProjectIdQaCategoriesGetUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/qa-categories`;
-};
-
-/**
- * @summary List Qa Categories
- */
-export const listQaCategoriesProjectsProjectIdQaCategoriesGet = async (
-  projectId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaCategoryList> => {
-  return apiClient<QaCategoryList>(
-    getListQaCategoriesProjectsProjectIdQaCategoriesGetUrl(projectId),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryKey = (
-  projectId: number,
-) => {
-  const queryKey = [`/projects/${projectId}/qa-categories`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryKey(projectId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>>
-  > = ({ signal }) =>
-    listQaCategoriesProjectsProjectIdQaCategoriesGet(projectId, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-      >,
-      TError
-    >;
-  };
-};
-
-export type ListQaCategoriesProjectsProjectIdQaCategoriesGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>>
-  >;
-export type ListQaCategoriesProjectsProjectIdQaCategoriesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Qa Categories */
-export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Categories */
-export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Categories */
-export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    TError
-  >;
-};
-/** @summary List Qa Categories */
-export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
-  TData = Awaited<
-    ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions(
-      projectId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/qa-categories`;
-};
-
-/**
- * @summary Create Qa Category
- */
-export const createQaCategoryProjectsProjectIdQaCategoriesPost = async (
-  projectId: number,
-  qaCategoryCreate: QaCategoryCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<QaCategoryRead> => {
-  return apiClient<QaCategoryRead>(
-    getCreateQaCategoryProjectsProjectIdQaCategoriesPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(qaCategoryCreate),
-    },
-  );
-};
-
-export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationKey =
-  () => ["createQaCategoryProjectsProjectIdQaCategoriesPost"] as const;
-
-export const getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
-      >,
-      TError,
-      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
-    >,
-    TError,
-    CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
-      >,
-      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createQaCategoryProjectsProjectIdQaCategoriesPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
-    >
-  >;
-export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationBody =
-  BodyType<QaCategoryCreate>;
-export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables =
-  { projectId: number; data: BodyType<QaCategoryCreate> };
-
-/** @summary Create Qa Category */
-export const useCreateQaCategoryProjectsProjectIdQaCategoriesPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>
-      >,
-      TError,
-      CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createQaCategoryProjectsProjectIdQaCategoriesPost>>,
-  TError,
-  CreateQaCategoryProjectsProjectIdQaCategoriesPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateQaCategoryProjectsProjectIdQaCategoriesPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchUrl =
-  (projectId: number, categoryId: number) => {
-    return `/projects/${projectId}/qa-categories/${categoryId}`;
-  };
-
-/**
- * @summary Update Qa Category
- */
-export const updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch =
-  async (
-    projectId: number,
-    categoryId: number,
-    qaCategoryUpdate: QaCategoryUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaCategoryRead> => {
-    return apiClient<QaCategoryRead>(
-      getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchUrl(
-        projectId,
-        categoryId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(qaCategoryUpdate),
-      },
-    );
-  };
-
-export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationKey =
-  () =>
-    ["updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch"] as const;
-
-export const getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-        >
-      >,
-      TError,
-      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-      >
-    >,
-    TError,
-    UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-        >
-      >,
-      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, categoryId, data } = props ?? {};
-
-      return updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch(
-        projectId,
-        categoryId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-      >
-    >
-  >;
-export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationBody =
-  BodyType<QaCategoryUpdate>;
-export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables =
-  { projectId: number; categoryId: number; data: BodyType<QaCategoryUpdate> };
-
-/** @summary Update Qa Category */
-export const useUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-        >
-      >,
-      TError,
-      UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof updateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatch
-    >
-  >,
-  TError,
-  UpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateQaCategoryProjectsProjectIdQaCategoriesCategoryIdPatchMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteUrl =
-  (
-    projectId: number,
-    categoryId: number,
-    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/qa-categories/${categoryId}?${stringifiedParams}`
-      : `/projects/${projectId}/qa-categories/${categoryId}`;
-  };
-
-/**
- * 使用中でも削除でき、既存のQ&Aは分類なしとして表示する。
- * @summary Delete Qa Category
- */
-export const deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete =
-  async (
-    projectId: number,
-    categoryId: number,
-    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteUrl(
-        projectId,
-        categoryId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationKey =
-  () =>
-    ["deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete"] as const;
-
-export const getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-        >
-      >,
-      TError,
-      DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-      >
-    >,
-    TError,
-    DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-        >
-      >,
-      DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, categoryId, params } = props ?? {};
-
-      return deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete(
-        projectId,
-        categoryId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-      >
-    >
-  >;
-
-export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables =
-  {
-    projectId: number;
-    categoryId: number;
-    params: DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteParams;
-  };
-
-/**
- * 使用中でも削除でき、既存のQ&Aは分類なしとして表示する。
- * @summary Delete Qa Category
- */
-export const useDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-          >
-        >,
-        TError,
-        DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDelete
-      >
-    >,
-    TError,
-    DeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteQaCategoryProjectsProjectIdQaCategoriesCategoryIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };

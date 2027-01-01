@@ -11,8 +11,8 @@ import type { RequirementAgreementResultState } from "./requirementAgreementResu
  * 指定された本人の判断であり、関係者全員の合意を意味しない。
  */
 export interface RequirementAgreementResult {
-  state: RequirementAgreementResultState;
-  reason: RequirementAgreementResultReason;
   approval_id?: string | null;
   event_id?: string | null;
+  reason: RequirementAgreementResultReason;
+  state: RequirementAgreementResultState;
 }

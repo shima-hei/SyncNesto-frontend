@@ -11,7 +11,7 @@ import type { RequirementChangeLogRead } from "./requirementChangeLogRead";
  */
 export interface RequirementChangeLogListResponse {
   items: RequirementChangeLogRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

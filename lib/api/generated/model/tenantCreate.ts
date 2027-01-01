@@ -14,11 +14,11 @@ export interface TenantCreate {
    * @maxLength 255
    */
   name: string;
+  owner_email: string;
   /**
    * @minLength 1
    * @maxLength 100
    * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
    */
   slug: string;
-  owner_email: string;
 }

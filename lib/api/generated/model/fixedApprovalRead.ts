@@ -13,28 +13,28 @@ import type { GuestApprovalContext } from "./guestApprovalContext";
  * 現在の閲覧権限を確認した新依頼の詳細。
  */
 export interface FixedApprovalRead {
+  approver_id: number;
+  approver_name?: string | null;
+  audience?: FixedApprovalReadAudience;
+  can_cancel?: boolean;
+  can_decide?: boolean;
+  created_at: string;
+  events?: FixedApprovalEventRead[];
+  finalized_at: string | null;
+  guest_context?: GuestApprovalContext | null;
   id: string;
+  legacy_import_id: string | null;
+  preservation_id: string | null;
   project_id: number;
   release_id: string;
-  target_node_id: string;
-  target_kind: string;
-  source_id: number;
-  preservation_id: string | null;
-  requester_id: number;
-  approver_id: number;
-  requester_name?: string | null;
-  approver_name?: string | null;
   request_note: string | null;
-  status: string;
-  version: number;
-  scope_manifest: FixedApprovalReadScopeManifest;
+  requester_id: number;
+  requester_name?: string | null;
   scope_digest: string;
-  created_at: string;
-  finalized_at: string | null;
-  legacy_import_id: string | null;
-  events?: FixedApprovalEventRead[];
-  can_decide?: boolean;
-  can_cancel?: boolean;
-  audience?: FixedApprovalReadAudience;
-  guest_context?: GuestApprovalContext | null;
+  scope_manifest: FixedApprovalReadScopeManifest;
+  source_id: number;
+  status: string;
+  target_kind: string;
+  target_node_id: string;
+  version: number;
 }

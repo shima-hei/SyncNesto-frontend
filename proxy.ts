@@ -29,7 +29,8 @@ export function proxy(request: NextRequest) {
   if (
     request.nextUrl.pathname === "/shared" ||
     request.nextUrl.pathname.startsWith("/shared/") ||
-    request.nextUrl.pathname.startsWith("/guest-invitations/")
+    request.nextUrl.pathname.startsWith("/guest-invitations/") ||
+    request.nextUrl.pathname.startsWith("/organization-invitations/")
   ) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }

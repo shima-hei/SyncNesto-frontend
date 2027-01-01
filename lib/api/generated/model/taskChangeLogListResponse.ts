@@ -11,7 +11,7 @@ import type { TaskChangeLogRead } from "./taskChangeLogRead";
  */
 export interface TaskChangeLogListResponse {
   items: TaskChangeLogRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

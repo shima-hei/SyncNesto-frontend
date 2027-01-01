@@ -33,6 +33,7 @@ import { displayDate } from "@/features/artifact-releases/lib/display";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import type { SharedPublicationsSharedPublicationsGetParams } from "@/lib/api/generated/model";
 import { ApiError } from "@/lib/api/error";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { announceSharedAuthChange } from "@/lib/auth/shared-access-events";
 import { listShared } from "../lib/access-api";
 import { PublicationBody } from "./publication-content";
@@ -57,7 +58,9 @@ const workspaceLinks = [
 
 export function SharedShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { logout, isPending } = useLogout();
+  const { logout, isPending, confirmDialogProps } = useLogout(
+    announceSharedAuthChange,
+  );
   const pathname = usePathname();
   return (
     <div className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
@@ -84,10 +87,7 @@ export function SharedShell({ children }: { children: React.ReactNode }) {
               size="icon-sm"
               variant="ghost"
               disabled={isPending}
-              onClick={() => {
-                announceSharedAuthChange();
-                void logout();
-              }}
+              onClick={() => void logout().catch(() => undefined)}
             >
               <LogOut />
             </Button>
@@ -127,6 +127,7 @@ export function SharedShell({ children }: { children: React.ReactNode }) {
       >
         {children}
       </main>
+      <ConfirmDialog {...confirmDialogProps} />
     </div>
   );
 }

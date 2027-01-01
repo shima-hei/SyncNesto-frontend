@@ -11,11 +11,11 @@ import type { PhaseEventReadOldValue } from "./phaseEventReadOldValue";
  * 履歴に保存した当時の値。
  */
 export interface PhaseEventRead {
-  id: number;
-  project_id: number;
-  phase_id: number;
   actor_id: number | null;
-  old_value: PhaseEventReadOldValue;
-  new_value: PhaseEventReadNewValue;
   created_at: string;
+  id: number;
+  new_value: PhaseEventReadNewValue;
+  old_value: PhaseEventReadOldValue;
+  phase_id: number;
+  project_id: number;
 }

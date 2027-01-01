@@ -9,6 +9,6 @@ import type { RequirementVerdictsState } from "./requirementVerdictsState";
 
 export interface RequirementVerdicts {
   enabled: boolean;
-  state: RequirementVerdictsState;
   items?: RequirementVerdict[];
+  state: RequirementVerdictsState;
 }

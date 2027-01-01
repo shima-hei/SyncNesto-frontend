@@ -29,13 +29,10 @@ import type {
   TenantCreate,
   TenantIssue,
   TenantIssued,
-  TenantMemberAdd,
   TenantMemberRead,
   TenantMemberUpdate,
   TenantRead,
   TenantUpdate,
-  TenantUserCreate,
-  TenantUserCreated,
   TenantWelcomeRequest,
 } from "../model";
 
@@ -402,445 +399,6 @@ export const useCreateTenantTenantsPost = <
 > => {
   return useMutation(
     getCreateTenantTenantsPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getListManagedTenantsTenantsManagementGetUrl = () => {
-  return `/tenants/management`;
-};
-
-/**
- * 運営者向けの組織メタデータ一覧。
- * @summary List Managed Tenants
- */
-export const listManagedTenantsTenantsManagementGet = async (
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantRead[]> => {
-  return apiClient<TenantRead[]>(
-    getListManagedTenantsTenantsManagementGetUrl(),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListManagedTenantsTenantsManagementGetQueryKey = () => {
-  const queryKey = [`/tenants/management`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getListManagedTenantsTenantsManagementGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-      TError,
-      TData
-    >
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListManagedTenantsTenantsManagementGetQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
-  > = ({ signal }) =>
-    listManagedTenantsTenantsManagementGet({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-      TError
-    >;
-  };
-};
-
-export type ListManagedTenantsTenantsManagementGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
->;
-export type ListManagedTenantsTenantsManagementGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 運営者向けの組織メタデータ一覧。
- * @summary List Managed Tenants
- */
-export function useListManagedTenantsTenantsManagementGet<
-  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-          TError,
-          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    TError
-  >;
-};
-/**
- * 運営者向けの組織メタデータ一覧。
- * @summary List Managed Tenants
- */
-export function useListManagedTenantsTenantsManagementGet<
-  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-          TError,
-          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    TError
-  >;
-};
-/**
- * 運営者向けの組織メタデータ一覧。
- * @summary List Managed Tenants
- */
-export function useListManagedTenantsTenantsManagementGet<
-  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    TError
-  >;
-};
-/**
- * 運営者向けの組織メタデータ一覧。
- * @summary List Managed Tenants
- */
-export function useListManagedTenantsTenantsManagementGet<
-  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListManagedTenantsTenantsManagementGetQueryOptions(options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getIssueTenantTenantsIssuancePostUrl = () => {
-  return `/tenants/issuance`;
-};
-
-/**
- * 運営承認後に組織と初期Ownerを発行し、案内メールを送る。
- * @summary Issue Tenant
- */
-export const issueTenantTenantsIssuancePost = async (
-  tenantIssue: TenantIssue,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantIssued> => {
-  return apiClient<TenantIssued>(getIssueTenantTenantsIssuancePostUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(tenantIssue),
-  });
-};
-
-export const getIssueTenantTenantsIssuancePostMutationKey = () =>
-  ["issueTenantTenantsIssuancePost"] as const;
-
-export const getIssueTenantTenantsIssuancePostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
-    TError,
-    IssueTenantTenantsIssuancePostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
-  TError,
-  IssueTenantTenantsIssuancePostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getIssueTenantTenantsIssuancePostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
-    IssueTenantTenantsIssuancePostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return issueTenantTenantsIssuancePost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type IssueTenantTenantsIssuancePostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>
->;
-export type IssueTenantTenantsIssuancePostMutationBody = BodyType<TenantIssue>;
-export type IssueTenantTenantsIssuancePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type IssueTenantTenantsIssuancePostMutationVariables = {
-  data: BodyType<TenantIssue>;
-};
-
-/**
- * 運営承認後に組織と初期Ownerを発行し、案内メールを送る。
- * @summary Issue Tenant
- */
-export const useIssueTenantTenantsIssuancePost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
-      TError,
-      IssueTenantTenantsIssuancePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
-  TError,
-  IssueTenantTenantsIssuancePostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getIssueTenantTenantsIssuancePostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostUrl = (
-  tenantId: number,
-) => {
-  return `/tenants/${tenantId}/welcome-email`;
-};
-
-/**
- * 有効なOwnerへ案内を再送し、初回設定待ちの場合だけパスワードを再発行する。
- * @summary Resend Tenant Welcome
- */
-export const resendTenantWelcomeTenantsTenantIdWelcomeEmailPost = async (
-  tenantId: number,
-  tenantWelcomeRequest: TenantWelcomeRequest,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantIssued> => {
-  return apiClient<TenantIssued>(
-    getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostUrl(tenantId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(tenantWelcomeRequest),
-    },
-  );
-};
-
-export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationKey =
-  () => ["resendTenantWelcomeTenantsTenantIdWelcomeEmailPost"] as const;
-
-export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-      >,
-      TError,
-      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-    >,
-    TError,
-    ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-      >,
-      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables
-    > = (props) => {
-      const { tenantId, data } = props ?? {};
-
-      return resendTenantWelcomeTenantsTenantIdWelcomeEmailPost(
-        tenantId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-    >
-  >;
-export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationBody =
-  BodyType<TenantWelcomeRequest>;
-export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables =
-  { tenantId: number; data: BodyType<TenantWelcomeRequest> };
-
-/**
- * 有効なOwnerへ案内を再送し、初回設定待ちの場合だけパスワードを再発行する。
- * @summary Resend Tenant Welcome
- */
-export const useResendTenantWelcomeTenantsTenantIdWelcomeEmailPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-      >,
-      TError,
-      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
-  >,
-  TError,
-  ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationOptions(
-      options,
-    ),
     queryClient,
   );
 };
@@ -1359,230 +917,6 @@ export function useListMembersTenantsCurrentMembersGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAddMemberTenantsCurrentMembersPostUrl = () => {
-  return `/tenants/current/members`;
-};
-
-/**
- * 登録済みIdentityをメール完全一致で追加する。
- * @summary Add Member
- */
-export const addMemberTenantsCurrentMembersPost = async (
-  tenantMemberAdd: TenantMemberAdd,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantMemberRead> => {
-  return apiClient<TenantMemberRead>(
-    getAddMemberTenantsCurrentMembersPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(tenantMemberAdd),
-    },
-  );
-};
-
-export const getAddMemberTenantsCurrentMembersPostMutationKey = () =>
-  ["addMemberTenantsCurrentMembersPost"] as const;
-
-export const getAddMemberTenantsCurrentMembersPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-    TError,
-    AddMemberTenantsCurrentMembersPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-  TError,
-  AddMemberTenantsCurrentMembersPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAddMemberTenantsCurrentMembersPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-    AddMemberTenantsCurrentMembersPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return addMemberTenantsCurrentMembersPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type AddMemberTenantsCurrentMembersPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>
->;
-export type AddMemberTenantsCurrentMembersPostMutationBody =
-  BodyType<TenantMemberAdd>;
-export type AddMemberTenantsCurrentMembersPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AddMemberTenantsCurrentMembersPostMutationVariables = {
-  data: BodyType<TenantMemberAdd>;
-};
-
-/**
- * 登録済みIdentityをメール完全一致で追加する。
- * @summary Add Member
- */
-export const useAddMemberTenantsCurrentMembersPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-      TError,
-      AddMemberTenantsCurrentMembersPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-  TError,
-  AddMemberTenantsCurrentMembersPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAddMemberTenantsCurrentMembersPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateMemberTenantsCurrentMembersUserIdPatchUrl = (
-  userId: number,
-) => {
-  return `/tenants/current/members/${userId}`;
-};
-
-/**
- * 所属・組織内プロフィールを変更する。
- * @summary Update Member
- */
-export const updateMemberTenantsCurrentMembersUserIdPatch = async (
-  userId: number,
-  tenantMemberUpdate: TenantMemberUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantMemberRead> => {
-  return apiClient<TenantMemberRead>(
-    getUpdateMemberTenantsCurrentMembersUserIdPatchUrl(userId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(tenantMemberUpdate),
-    },
-  );
-};
-
-export const getUpdateMemberTenantsCurrentMembersUserIdPatchMutationKey = () =>
-  ["updateMemberTenantsCurrentMembersUserIdPatch"] as const;
-
-export const getUpdateMemberTenantsCurrentMembersUserIdPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
-    TError,
-    UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
-  TError,
-  UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getUpdateMemberTenantsCurrentMembersUserIdPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
-    UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables
-  > = (props) => {
-    const { userId, data } = props ?? {};
-
-    return updateMemberTenantsCurrentMembersUserIdPatch(
-      userId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>
-  >;
-export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationBody =
-  BodyType<TenantMemberUpdate>;
-export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables = {
-  userId: number;
-  data: BodyType<TenantMemberUpdate>;
-};
-
-/**
- * 所属・組織内プロフィールを変更する。
- * @summary Update Member
- */
-export const useUpdateMemberTenantsCurrentMembersUserIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
-      TError,
-      UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
-  TError,
-  UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateMemberTenantsCurrentMembersUserIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
 export const getRemoveMemberTenantsCurrentMembersUserIdDeleteUrl = (
   userId: number,
   params: RemoveMemberTenantsCurrentMembersUserIdDeleteParams,
@@ -1707,53 +1041,57 @@ export const useRemoveMemberTenantsCurrentMembersUserIdDelete = <
     queryClient,
   );
 };
-export const getCreateUserTenantsCurrentUsersPostUrl = () => {
-  return `/tenants/current/users`;
+export const getUpdateMemberTenantsCurrentMembersUserIdPatchUrl = (
+  userId: number,
+) => {
+  return `/tenants/current/members/${userId}`;
 };
 
 /**
- * 組織内の新規ユーザーを登録し、本人へ初回設定リンクを送る。
- * @summary Create User
+ * 所属・組織内プロフィールを変更する。
+ * @summary Update Member
  */
-export const createUserTenantsCurrentUsersPost = async (
-  tenantUserCreate: TenantUserCreate,
+export const updateMemberTenantsCurrentMembersUserIdPatch = async (
+  userId: number,
+  tenantMemberUpdate: TenantMemberUpdate,
   options?: Parameters<typeof apiClient>[1],
-): Promise<TenantUserCreated> => {
-  return apiClient<TenantUserCreated>(
-    getCreateUserTenantsCurrentUsersPostUrl(),
+): Promise<TenantMemberRead> => {
+  return apiClient<TenantMemberRead>(
+    getUpdateMemberTenantsCurrentMembersUserIdPatchUrl(userId),
     {
       ...options,
-      method: "POST",
+      method: "PATCH",
       headers: getHeaders(
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(tenantUserCreate),
+      body: JSON.stringify(tenantMemberUpdate),
     },
   );
 };
 
-export const getCreateUserTenantsCurrentUsersPostMutationKey = () =>
-  ["createUserTenantsCurrentUsersPost"] as const;
+export const getUpdateMemberTenantsCurrentMembersUserIdPatchMutationKey = () =>
+  ["updateMemberTenantsCurrentMembersUserIdPatch"] as const;
 
-export const getCreateUserTenantsCurrentUsersPostMutationOptions = <
+export const getUpdateMemberTenantsCurrentMembersUserIdPatchMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
+    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
     TError,
-    CreateUserTenantsCurrentUsersPostMutationVariables,
+    UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
+  Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
   TError,
-  CreateUserTenantsCurrentUsersPostMutationVariables,
+  UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
   TContext
 > => {
-  const mutationKey = getCreateUserTenantsCurrentUsersPostMutationKey();
+  const mutationKey =
+    getUpdateMemberTenantsCurrentMembersUserIdPatchMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1763,191 +1101,63 @@ export const getCreateUserTenantsCurrentUsersPostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-    CreateUserTenantsCurrentUsersPostMutationVariables
+    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
+    UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables
   > = (props) => {
-    const { data } = props ?? {};
+    const { userId, data } = props ?? {};
 
-    return createUserTenantsCurrentUsersPost(data, requestOptions);
+    return updateMemberTenantsCurrentMembersUserIdPatch(
+      userId,
+      data,
+      requestOptions,
+    );
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateUserTenantsCurrentUsersPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>
->;
-export type CreateUserTenantsCurrentUsersPostMutationBody =
-  BodyType<TenantUserCreate>;
-export type CreateUserTenantsCurrentUsersPostMutationError =
+export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>
+  >;
+export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationBody =
+  BodyType<TenantMemberUpdate>;
+export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type CreateUserTenantsCurrentUsersPostMutationVariables = {
-  data: BodyType<TenantUserCreate>;
+export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables = {
+  userId: number;
+  data: BodyType<TenantMemberUpdate>;
 };
 
 /**
- * 組織内の新規ユーザーを登録し、本人へ初回設定リンクを送る。
- * @summary Create User
+ * 所属・組織内プロフィールを変更する。
+ * @summary Update Member
  */
-export const useCreateUserTenantsCurrentUsersPost = <
+export const useUpdateMemberTenantsCurrentMembersUserIdPatch = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
+      Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
       TError,
-      CreateUserTenantsCurrentUsersPostMutationVariables,
+      UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
+  Awaited<ReturnType<typeof updateMemberTenantsCurrentMembersUserIdPatch>>,
   TError,
-  CreateUserTenantsCurrentUsersPostMutationVariables,
+  UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables,
   TContext
 > => {
   return useMutation(
-    getCreateUserTenantsCurrentUsersPostMutationOptions(options),
+    getUpdateMemberTenantsCurrentMembersUserIdPatchMutationOptions(options),
     queryClient,
   );
 };
-export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostUrl =
-  (userId: number) => {
-    return `/tenants/current/members/${userId}/password-reset`;
-  };
-
-/**
- * 有効な組織内ユーザーの登録先へ、本人が選ぶ再設定リンクを送信する。
- * @summary Request Member Password Reset
- */
-export const requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost =
-  async (
-    userId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<AccountActionMessage> => {
-    return apiClient<AccountActionMessage>(
-      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostUrl(
-        userId,
-      ),
-      {
-        ...options,
-        method: "POST",
-      },
-    );
-  };
-
-export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationKey =
-  () =>
-    [
-      "requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost",
-    ] as const;
-
-export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-        >
-      >,
-      TError,
-      RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-      >
-    >,
-    TError,
-    RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-        >
-      >,
-      RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables
-    > = (props) => {
-      const { userId } = props ?? {};
-
-      return requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost(
-        userId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-      >
-    >
-  >;
-
-export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables =
-  { userId: number };
-
-/**
- * 有効な組織内ユーザーの登録先へ、本人が選ぶ再設定リンクを送信する。
- * @summary Request Member Password Reset
- */
-export const useRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-          >
-        >,
-        TError,
-        RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
-      >
-    >,
-    TError,
-    RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getRequestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePostUrl =
   (userId: number) => {
     return `/tenants/current/members/${userId}/email-change`;
@@ -2090,3 +1300,576 @@ export const useRequestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePo
       queryClient,
     );
   };
+export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostUrl =
+  (userId: number) => {
+    return `/tenants/current/members/${userId}/password-reset`;
+  };
+
+/**
+ * 有効な組織内ユーザーの登録先へ、本人が選ぶ再設定リンクを送信する。
+ * @summary Request Member Password Reset
+ */
+export const requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost =
+  async (
+    userId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<AccountActionMessage> => {
+    return apiClient<AccountActionMessage>(
+      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostUrl(
+        userId,
+      ),
+      {
+        ...options,
+        method: "POST",
+      },
+    );
+  };
+
+export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationKey =
+  () =>
+    [
+      "requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost",
+    ] as const;
+
+export const getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+        >
+      >,
+      TError,
+      RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+      >
+    >,
+    TError,
+    RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+        >
+      >,
+      RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables
+    > = (props) => {
+      const { userId } = props ?? {};
+
+      return requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost(
+        userId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+      >
+    >
+  >;
+
+export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables =
+  { userId: number };
+
+/**
+ * 有効な組織内ユーザーの登録先へ、本人が選ぶ再設定リンクを送信する。
+ * @summary Request Member Password Reset
+ */
+export const useRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+          >
+        >,
+        TError,
+        RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof requestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost
+      >
+    >,
+    TError,
+    RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getIssueTenantTenantsIssuancePostUrl = () => {
+  return `/tenants/issuance`;
+};
+
+/**
+ * 運営承認後に組織と初期Ownerを発行し、案内メールを送る。
+ * @summary Issue Tenant
+ */
+export const issueTenantTenantsIssuancePost = async (
+  tenantIssue: TenantIssue,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TenantIssued> => {
+  return apiClient<TenantIssued>(getIssueTenantTenantsIssuancePostUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(tenantIssue),
+  });
+};
+
+export const getIssueTenantTenantsIssuancePostMutationKey = () =>
+  ["issueTenantTenantsIssuancePost"] as const;
+
+export const getIssueTenantTenantsIssuancePostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
+    TError,
+    IssueTenantTenantsIssuancePostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
+  TError,
+  IssueTenantTenantsIssuancePostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getIssueTenantTenantsIssuancePostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
+    IssueTenantTenantsIssuancePostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return issueTenantTenantsIssuancePost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type IssueTenantTenantsIssuancePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>
+>;
+export type IssueTenantTenantsIssuancePostMutationBody = BodyType<TenantIssue>;
+export type IssueTenantTenantsIssuancePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type IssueTenantTenantsIssuancePostMutationVariables = {
+  data: BodyType<TenantIssue>;
+};
+
+/**
+ * 運営承認後に組織と初期Ownerを発行し、案内メールを送る。
+ * @summary Issue Tenant
+ */
+export const useIssueTenantTenantsIssuancePost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
+      TError,
+      IssueTenantTenantsIssuancePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof issueTenantTenantsIssuancePost>>,
+  TError,
+  IssueTenantTenantsIssuancePostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getIssueTenantTenantsIssuancePostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getListManagedTenantsTenantsManagementGetUrl = () => {
+  return `/tenants/management`;
+};
+
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
+export const listManagedTenantsTenantsManagementGet = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TenantRead[]> => {
+  return apiClient<TenantRead[]>(
+    getListManagedTenantsTenantsManagementGetUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListManagedTenantsTenantsManagementGetQueryKey = () => {
+  const queryKey = [`/tenants/management`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListManagedTenantsTenantsManagementGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListManagedTenantsTenantsManagementGetQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
+  > = ({ signal }) =>
+    listManagedTenantsTenantsManagementGet({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListManagedTenantsTenantsManagementGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
+>;
+export type ListManagedTenantsTenantsManagementGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
+export function useListManagedTenantsTenantsManagementGet<
+  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
+};
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
+export function useListManagedTenantsTenantsManagementGet<
+  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
+};
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
+export function useListManagedTenantsTenantsManagementGet<
+  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
+};
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
+export function useListManagedTenantsTenantsManagementGet<
+  TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListManagedTenantsTenantsManagementGetQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostUrl = (
+  tenantId: number,
+) => {
+  return `/tenants/${tenantId}/welcome-email`;
+};
+
+/**
+ * 有効なOwnerへ案内を再送し、初回設定待ちの場合だけパスワードを再発行する。
+ * @summary Resend Tenant Welcome
+ */
+export const resendTenantWelcomeTenantsTenantIdWelcomeEmailPost = async (
+  tenantId: number,
+  tenantWelcomeRequest: TenantWelcomeRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TenantIssued> => {
+  return apiClient<TenantIssued>(
+    getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostUrl(tenantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(tenantWelcomeRequest),
+    },
+  );
+};
+
+export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationKey =
+  () => ["resendTenantWelcomeTenantsTenantIdWelcomeEmailPost"] as const;
+
+export const getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+      >,
+      TError,
+      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+    >,
+    TError,
+    ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+      >,
+      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables
+    > = (props) => {
+      const { tenantId, data } = props ?? {};
+
+      return resendTenantWelcomeTenantsTenantIdWelcomeEmailPost(
+        tenantId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+    >
+  >;
+export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationBody =
+  BodyType<TenantWelcomeRequest>;
+export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables =
+  { tenantId: number; data: BodyType<TenantWelcomeRequest> };
+
+/**
+ * 有効なOwnerへ案内を再送し、初回設定待ちの場合だけパスワードを再発行する。
+ * @summary Resend Tenant Welcome
+ */
+export const useResendTenantWelcomeTenantsTenantIdWelcomeEmailPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+      >,
+      TError,
+      ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof resendTenantWelcomeTenantsTenantIdWelcomeEmailPost>
+  >,
+  TError,
+  ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};

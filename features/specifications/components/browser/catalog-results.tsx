@@ -596,7 +596,7 @@ export function renderCatalogResultsView(
                   ? paste.single
                   : undefined;
               const titleCell = (
-                <div className="flex min-w-0 flex-wrap items-start gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
                   {!pastedTitle && (
                     <Link
                       href={detailHref(node.id)}

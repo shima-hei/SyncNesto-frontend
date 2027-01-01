@@ -11,7 +11,7 @@ import type { TaskRead } from "./taskRead";
  * 状態の総件数、表示カード、子が存在するカードの直接の子件数。
  */
 export interface TaskBoardColumnPreview {
-  total: number;
-  items: TaskRead[];
   child_counts: TaskBoardColumnPreviewChildCounts;
+  items: TaskRead[];
+  total: number;
 }

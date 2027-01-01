@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
         "/projects/joined/:projectId/requirement-verifications/:path*",
         "/api/projects/:projectId/fixed-approvals/:approvalId/next-actions",
         "/guest-invitations/:path*",
+        "/organization-invitations/:path*",
+        "/api/tenants/invitations/:path*",
         "/api/guest-invitations/:path*",
         "/api/projects/:projectId/guest-invitations/:path*",
         "/api/projects/:projectId/artifact-publications/:path*",

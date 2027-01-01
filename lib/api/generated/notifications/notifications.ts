@@ -289,6 +289,121 @@ export function useListNotificationsNotificationsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getMarkAllReadNotificationsReadAllPostUrl = (
+  params?: MarkAllReadNotificationsReadAllPostParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/notifications/read-all?${stringifiedParams}`
+    : `/notifications/read-all`;
+};
+
+/**
+ * 全案件または指定案件の自分宛て通知をすべて既読にする。
+ * @summary Mark All Read
+ */
+export const markAllReadNotificationsReadAllPost = async (
+  params?: MarkAllReadNotificationsReadAllPostParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<NotificationMarkAllRead> => {
+  return apiClient<NotificationMarkAllRead>(
+    getMarkAllReadNotificationsReadAllPostUrl(params),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getMarkAllReadNotificationsReadAllPostMutationKey = () =>
+  ["markAllReadNotificationsReadAllPost"] as const;
+
+export const getMarkAllReadNotificationsReadAllPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
+    TError,
+    MarkAllReadNotificationsReadAllPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
+  TError,
+  MarkAllReadNotificationsReadAllPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkAllReadNotificationsReadAllPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
+    MarkAllReadNotificationsReadAllPostMutationVariables
+  > = (props) => {
+    const { params } = props ?? {};
+
+    return markAllReadNotificationsReadAllPost(params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkAllReadNotificationsReadAllPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>
+>;
+
+export type MarkAllReadNotificationsReadAllPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type MarkAllReadNotificationsReadAllPostMutationVariables = {
+  params?: MarkAllReadNotificationsReadAllPostParams;
+};
+
+/**
+ * 全案件または指定案件の自分宛て通知をすべて既読にする。
+ * @summary Mark All Read
+ */
+export const useMarkAllReadNotificationsReadAllPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
+      TError,
+      MarkAllReadNotificationsReadAllPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
+  TError,
+  MarkAllReadNotificationsReadAllPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getMarkAllReadNotificationsReadAllPostMutationOptions(options),
+    queryClient,
+  );
+};
 export const getUnreadCountNotificationsUnreadCountGetUrl = (
   params?: UnreadCountNotificationsUnreadCountGetParams,
 ) => {
@@ -530,121 +645,6 @@ export function useUnreadCountNotificationsUnreadCountGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getMarkAllReadNotificationsReadAllPostUrl = (
-  params?: MarkAllReadNotificationsReadAllPostParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/notifications/read-all?${stringifiedParams}`
-    : `/notifications/read-all`;
-};
-
-/**
- * 全案件または指定案件の自分宛て通知をすべて既読にする。
- * @summary Mark All Read
- */
-export const markAllReadNotificationsReadAllPost = async (
-  params?: MarkAllReadNotificationsReadAllPostParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<NotificationMarkAllRead> => {
-  return apiClient<NotificationMarkAllRead>(
-    getMarkAllReadNotificationsReadAllPostUrl(params),
-    {
-      ...options,
-      method: "POST",
-    },
-  );
-};
-
-export const getMarkAllReadNotificationsReadAllPostMutationKey = () =>
-  ["markAllReadNotificationsReadAllPost"] as const;
-
-export const getMarkAllReadNotificationsReadAllPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
-    TError,
-    MarkAllReadNotificationsReadAllPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
-  TError,
-  MarkAllReadNotificationsReadAllPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getMarkAllReadNotificationsReadAllPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
-    MarkAllReadNotificationsReadAllPostMutationVariables
-  > = (props) => {
-    const { params } = props ?? {};
-
-    return markAllReadNotificationsReadAllPost(params, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type MarkAllReadNotificationsReadAllPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>
->;
-
-export type MarkAllReadNotificationsReadAllPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type MarkAllReadNotificationsReadAllPostMutationVariables = {
-  params?: MarkAllReadNotificationsReadAllPostParams;
-};
-
-/**
- * 全案件または指定案件の自分宛て通知をすべて既読にする。
- * @summary Mark All Read
- */
-export const useMarkAllReadNotificationsReadAllPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
-      TError,
-      MarkAllReadNotificationsReadAllPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof markAllReadNotificationsReadAllPost>>,
-  TError,
-  MarkAllReadNotificationsReadAllPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getMarkAllReadNotificationsReadAllPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getMarkNotificationReadNotificationsNotificationIdReadPostUrl = (
   notificationId: number,
 ) => {

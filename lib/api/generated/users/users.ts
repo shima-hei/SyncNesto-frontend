@@ -91,124 +91,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getCreateUserUsersPostUrl = () => {
-  return `/users`;
-};
-
-/**
- * 管理者としてユーザーを作成する。
- *
- * Args:
- *     user_in: ユーザー作成リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成されたユーザー情報。
- * @summary Create User
- */
-export const createUserUsersPost = async (
-  userCreate: UserCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<UserRead> => {
-  return apiClient<UserRead>(getCreateUserUsersPostUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(userCreate),
-  });
-};
-
-export const getCreateUserUsersPostMutationKey = () =>
-  ["createUserUsersPost"] as const;
-
-export const getCreateUserUsersPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createUserUsersPost>>,
-    TError,
-    CreateUserUsersPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createUserUsersPost>>,
-  TError,
-  CreateUserUsersPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCreateUserUsersPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createUserUsersPost>>,
-    CreateUserUsersPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return createUserUsersPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateUserUsersPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createUserUsersPost>>
->;
-export type CreateUserUsersPostMutationBody = BodyType<UserCreate>;
-export type CreateUserUsersPostMutationError = ErrorType<HTTPValidationError>;
-export type CreateUserUsersPostMutationVariables = {
-  data: BodyType<UserCreate>;
-};
-
-/**
- * 管理者としてユーザーを作成する。
- *
- * Args:
- *     user_in: ユーザー作成リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成されたユーザー情報。
- * @summary Create User
- */
-export const useCreateUserUsersPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createUserUsersPost>>,
-      TError,
-      CreateUserUsersPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createUserUsersPost>>,
-  TError,
-  CreateUserUsersPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateUserUsersPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getListUsersUsersGetUrl = (params?: ListUsersUsersGetParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -483,6 +365,230 @@ export function useListUsersUsersGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCreateUserUsersPostUrl = () => {
+  return `/users`;
+};
+
+/**
+ * 管理者としてユーザーを作成する。
+ *
+ * Args:
+ *     user_in: ユーザー作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたユーザー情報。
+ * @summary Create User
+ */
+export const createUserUsersPost = async (
+  userCreate: UserCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<UserRead> => {
+  return apiClient<UserRead>(getCreateUserUsersPostUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(userCreate),
+  });
+};
+
+export const getCreateUserUsersPostMutationKey = () =>
+  ["createUserUsersPost"] as const;
+
+export const getCreateUserUsersPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createUserUsersPost>>,
+    TError,
+    CreateUserUsersPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createUserUsersPost>>,
+  TError,
+  CreateUserUsersPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateUserUsersPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createUserUsersPost>>,
+    CreateUserUsersPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createUserUsersPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateUserUsersPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createUserUsersPost>>
+>;
+export type CreateUserUsersPostMutationBody = BodyType<UserCreate>;
+export type CreateUserUsersPostMutationError = ErrorType<HTTPValidationError>;
+export type CreateUserUsersPostMutationVariables = {
+  data: BodyType<UserCreate>;
+};
+
+/**
+ * 管理者としてユーザーを作成する。
+ *
+ * Args:
+ *     user_in: ユーザー作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたユーザー情報。
+ * @summary Create User
+ */
+export const useCreateUserUsersPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createUserUsersPost>>,
+      TError,
+      CreateUserUsersPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createUserUsersPost>>,
+  TError,
+  CreateUserUsersPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateUserUsersPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteUserUsersUserIdDeleteUrl = (userId: number) => {
+  return `/users/${userId}`;
+};
+
+/**
+ * ユーザーを論理削除する。
+ *
+ * Args:
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete User
+ */
+export const deleteUserUsersUserIdDelete = async (
+  userId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(getDeleteUserUsersUserIdDeleteUrl(userId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteUserUsersUserIdDeleteMutationKey = () =>
+  ["deleteUserUsersUserIdDelete"] as const;
+
+export const getDeleteUserUsersUserIdDeleteMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+    TError,
+    DeleteUserUsersUserIdDeleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+  TError,
+  DeleteUserUsersUserIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteUserUsersUserIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+    DeleteUserUsersUserIdDeleteMutationVariables
+  > = (props) => {
+    const { userId } = props ?? {};
+
+    return deleteUserUsersUserIdDelete(userId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteUserUsersUserIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>
+>;
+
+export type DeleteUserUsersUserIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteUserUsersUserIdDeleteMutationVariables = { userId: number };
+
+/**
+ * ユーザーを論理削除する。
+ *
+ * Args:
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete User
+ */
+export const useDeleteUserUsersUserIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+      TError,
+      DeleteUserUsersUserIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+  TError,
+  DeleteUserUsersUserIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteUserUsersUserIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
 export const getReadUserUsersUserIdGetUrl = (userId: number) => {
   return `/users/${userId}`;
 };
@@ -856,112 +962,6 @@ export const useUpdateUserUsersUserIdPatch = <
 > => {
   return useMutation(
     getUpdateUserUsersUserIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteUserUsersUserIdDeleteUrl = (userId: number) => {
-  return `/users/${userId}`;
-};
-
-/**
- * ユーザーを論理削除する。
- *
- * Args:
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete User
- */
-export const deleteUserUsersUserIdDelete = async (
-  userId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getDeleteUserUsersUserIdDeleteUrl(userId), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteUserUsersUserIdDeleteMutationKey = () =>
-  ["deleteUserUsersUserIdDelete"] as const;
-
-export const getDeleteUserUsersUserIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-    TError,
-    DeleteUserUsersUserIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-  TError,
-  DeleteUserUsersUserIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteUserUsersUserIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-    DeleteUserUsersUserIdDeleteMutationVariables
-  > = (props) => {
-    const { userId } = props ?? {};
-
-    return deleteUserUsersUserIdDelete(userId, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteUserUsersUserIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>
->;
-
-export type DeleteUserUsersUserIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteUserUsersUserIdDeleteMutationVariables = { userId: number };
-
-/**
- * ユーザーを論理削除する。
- *
- * Args:
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete User
- */
-export const useDeleteUserUsersUserIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-      TError,
-      DeleteUserUsersUserIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-  TError,
-  DeleteUserUsersUserIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteUserUsersUserIdDeleteMutationOptions(options),
     queryClient,
   );
 };

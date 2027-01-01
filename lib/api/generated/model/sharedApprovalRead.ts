@@ -11,23 +11,23 @@ import type { SharedApprovalReadTargetKind } from "./sharedApprovalReadTargetKin
  * 現在の指定本人にだけ返す今回の依頼。
  */
 export interface SharedApprovalRead {
-  id: string;
-  publication_id: string;
-  target_node_id: string;
-  target_kind: SharedApprovalReadTargetKind;
-  title: string;
-  requester_name: string;
-  request_note: string | null;
-  status: SharedApprovalReadStatus;
-  version: number;
-  created_at: string;
+  authorization_revision: string;
+  can_decide: boolean;
   captured_at: string;
-  finalized_at: string | null;
+  created_at: string;
   decision_reason?: string | null;
   exception_count: number;
-  can_decide: boolean;
   expires_at: string;
-  authorization_revision: string;
-  public_scope_digest: string;
+  finalized_at: string | null;
+  id: string;
   public_project_name?: string | null;
+  public_scope_digest: string;
+  publication_id: string;
+  request_note: string | null;
+  requester_name: string;
+  status: SharedApprovalReadStatus;
+  target_kind: SharedApprovalReadTargetKind;
+  target_node_id: string;
+  title: string;
+  version: number;
 }

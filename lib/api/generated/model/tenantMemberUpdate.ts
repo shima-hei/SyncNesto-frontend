@@ -11,10 +11,10 @@ import type { TenantMemberUpdateStatus } from "./tenantMemberUpdateStatus";
  * 組織内のRole・プロフィール・利用状態を変更する。
  */
 export interface TenantMemberUpdate {
-  version: number;
+  department?: string | null;
+  display_name?: string | null;
+  position?: string | null;
   role_key?: TenantMemberUpdateRoleKey;
   status?: TenantMemberUpdateStatus;
-  display_name?: string | null;
-  department?: string | null;
-  position?: string | null;
+  version: number;
 }

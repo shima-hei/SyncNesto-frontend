@@ -92,353 +92,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getResolveSmartLinksSearchSmartLinksResolvePostUrl = () => {
-  return `/search/smart-links/resolve`;
-};
-
-/**
- * 公開情報とは分離し、認可済みのタイトルまたは概要を返す。
- * @summary Resolve Smart Links
- */
-export const resolveSmartLinksSearchSmartLinksResolvePost = async (
-  smartLinkResolve: SmartLinkResolve,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<SmartLinkRead[]> => {
-  return apiClient<SmartLinkRead[]>(
-    getResolveSmartLinksSearchSmartLinksResolvePostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(smartLinkResolve),
-    },
-  );
-};
-
-export const getResolveSmartLinksSearchSmartLinksResolvePostMutationKey = () =>
-  ["resolveSmartLinksSearchSmartLinksResolvePost"] as const;
-
-export const getResolveSmartLinksSearchSmartLinksResolvePostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
-    TError,
-    ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
-  TError,
-  ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getResolveSmartLinksSearchSmartLinksResolvePostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
-    ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return resolveSmartLinksSearchSmartLinksResolvePost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ResolveSmartLinksSearchSmartLinksResolvePostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>
-  >;
-export type ResolveSmartLinksSearchSmartLinksResolvePostMutationBody =
-  BodyType<SmartLinkResolve>;
-export type ResolveSmartLinksSearchSmartLinksResolvePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables = {
-  data: BodyType<SmartLinkResolve>;
-};
-
-/**
- * 公開情報とは分離し、認可済みのタイトルまたは概要を返す。
- * @summary Resolve Smart Links
- */
-export const useResolveSmartLinksSearchSmartLinksResolvePost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
-      TError,
-      ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
-  TError,
-  ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getResolveSmartLinksSearchSmartLinksResolvePostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getFindSmartLinksSearchSmartLinksGetUrl = (
-  params: FindSmartLinksSearchSmartLinksGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/search/smart-links?${stringifiedParams}`
-    : `/search/smart-links`;
-};
-
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export const findSmartLinksSearchSmartLinksGet = async (
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<SmartLinkRead[]> => {
-  return apiClient<SmartLinkRead[]>(
-    getFindSmartLinksSearchSmartLinksGetUrl(params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getFindSmartLinksSearchSmartLinksGetQueryKey = (
-  params?: FindSmartLinksSearchSmartLinksGetParams,
-) => {
-  const queryKey = [
-    `/search/smart-links`,
-    ...(params ? [params] : []),
-  ] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    ErrorType<HTTPValidationError>
-  >;
-};
-
-export const getFindSmartLinksSearchSmartLinksGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getFindSmartLinksSearchSmartLinksGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-  > = ({ signal }) =>
-    findSmartLinksSearchSmartLinksGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-      TError
-    >;
-  };
-};
-
-export type FindSmartLinksSearchSmartLinksGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
->;
-export type FindSmartLinksSearchSmartLinksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-          TError,
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError
-  >;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-          TError,
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError
-  >;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError
-  >;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError
-  >;
-} {
-  const queryOptions = getFindSmartLinksSearchSmartLinksGetQueryOptions(
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getSearchResourcesSearchGetUrl = (
   params: SearchResourcesSearchGetParams,
 ) => {
@@ -900,3 +553,351 @@ export function useSearchProjectsSearchProjectsGet<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getFindSmartLinksSearchSmartLinksGetUrl = (
+  params: FindSmartLinksSearchSmartLinksGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/search/smart-links?${stringifiedParams}`
+    : `/search/smart-links`;
+};
+
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export const findSmartLinksSearchSmartLinksGet = async (
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<SmartLinkRead[]> => {
+  return apiClient<SmartLinkRead[]>(
+    getFindSmartLinksSearchSmartLinksGetUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getFindSmartLinksSearchSmartLinksGetQueryKey = (
+  params?: FindSmartLinksSearchSmartLinksGetParams,
+) => {
+  const queryKey = [
+    `/search/smart-links`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getFindSmartLinksSearchSmartLinksGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getFindSmartLinksSearchSmartLinksGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+  > = ({ signal }) =>
+    findSmartLinksSearchSmartLinksGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+      TError
+    >;
+  };
+};
+
+export type FindSmartLinksSearchSmartLinksGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+>;
+export type FindSmartLinksSearchSmartLinksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getFindSmartLinksSearchSmartLinksGetQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getResolveSmartLinksSearchSmartLinksResolvePostUrl = () => {
+  return `/search/smart-links/resolve`;
+};
+
+/**
+ * 公開情報とは分離し、認可済みのタイトルまたは概要を返す。
+ * @summary Resolve Smart Links
+ */
+export const resolveSmartLinksSearchSmartLinksResolvePost = async (
+  smartLinkResolve: SmartLinkResolve,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<SmartLinkRead[]> => {
+  return apiClient<SmartLinkRead[]>(
+    getResolveSmartLinksSearchSmartLinksResolvePostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(smartLinkResolve),
+    },
+  );
+};
+
+export const getResolveSmartLinksSearchSmartLinksResolvePostMutationKey = () =>
+  ["resolveSmartLinksSearchSmartLinksResolvePost"] as const;
+
+export const getResolveSmartLinksSearchSmartLinksResolvePostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
+    TError,
+    ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
+  TError,
+  ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getResolveSmartLinksSearchSmartLinksResolvePostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
+    ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return resolveSmartLinksSearchSmartLinksResolvePost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResolveSmartLinksSearchSmartLinksResolvePostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>
+  >;
+export type ResolveSmartLinksSearchSmartLinksResolvePostMutationBody =
+  BodyType<SmartLinkResolve>;
+export type ResolveSmartLinksSearchSmartLinksResolvePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables = {
+  data: BodyType<SmartLinkResolve>;
+};
+
+/**
+ * 公開情報とは分離し、認可済みのタイトルまたは概要を返す。
+ * @summary Resolve Smart Links
+ */
+export const useResolveSmartLinksSearchSmartLinksResolvePost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
+      TError,
+      ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resolveSmartLinksSearchSmartLinksResolvePost>>,
+  TError,
+  ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getResolveSmartLinksSearchSmartLinksResolvePostMutationOptions(options),
+    queryClient,
+  );
+};

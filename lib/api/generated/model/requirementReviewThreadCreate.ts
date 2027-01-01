@@ -11,14 +11,14 @@ import type { RequirementReviewThreadCreateKind } from "./requirementReviewThrea
  * 対象版へのコメント、または対応必須の修正依頼。
  */
 export interface RequirementReviewThreadCreate {
-  /** @exclusiveMinimum 0 */
-  version: number;
-  node_id: string;
-  kind: RequirementReviewThreadCreateKind;
+  anchor?: RequirementReviewAnchor | null;
   /**
    * @minLength 1
    * @maxLength 4000
    */
   body: string;
-  anchor?: RequirementReviewAnchor | null;
+  kind: RequirementReviewThreadCreateKind;
+  node_id: string;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

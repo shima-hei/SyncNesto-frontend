@@ -12,9 +12,9 @@ import type { LegacyApprovalPreviewSource } from "./legacyApprovalPreviewSource"
  * 原文を大量返却せず、移行分類と確認hashを返す。
  */
 export interface LegacyApprovalPreview {
-  legacy_approval_id: number;
-  source: LegacyApprovalPreviewSource;
   evidence: LegacyApprovalPreviewEvidence;
-  preview_digest: string;
+  legacy_approval_id: number;
   new_request?: FixedApprovalPreview | null;
+  preview_digest: string;
+  source: LegacyApprovalPreviewSource;
 }

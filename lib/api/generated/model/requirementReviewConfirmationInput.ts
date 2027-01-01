@@ -9,7 +9,7 @@
  * 指定要件の確認または確認の取消。
  */
 export interface RequirementReviewConfirmationInput {
+  confirmed: boolean;
   /** @exclusiveMinimum 0 */
   version: number;
-  confirmed: boolean;
 }

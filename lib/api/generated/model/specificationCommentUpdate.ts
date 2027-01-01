@@ -6,7 +6,7 @@
  */
 
 export interface SpecificationCommentUpdate {
+  is_resolved: boolean;
   /** @minimum 1 */
   version: number;
-  is_resolved: boolean;
 }

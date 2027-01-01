@@ -9,6 +9,6 @@
  * プロジェクトメンバー追加リクエストで受け取るschema。
  */
 export interface ProjectMemberCreate {
-  user_id: number;
   role_key: string;
+  user_id: number;
 }

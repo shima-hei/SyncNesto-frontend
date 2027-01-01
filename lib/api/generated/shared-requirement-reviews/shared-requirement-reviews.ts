@@ -104,6 +104,355 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetUrl =
+  (
+    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/shared/publications/requirement-approvals?${stringifiedParams}`
+      : `/shared/publications/requirement-approvals`;
+  };
+
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
+export const listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet =
+  async (
+    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedRequirementReviewList> => {
+    return apiClient<SharedRequirementReviewList>(
+      getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetUrl(
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryKey =
+  (
+    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  ) => {
+    const queryKey = [
+      `/shared/publications/requirement-approvals`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryKey(
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+        >
+      >
+    > = ({ signal }) =>
+      listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet(
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >
+  >;
+export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
+export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params:
+    | undefined
+    | ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
+export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
+export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
+export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryOptions(
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListSharedRequirementReviewsSharedPublicationsRequirementReviewsGetUrl =
   (
     params?: ListSharedRequirementReviewsSharedPublicationsRequirementReviewsGetParams,
@@ -453,6 +802,886 @@ export function useListSharedRequirementReviewsSharedPublicationsRequirementRevi
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetUrl =
+  (publicationId: string, requestId: string) => {
+    return `/shared/publications/${publicationId}/requirement-approvals/${requestId}`;
+  };
+
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
+export const readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet =
+  async (
+    publicationId: string,
+    requestId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedRequirementFormalApprovalRead> => {
+    return apiClient<SharedRequirementFormalApprovalRead>(
+      getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetUrl(
+        publicationId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryKey =
+  (publicationId: string, requestId: string) => {
+    const queryKey = [
+      `/shared/publications/${publicationId}/requirement-approvals/${requestId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    publicationId: string,
+    requestId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryKey(
+        publicationId,
+        requestId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+        >
+      >
+    > = ({ signal }) =>
+      readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet(
+        publicationId,
+        requestId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        publicationId !== null &&
+        publicationId !== undefined &&
+        requestId !== null &&
+        requestId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >
+  >;
+export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
+export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
+export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
+export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
+export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryOptions(
+      publicationId,
+      requestId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetUrl =
+  (
+    publicationId: string,
+    requestId: string,
+    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison`;
+  };
+
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
+export const readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet =
+  async (
+    publicationId: string,
+    requestId: string,
+    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedRequirementApprovalComparison> => {
+    return apiClient<SharedRequirementApprovalComparison>(
+      getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetUrl(
+        publicationId,
+        requestId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryKey =
+  (
+    publicationId: string,
+    requestId: string,
+    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  ) => {
+    const queryKey = [
+      `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    publicationId: string,
+    requestId: string,
+    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryKey(
+        publicationId,
+        requestId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+        >
+      >
+    > = ({ signal }) =>
+      readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet(
+        publicationId,
+        requestId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        publicationId !== null &&
+        publicationId !== undefined &&
+        requestId !== null &&
+        requestId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >
+  >;
+export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
+export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  params:
+    | undefined
+    | ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
+export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
+export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
+export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  requestId: string,
+  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryOptions(
+      publicationId,
+      requestId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostUrl =
+  (publicationId: string, requestId: string) => {
+    return `/shared/publications/${publicationId}/requirement-approvals/${requestId}/decision`;
+  };
+
+/**
+ * 本人の承認・差し戻しを不変の文書全体に記録する。
+ * @summary Decide Shared Requirement Approval
+ */
+export const decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost =
+  async (
+    publicationId: string,
+    requestId: string,
+    sharedRequirementFormalApprovalDecision: SharedRequirementFormalApprovalDecision,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedRequirementFormalApprovalRead> => {
+    return apiClient<SharedRequirementFormalApprovalRead>(
+      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostUrl(
+        publicationId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(sharedRequirementFormalApprovalDecision),
+      },
+    );
+  };
+
+export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationKey =
+  () =>
+    [
+      "decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost",
+    ] as const;
+
+export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+        >
+      >,
+      TError,
+      DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+      >
+    >,
+    TError,
+    DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+        >
+      >,
+      DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables
+    > = (props) => {
+      const { publicationId, requestId, data } = props ?? {};
+
+      return decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost(
+        publicationId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+      >
+    >
+  >;
+export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationBody =
+  BodyType<SharedRequirementFormalApprovalDecision>;
+export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables =
+  {
+    publicationId: string;
+    requestId: string;
+    data: BodyType<SharedRequirementFormalApprovalDecision>;
+  };
+
+/**
+ * 本人の承認・差し戻しを不変の文書全体に記録する。
+ * @summary Decide Shared Requirement Approval
+ */
+export const useDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+          >
+        >,
+        TError,
+        DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
+      >
+    >,
+    TError,
+    DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGetUrl =
   (publicationId: string, requestId: string) => {
     return `/shared/publications/${publicationId}/requirement-reviews/${requestId}`;
@@ -2015,6 +3244,159 @@ export const useAddSharedRequirementReviewThreadSharedPublicationsPublicationIdR
       queryClient,
     );
   };
+export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostUrl =
+  (publicationId: string, requestId: string, threadId: string) => {
+    return `/shared/publications/${publicationId}/requirement-reviews/${requestId}/threads/${threadId}/actions`;
+  };
+
+/**
+ * 本人の指摘に返信・再確認を記録する。
+ * @summary Act On Shared Requirement Review Thread
+ */
+export const actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost =
+  async (
+    publicationId: string,
+    requestId: string,
+    threadId: string,
+    requirementReviewThreadActionInput: RequirementReviewThreadActionInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedRequirementReviewThread> => {
+    return apiClient<SharedRequirementReviewThread>(
+      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostUrl(
+        publicationId,
+        requestId,
+        threadId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementReviewThreadActionInput),
+      },
+    );
+  };
+
+export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationKey =
+  () =>
+    [
+      "actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost",
+    ] as const;
+
+export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+        >
+      >,
+      TError,
+      ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+      >
+    >,
+    TError,
+    ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+        >
+      >,
+      ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables
+    > = (props) => {
+      const { publicationId, requestId, threadId, data } = props ?? {};
+
+      return actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost(
+        publicationId,
+        requestId,
+        threadId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+      >
+    >
+  >;
+export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationBody =
+  BodyType<RequirementReviewThreadActionInput>;
+export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables =
+  {
+    publicationId: string;
+    requestId: string;
+    threadId: string;
+    data: BodyType<RequirementReviewThreadActionInput>;
+  };
+
+/**
+ * 本人の指摘に返信・再確認を記録する。
+ * @summary Act On Shared Requirement Review Thread
+ */
+export const useActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+          >
+        >,
+        TError,
+        ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
+      >
+    >,
+    TError,
+    ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGetUrl =
   (
     publicationId: string,
@@ -2410,1386 +3792,3 @@ export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicati
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostUrl =
-  (publicationId: string, requestId: string, threadId: string) => {
-    return `/shared/publications/${publicationId}/requirement-reviews/${requestId}/threads/${threadId}/actions`;
-  };
-
-/**
- * 本人の指摘に返信・再確認を記録する。
- * @summary Act On Shared Requirement Review Thread
- */
-export const actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost =
-  async (
-    publicationId: string,
-    requestId: string,
-    threadId: string,
-    requirementReviewThreadActionInput: RequirementReviewThreadActionInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedRequirementReviewThread> => {
-    return apiClient<SharedRequirementReviewThread>(
-      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostUrl(
-        publicationId,
-        requestId,
-        threadId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementReviewThreadActionInput),
-      },
-    );
-  };
-
-export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationKey =
-  () =>
-    [
-      "actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost",
-    ] as const;
-
-export const getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-        >
-      >,
-      TError,
-      ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-      >
-    >,
-    TError,
-    ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-        >
-      >,
-      ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables
-    > = (props) => {
-      const { publicationId, requestId, threadId, data } = props ?? {};
-
-      return actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost(
-        publicationId,
-        requestId,
-        threadId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-      >
-    >
-  >;
-export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationBody =
-  BodyType<RequirementReviewThreadActionInput>;
-export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables =
-  {
-    publicationId: string;
-    requestId: string;
-    threadId: string;
-    data: BodyType<RequirementReviewThreadActionInput>;
-  };
-
-/**
- * 本人の指摘に返信・再確認を記録する。
- * @summary Act On Shared Requirement Review Thread
- */
-export const useActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-          >
-        >,
-        TError,
-        ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost
-      >
-    >,
-    TError,
-    ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetUrl =
-  (
-    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/shared/publications/requirement-approvals?${stringifiedParams}`
-      : `/shared/publications/requirement-approvals`;
-  };
-
-/**
- * 有効な許可で本人に届いた正式承認を一覧する。
- * @summary List Shared Requirement Approvals
- */
-export const listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet =
-  async (
-    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedRequirementReviewList> => {
-    return apiClient<SharedRequirementReviewList>(
-      getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetUrl(
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryKey =
-  (
-    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  ) => {
-    const queryKey = [
-      `/shared/publications/requirement-approvals`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryKey(
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-        >
-      >
-    > = ({ signal }) =>
-      listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet(
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >
-  >;
-export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 有効な許可で本人に届いた正式承認を一覧する。
- * @summary List Shared Requirement Approvals
- */
-export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params:
-    | undefined
-    | ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 有効な許可で本人に届いた正式承認を一覧する。
- * @summary List Shared Requirement Approvals
- */
-export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 有効な許可で本人に届いた正式承認を一覧する。
- * @summary List Shared Requirement Approvals
- */
-export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 有効な許可で本人に届いた正式承認を一覧する。
- * @summary List Shared Requirement Approvals
- */
-export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryOptions(
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof listSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetUrl =
-  (publicationId: string, requestId: string) => {
-    return `/shared/publications/${publicationId}/requirement-approvals/${requestId}`;
-  };
-
-/**
- * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
- * @summary Read Shared Requirement Approval
- */
-export const readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet =
-  async (
-    publicationId: string,
-    requestId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedRequirementFormalApprovalRead> => {
-    return apiClient<SharedRequirementFormalApprovalRead>(
-      getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetUrl(
-        publicationId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryKey =
-  (publicationId: string, requestId: string) => {
-    const queryKey = [
-      `/shared/publications/${publicationId}/requirement-approvals/${requestId}`,
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    publicationId: string,
-    requestId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryKey(
-        publicationId,
-        requestId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-        >
-      >
-    > = ({ signal }) =>
-      readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet(
-        publicationId,
-        requestId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        publicationId !== null &&
-        publicationId !== undefined &&
-        requestId !== null &&
-        requestId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >
-  >;
-export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
- * @summary Read Shared Requirement Approval
- */
-export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
- * @summary Read Shared Requirement Approval
- */
-export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
- * @summary Read Shared Requirement Approval
- */
-export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
- * @summary Read Shared Requirement Approval
- */
-export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryOptions(
-      publicationId,
-      requestId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetUrl =
-  (
-    publicationId: string,
-    requestId: string,
-    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison`;
-  };
-
-/**
- * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
- * @summary Read Shared Requirement Approval Comparison
- */
-export const readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet =
-  async (
-    publicationId: string,
-    requestId: string,
-    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedRequirementApprovalComparison> => {
-    return apiClient<SharedRequirementApprovalComparison>(
-      getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetUrl(
-        publicationId,
-        requestId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryKey =
-  (
-    publicationId: string,
-    requestId: string,
-    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  ) => {
-    const queryKey = [
-      `/shared/publications/${publicationId}/requirement-approvals/${requestId}/comparison`,
-      ...(params ? [params] : []),
-    ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
-  };
-
-export const getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    publicationId: string,
-    requestId: string,
-    params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryKey(
-        publicationId,
-        requestId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-        >
-      >
-    > = ({ signal }) =>
-      readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet(
-        publicationId,
-        requestId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        publicationId !== null &&
-        publicationId !== undefined &&
-        requestId !== null &&
-        requestId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-        >
-      >,
-      TError,
-      TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-          >
-        >,
-        TError
-      >;
-    };
-  };
-
-export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >
-  >;
-export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
- * @summary Read Shared Requirement Approval Comparison
- */
-export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  params:
-    | undefined
-    | ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
- * @summary Read Shared Requirement Approval Comparison
- */
-export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
- * @summary Read Shared Requirement Approval Comparison
- */
-export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >,
-    TError
-  >;
-};
-/**
- * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
- * @summary Read Shared Requirement Approval Comparison
- */
-export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  requestId: string,
-  params?: ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-      >
-    >,
-    TError
-  >;
-} {
-  const queryOptions =
-    getReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryOptions(
-      publicationId,
-      requestId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof readSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet
-        >
-      >,
-      TError
-    >;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostUrl =
-  (publicationId: string, requestId: string) => {
-    return `/shared/publications/${publicationId}/requirement-approvals/${requestId}/decision`;
-  };
-
-/**
- * 本人の承認・差し戻しを不変の文書全体に記録する。
- * @summary Decide Shared Requirement Approval
- */
-export const decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost =
-  async (
-    publicationId: string,
-    requestId: string,
-    sharedRequirementFormalApprovalDecision: SharedRequirementFormalApprovalDecision,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedRequirementFormalApprovalRead> => {
-    return apiClient<SharedRequirementFormalApprovalRead>(
-      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostUrl(
-        publicationId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(sharedRequirementFormalApprovalDecision),
-      },
-    );
-  };
-
-export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationKey =
-  () =>
-    [
-      "decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost",
-    ] as const;
-
-export const getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-        >
-      >,
-      TError,
-      DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-      >
-    >,
-    TError,
-    DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-        >
-      >,
-      DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables
-    > = (props) => {
-      const { publicationId, requestId, data } = props ?? {};
-
-      return decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost(
-        publicationId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-      >
-    >
-  >;
-export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationBody =
-  BodyType<SharedRequirementFormalApprovalDecision>;
-export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables =
-  {
-    publicationId: string;
-    requestId: string;
-    data: BodyType<SharedRequirementFormalApprovalDecision>;
-  };
-
-/**
- * 本人の承認・差し戻しを不変の文書全体に記録する。
- * @summary Decide Shared Requirement Approval
- */
-export const useDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-          >
-        >,
-        TError,
-        DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof decideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost
-      >
-    >,
-    TError,
-    DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };

@@ -13,6 +13,6 @@ import type { DesignLayoutWidths } from "./designLayoutWidths";
  */
 export interface DesignLayout {
   cells?: DesignLayoutCells;
-  widths?: DesignLayoutWidths;
   heights?: DesignLayoutHeights;
+  widths?: DesignLayoutWidths;
 }

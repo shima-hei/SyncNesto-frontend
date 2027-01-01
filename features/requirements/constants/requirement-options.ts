@@ -7,7 +7,7 @@ export const REQUIREMENT_LINK_TYPE_OPTIONS = [
   { value: "task", label: "タスク" },
   { value: "test_case", label: "テストケース" },
   { value: "document", label: "ドキュメント" },
-  { value: "project", label: "プロジェクト" },
+  { value: "project", label: "案件" },
 ] as const;
 
 export const REQUIREMENT_LINK_STATUS_OPTIONS = [

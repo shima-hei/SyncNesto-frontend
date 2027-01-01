@@ -10,16 +10,16 @@ import type { SmartLinkReferenceKind } from "./smartLinkReferenceKind";
  * URL内の案件と親成果物も照合する。
  */
 export interface SmartLinkReference {
-  kind: (typeof SmartLinkReferenceKind)[keyof typeof SmartLinkReferenceKind];
+  container_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 36
    */
   id: string;
+  kind: (typeof SmartLinkReferenceKind)[keyof typeof SmartLinkReferenceKind];
   /**
    * @maximum 2147483647
    * @exclusiveMinimum 0
    */
   project_id: number;
-  container_id?: number | null;
 }

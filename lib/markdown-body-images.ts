@@ -1,5 +1,5 @@
 export type BodyImageKind =
-  "document" | "requirement" | "specification" | "task" | "test_design";
+  "document" | "requirement" | "specification" | "task" | "test_design" | "qa";
 
 export type BodyImageScope = {
   projectId: number;

@@ -7,19 +7,19 @@
 import type { CommentImageRead } from "./commentImageRead";
 
 export interface SpecificationCommentRead {
-  images?: CommentImageRead[];
-  id: number;
+  anchor_changed?: boolean;
+  author_avatar_url?: string | null;
   author_id: number;
   author_name?: string;
-  author_avatar_url?: string | null;
+  body: string;
+  created_at: string;
   field_path: string;
-  parent_id?: number | null;
   field_snapshot: string;
+  id: number;
+  images?: CommentImageRead[];
+  is_resolved: boolean;
+  parent_id?: number | null;
   quote_start?: number | null;
   specification_version: number;
-  body: string;
-  is_resolved: boolean;
   version: number;
-  created_at: string;
-  anchor_changed?: boolean;
 }

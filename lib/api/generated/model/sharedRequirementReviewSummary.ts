@@ -11,16 +11,16 @@ import type { SharedRequirementReviewSummaryStatus } from "./sharedRequirementRe
  * 本人に届いた依頼の一覧に必要な情報。
  */
 export interface SharedRequirementReviewSummary {
+  captured_at?: string | null;
+  created_at: string;
+  due_on: string | null;
+  expires_at: string;
   id: string;
+  public_project_name?: string | null;
   publication_id: string;
+  responded: boolean;
+  scope_kind: SharedRequirementReviewSummaryScopeKind;
+  status: SharedRequirementReviewSummaryStatus;
   title: string;
   version_label: string;
-  status: SharedRequirementReviewSummaryStatus;
-  scope_kind: SharedRequirementReviewSummaryScopeKind;
-  due_on: string | null;
-  created_at: string;
-  expires_at: string;
-  responded: boolean;
-  public_project_name?: string | null;
-  captured_at?: string | null;
 }

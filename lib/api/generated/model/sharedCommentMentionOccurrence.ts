@@ -6,14 +6,14 @@
  */
 
 export interface SharedCommentMentionOccurrence {
-  /** @minimum 0 */
-  start: number;
-  /** @exclusiveMinimum 0 */
-  end: number;
   /**
    * @minLength 1
    * @maxLength 255
    */
   display_name: string;
+  /** @exclusiveMinimum 0 */
+  end: number;
   recipient_id: string;
+  /** @minimum 0 */
+  start: number;
 }

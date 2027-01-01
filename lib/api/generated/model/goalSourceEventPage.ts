@@ -11,7 +11,7 @@ import type { GoalSourceEventRead } from "./goalSourceEventRead";
  */
 export interface GoalSourceEventPage {
   items: GoalSourceEventRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

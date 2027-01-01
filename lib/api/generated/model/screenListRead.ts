@@ -8,7 +8,7 @@ import type { ScreenListRow } from "./screenListRow";
 
 export interface ScreenListRead {
   items: ScreenListRow[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }
