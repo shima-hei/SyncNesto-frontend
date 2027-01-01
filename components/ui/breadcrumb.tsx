@@ -103,7 +103,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <MoreHorizontalIcon />
-      <span className="sr-only">More</span>
+      <span className="sr-only">省略した階層</span>
     </span>
   );
 }

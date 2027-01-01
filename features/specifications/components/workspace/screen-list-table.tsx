@@ -7,6 +7,14 @@ import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-con
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
+import {
+  DesignImplementationBadge,
+  DesignImplementationMenu,
+} from "./design-implementation-status";
+import {
+  implementationFilter,
+  implementationFilterLabels,
+} from "../../lib/implementation-status";
 import { DesignStatusBadge } from "./design-status-badge";
 import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
 import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
@@ -193,6 +201,7 @@ const sortable = new Set<Column>([
   "route",
   "assignee",
   "status",
+  "implementation_status",
   "updated_at",
 ]);
 const emptyBatch: ScreenListBatch = { request_id: "", edits: [] };
@@ -222,10 +231,11 @@ function code(id: number) {
 }
 
 function encodeScreenListFilters(value: ScreenListFilterValues) {
-  const { screenKind, status, assignee, group } = value;
+  const { screenKind, status, implementation, assignee, group } = value;
   return new URLSearchParams({
     screenKind,
     status,
+    implementation,
     assignee,
     group,
   }).toString();
@@ -242,6 +252,7 @@ function readScreenListFilters(
   return {
     screenKind: Object.hasOwn(screenKinds, screenKind) ? screenKind : "",
     status: Object.hasOwn(statusLabels, status) ? status : "",
+    implementation: implementationFilter(values.get("implementation")) ?? "",
     assignee:
       /^\d+$/.test(assignee) && Number(assignee) <= 2147483647 ? assignee : "",
     group: values.get("group") ?? "",
@@ -405,6 +416,7 @@ export function ScreenListTable({
     sort,
     direction,
     status: (status || undefined) as Filters["status"],
+    implementation: implementationFilter(filterValue.implementation),
     screen_kind: (screenKind || undefined) as Filters["screen_kind"],
     assignee_id: assignee ? Number(assignee) : undefined,
   };
@@ -1398,6 +1410,8 @@ export function ScreenListTable({
           </Button>
         </div>
       );
+    if (column === "implementation_status")
+      return <DesignImplementationBadge status={row.implementation_status} />;
     return (
       <time
         dateTime={row.updated_at}
@@ -1416,6 +1430,10 @@ export function ScreenListTable({
     status && {
       label: statusLabels[status as ScreenListRow["status"]],
       clear: () => applyFilters({ ...filterValue, status: "" }),
+    },
+    filters.implementation && {
+      label: implementationFilterLabels[filters.implementation],
+      clear: () => applyFilters({ ...filterValue, implementation: "" }),
     },
     assignee && {
       label:
@@ -1631,6 +1649,16 @@ export function ScreenListTable({
                     }
                   />
                 ))}
+              {canEdit && (
+                <DesignImplementationMenu
+                  bulk="ghost"
+                  projectId={projectId}
+                  ids={checked.map((row) => row.id)}
+                  disabled={!!batch.edits.length || bulkSaving || pending}
+                  allowOpen={allowDeparture}
+                  onBusy={setBulkSaving}
+                />
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -2590,6 +2618,8 @@ function useScreenListFilters(
     "list-status",
     "",
   );
+  const [preferredImplementation, setImplementation] =
+    useScreenViewPreference<string>(projectId, "list-implementation", "");
   const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
     projectId,
     "list-assignee",
@@ -2606,6 +2636,7 @@ function useScreenListFilters(
       ? {
           screenKind: preferredKind,
           status: preferredStatus,
+          implementation: implementationFilter(preferredImplementation) ?? "",
           assignee: preferredAssignee,
           group: preferredGroup,
           unclassified,
@@ -2628,6 +2659,7 @@ function useScreenListFilters(
     });
     setScreenKind(next.screenKind);
     setStatus(next.status);
+    setImplementation(next.implementation);
     setAssignee(next.assignee);
     setFilterGroup(next.group);
     onPage(1);

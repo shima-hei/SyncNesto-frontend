@@ -12,7 +12,8 @@ const source = ts.transpileModule(
 ).outputText;
 const loaded = { exports: {} };
 new Function("module", "exports", source)(loaded, loaded.exports);
-const { auditParams, EMPTY_FILTERS, eventLabel } = loaded.exports;
+const { auditParams, EMPTY_FILTERS, EVENT_LABELS, eventLabel, resourceLabel } =
+  loaded.exports;
 
 test("監査の適用済み条件とページを主体別に保持し、不正な入力で上書きしない", () => {
   const entries = new Map();
@@ -90,4 +91,27 @@ test("不正なID・存在しない日付・逆転した期間を送信せず、
   assert.equal(auditParams(EMPTY_FILTERS).created_before, undefined);
   assert.equal(eventLabel("future.operation"), "future.operation");
   assert.equal(eventLabel("constructor"), "constructor");
+});
+
+test("操作種別は日本語名でも絞り込め、名前が重複して別の操作を指さない", () => {
+  const labels = Object.values(EVENT_LABELS);
+  assert.equal(new Set(labels).size, labels.length);
+  for (const [code, label] of Object.entries(EVENT_LABELS)) {
+    assert.match(label, /[ぁ-んァ-ヶ一-龥]/);
+    assert.equal(
+      auditParams({ ...EMPTY_FILTERS, event: ` ${label} ` }).event_type,
+      code,
+    );
+  }
+  assert.equal(
+    auditParams({ ...EMPTY_FILTERS, event: "task.updated" }).event_type,
+    "task.updated",
+  );
+});
+
+test("対象は日本語の種類と番号で示し、未知の種類は記録のまま残す", () => {
+  assert.equal(resourceLabel("document", "3"), "資料 #3");
+  assert.equal(resourceLabel("design_review_request", null), "設計の承認依頼");
+  assert.equal(resourceLabel(null, null), "対象なし");
+  assert.equal(resourceLabel("future_item", "9"), "future_item #9");
 });

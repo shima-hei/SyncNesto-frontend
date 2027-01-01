@@ -33,6 +33,10 @@ import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-di
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DesignImplementationBadge,
+  DesignImplementationMenu,
+} from "./workspace/design-implementation-status";
 import { DesignStatusBadge } from "./workspace/design-status-badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -1053,6 +1057,17 @@ function DesignEditor({
             version={row.version}
             title={formatDateTime(row.updated_at)}
           />
+          {canEdit ? (
+            <DesignImplementationMenu
+              projectId={projectId}
+              ids={[row.id]}
+              current={row.implementation_status}
+            />
+          ) : (
+            row.implementation_status && (
+              <DesignImplementationBadge status={row.implementation_status} />
+            )
+          )}
           <SaveStatus
             readOnly={!canEdit}
             saving={saved.isPending || groupSave.isPending}

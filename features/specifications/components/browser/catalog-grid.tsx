@@ -22,6 +22,10 @@ import {
   specificationKeys,
   statusLabels,
 } from "../../lib/specification";
+import {
+  implementationFilterLabels,
+  implementationLabel,
+} from "../../lib/implementation-status";
 import { designKey } from "../../lib/workspace";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { dictionaryColumnDefinitions } from "../workspace/design-results";
@@ -37,6 +41,7 @@ import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 export const databaseListColumns = {
   id: { label: "ID", width: 112, required: true },
   title: { label: "論理名", width: 226, required: true },
+  implementation: { label: "実装状態", width: 104, required: false },
   physical: { label: "物理名", width: 230, required: false },
   schema: { label: "スキーマ", width: 110, required: false },
   model: { label: "DBモデル", width: 180, required: false },
@@ -44,18 +49,19 @@ export const databaseListColumns = {
   columns: { label: "カラム", width: 82, required: false },
   foreignKeys: { label: "外部キー", width: 94, required: false },
   logical: { label: "論理関連", width: 94, required: false },
-  status: { label: "状態", width: 100, required: false },
+  status: { label: "レビュー状態", width: 112, required: false },
   updated: { label: "更新日時", width: 146, required: false },
 } as const;
 
 export const apiListColumnDefinitions = {
   id: { label: "ID", width: 112, required: true },
   title: { label: "API名", width: 245, required: true },
+  implementation: { label: "実装状態", width: 104 },
   method: { label: "メソッド", width: 88 },
   path: { label: "パス", width: 260 },
   collection: { label: "仕様セット", width: 180 },
   groups: { label: "機能グループ", width: 150 },
-  status: { label: "状態", width: 98 },
+  status: { label: "レビュー状態", width: 112 },
 } as const;
 
 export function useCatalogGrid(
@@ -70,6 +76,7 @@ export function useCatalogGrid(
     view,
     search,
     state,
+    implementation,
     browserParams,
     order,
     group,
@@ -241,6 +248,7 @@ export function useCatalogGrid(
       foreignKeys: node.foreign_key_count,
       logical: node.logical_relation_count,
       status: statusLabels[node.status],
+      implementation: implementationLabel(node.implementation_status),
       updated: formatDateTime(node.updated_at),
     };
   };
@@ -252,6 +260,7 @@ export function useCatalogGrid(
     setId,
     schema,
     state,
+    implementation,
     page,
     search,
     order,
@@ -444,6 +453,10 @@ export function useCatalogGrid(
     { key: "set", label: selectedSet?.name ?? "" },
     { key: "namespace", label: namespace ? `スキーマ：${namespace}` : "" },
     { key: "state", label: statusLabels[state as DesignNode["status"]] ?? "" },
+    {
+      key: "implementation",
+      label: implementation ? implementationFilterLabels[implementation] : "",
+    },
   ].filter((filter) => filter.label);
 
   return {

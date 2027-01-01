@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignNodeImplementationStatus } from "./designNodeImplementationStatus";
 import type { DesignNodeKind } from "./designNodeKind";
 import type { DesignNodeStatus } from "./designNodeStatus";
 import type { DictionaryColumns } from "./dictionaryColumns";
@@ -22,6 +23,7 @@ export interface DesignNode {
   group_ids?: string[];
   id: number;
   identifier?: string;
+  implementation_status?: DesignNodeImplementationStatus;
   kind: DesignNodeKind;
   logical_relation_count?: number | null;
   pending_count?: number;
