@@ -10,9 +10,9 @@ import type { OpenApiChangeAction } from "./openApiChangeAction";
  * 既存の設計IDと版を対応付けた取込候補。
  */
 export interface OpenApiChange {
-  key: string;
   action: OpenApiChangeAction;
-  title: string;
+  key: string;
   specification_id?: number | null;
+  title: string;
   version?: number;
 }

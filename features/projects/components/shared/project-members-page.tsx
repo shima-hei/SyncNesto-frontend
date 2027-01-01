@@ -141,7 +141,7 @@ export function ProjectMembersPage({
   if (!project) {
     return (
       <div className="text-sm text-muted-foreground">
-        プロジェクト情報を取得できませんでした。
+        案件情報を取得できませんでした。
       </div>
     );
   }
@@ -194,7 +194,7 @@ export function ProjectMembersPage({
         description={
           canManageMembers
             ? `${project.name} の参加者と招待を管理します。`
-            : "招待・ゲストの管理にはプロジェクト管理者の権限が必要です。"
+            : "招待・ゲストの管理には案件管理者の権限が必要です。"
         }
         actions={
           canManageMembers ? (
@@ -225,7 +225,7 @@ export function ProjectMembersPage({
                     {inviteKind === "guest"
                       ? "本人が招待を受けると案件に参加できます。資料の閲覧や承認は、参加後に個別に設定します。"
                       : inviteKind === "member"
-                        ? "登録済みのユーザーを選び、このプロジェクトでの役割を指定します。"
+                        ? "登録済みのユーザーを選び、この案件での役割を指定します。"
                         : "追加する相手に合わせて操作を選んでください。"}
                   </DialogDescription>
                 </DialogHeader>

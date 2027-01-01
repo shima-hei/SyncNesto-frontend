@@ -12,18 +12,18 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * Web表示用の添付メタデータを含む。
  */
 export interface TaskCommentRead {
-  images?: CommentImageRead[];
-  /** @maxItems 100 */
-  mentions?: CommentMentionOccurrence[];
-  id: number;
-  task_id: number;
-  parent_comment_id?: number | null;
   body: string;
-  is_resolved: boolean;
-  version: number;
+  created_at: string;
   created_by?: number | null;
   created_by_user?: ChangeLogUserRead | null;
-  updated_by?: number | null;
-  created_at: string;
+  id: number;
+  images?: CommentImageRead[];
+  is_resolved: boolean;
+  /** @maxItems 100 */
+  mentions?: CommentMentionOccurrence[];
+  parent_comment_id?: number | null;
+  task_id: number;
   updated_at: string;
+  updated_by?: number | null;
+  version: number;
 }

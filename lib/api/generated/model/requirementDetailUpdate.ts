@@ -10,6 +10,6 @@ import type { RequirementDetailUpdateDetailJson } from "./requirementDetailUpdat
  * 要件詳細更新リクエストで受け取るschema。
  */
 export interface RequirementDetailUpdate {
-  detail_type?: string | null;
   detail_json?: RequirementDetailUpdateDetailJson;
+  detail_type?: string | null;
 }

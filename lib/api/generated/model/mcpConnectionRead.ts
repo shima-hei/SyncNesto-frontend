@@ -9,13 +9,13 @@
  * 本人が取り消せる接続の公開情報。
  */
 export interface McpConnectionRead {
-  id: string;
-  tenant_id: number;
-  project_ids: number[];
-  scopes: string[];
-  expires_at: string;
-  revoked_at: string | null;
-  created_at: string;
   /** 接続元の表示名。client IDそのものは返さない。 */
   readonly client_name: string;
+  created_at: string;
+  expires_at: string;
+  id: string;
+  project_ids: number[];
+  revoked_at: string | null;
+  scopes: string[];
+  tenant_id: number;
 }

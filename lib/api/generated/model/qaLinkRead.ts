@@ -11,8 +11,8 @@ import type { SmartLinkRead } from "./smartLinkRead";
  * 閲覧できる関連だけを返す。
  */
 export interface QaLinkRead {
+  created_at: string;
   id: number;
   relation_type: QaLinkReadRelationType;
   target: SmartLinkRead;
-  created_at: string;
 }

@@ -9,12 +9,12 @@
  * 文書根拠を完全な集合hashに結び付けて分割する。
  */
 export interface GuestApprovalBasisInput {
-  publication_id: string;
-  target_node_id: string;
   cursor?: string | null;
   /**
    * @minimum 1
    * @maximum 100
    */
   page_size?: number;
+  publication_id: string;
+  target_node_id: string;
 }

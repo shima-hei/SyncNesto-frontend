@@ -9,12 +9,12 @@
  * 専門画面にある正本への参照。
  */
 export interface TraceTarget {
-  id: string;
   code: string;
-  title: string;
-  status?: string | null;
-  version?: number | null;
-  design_id?: number | null;
   context_title?: string | null;
+  design_id?: number | null;
+  id: string;
   position?: number | null;
+  status?: string | null;
+  title: string;
+  version?: number | null;
 }

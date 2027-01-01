@@ -7,7 +7,7 @@
 import type { TaskEstimateRevisionRead } from "./taskEstimateRevisionRead";
 
 export interface EstimateWorksheetRow {
+  current: TaskEstimateRevisionRead;
   task_id: number;
   version: number;
-  current: TaskEstimateRevisionRead;
 }

@@ -10,11 +10,11 @@ import type { ConditionalDraftWriteContent } from "./conditionalDraftWriteConten
  * 初回作成時は両方null、更新時は取得した下書きのIDと版を必須とする。
  */
 export interface ConditionalDraftWrite {
-  resource_type: string;
-  resource_id?: number | null;
-  project_id?: number | null;
-  schema_version?: number;
   content: ConditionalDraftWriteContent;
-  version: number | null;
   draft_id: number | null;
+  project_id?: number | null;
+  resource_id?: number | null;
+  resource_type: string;
+  schema_version?: number;
+  version: number | null;
 }

@@ -11,7 +11,7 @@ import type { OpenApiUsageItem } from "./openApiUsageItem";
  */
 export interface OpenApiUsageRead {
   items: OpenApiUsageItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

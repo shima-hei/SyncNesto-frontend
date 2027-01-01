@@ -9,8 +9,8 @@
  * 公開許可を持つ候補。メールやUser IDを返さない。
  */
 export interface GuestApprovalCandidate {
-  grant_id: string;
-  participation_id: string;
-  name: string;
   expires_at: string;
+  grant_id: string;
+  name: string;
+  participation_id: string;
 }

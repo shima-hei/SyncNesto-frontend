@@ -97,7 +97,7 @@ export function LegacyMigrationPanel({
       <Alert>
         <AlertTitle>従来承認 #{legacyId}</AlertTitle>
         <AlertDescription>
-          対象版を固定していない従来の記録です。元の要件定義書から詳細を確認できます。履歴の取込はプロジェクト管理者・マネージャーが行います。
+          対象版を固定していない従来の記録です。元の要件定義書から詳細を確認できます。履歴の取込は案件管理者・マネージャーが行います。
         </AlertDescription>
       </Alert>
     );

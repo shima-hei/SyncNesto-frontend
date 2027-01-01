@@ -10,12 +10,12 @@ import type { SharedRequirementFormalApprovalDecisionDecision } from "./sharedRe
  * 指定本人の判断を公開版の識別子に結び付ける。
  */
 export interface SharedRequirementFormalApprovalDecision {
-  operation_key: string;
-  /** @exclusiveMinimum 0 */
-  version: number;
-  decision: SharedRequirementFormalApprovalDecisionDecision;
   confirmed_content: true;
-  reason?: string | null;
+  decision: SharedRequirementFormalApprovalDecisionDecision;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_public_digest: string;
+  operation_key: string;
+  reason?: string | null;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

@@ -10,7 +10,7 @@ import type { RequirementFormalApprovalBlockerKind } from "./requirementFormalAp
  * 正式承認までに対応する指摘または未決事項。
  */
 export interface RequirementFormalApprovalBlocker {
-  kind: RequirementFormalApprovalBlockerKind;
   id: string;
+  kind: RequirementFormalApprovalBlockerKind;
   title: string;
 }

@@ -50,6 +50,10 @@ const noticeKind = {
     label: "質問への回答を依頼されました",
     icon: MessageCircleQuestion,
   },
+  qa_due: {
+    label: "回答希望日が近づいています",
+    icon: MessageCircleQuestion,
+  },
   qa_answered: { label: "質問に回答が届きました", icon: MessageCircleQuestion },
   qa_returned: {
     label: "回答が差し戻されました",

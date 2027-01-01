@@ -10,12 +10,12 @@ import type { UserType } from "./userType";
  * ユーザー更新リクエストで受け取るschema。
  */
 export interface UserUpdate {
-  version: number;
-  email?: string | null;
-  name?: string | null;
   department?: string | null;
-  position?: string | null;
-  user_type?: UserType | null;
+  email?: string | null;
   is_active?: boolean | null;
+  name?: string | null;
+  position?: string | null;
   system_role_keys?: string[] | null;
+  user_type?: UserType | null;
+  version: number;
 }

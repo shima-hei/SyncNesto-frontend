@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NameSelect } from "@/components/shared/forms/name-select";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { listColumns } from "@/components/shared/grids/list-columns";
 import {
@@ -25,7 +26,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { listAuditLogsTenantsCurrentAuditLogsGet } from "@/lib/api/generated/audit-logs/audit-logs";
+import {
+  listAuditLogsTenantsCurrentAuditLogsGet,
+  readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet,
+} from "@/lib/api/generated/audit-logs/audit-logs";
 import type { AuditLogRead } from "@/lib/api/generated/model";
 import {
   TenantAdminGuard,
@@ -40,6 +44,7 @@ import {
   eventLabel,
   detailLabel,
   detailValue,
+  resourceLabel,
   type AuditFilters,
 } from "../lib/audit-log";
 
@@ -49,14 +54,14 @@ const actor = (row: AuditLogRead) =>
   (row.actor_user_id === null ? "システム" : `ユーザー ${row.actor_user_id}`);
 const project = (row: AuditLogRead) =>
   row.project_name ??
-  (row.project_id === null ? "組織全体" : `プロジェクト ${row.project_id}`);
+  (row.project_id === null ? "組織全体" : `案件 ${row.project_id}`);
 
 const fields = [
   ["from", "開始日", "date", ""],
   ["to", "終了日", "date", ""],
-  ["actor", "操作者ID", "text", "例：12"],
-  ["project", "プロジェクトID", "text", "例：3"],
-  ["event", "操作種別", "text", "例：task.updated"],
+  ["actor", "操作者", "name", ""],
+  ["project", "案件", "name", ""],
+  ["event", "操作種別", "text", "例：タスク更新"],
 ] as const;
 const auditColumns = listColumns<
   AuditLogRead,
@@ -79,11 +84,7 @@ const auditColumns = listColumns<
     width: 240,
     required: true,
     text: (row) =>
-      [
-        eventLabel(row.event_type),
-        eventLabel(row.event_type) !== row.event_type && row.event_type,
-        row.source === "mcp" ? "MCP" : "",
-      ]
+      [eventLabel(row.event_type), row.source === "mcp" ? "MCP" : ""]
         .filter(Boolean)
         .join(" "),
     render: (row) => (
@@ -91,9 +92,6 @@ const auditColumns = listColumns<
         <div className="max-w-64 whitespace-normal break-words">
           {eventLabel(row.event_type)}
         </div>
-        {eventLabel(row.event_type) !== row.event_type && (
-          <div className="text-xs text-muted-foreground">{row.event_type}</div>
-        )}
         {row.source === "mcp" ? <Badge variant="secondary">MCP</Badge> : null}
       </div>
     ),
@@ -118,14 +116,13 @@ const auditColumns = listColumns<
     ),
   },
   project: {
-    label: "プロジェクト・対象",
+    label: "案件・対象",
     width: 246,
     text: (row) =>
       [
         project(row),
         row.project_id !== null ? "案件ID " + row.project_id : "",
-        row.resource_type ?? "対象なし",
-        row.resource_id !== null ? "#" + row.resource_id : "",
+        resourceLabel(row.resource_type, row.resource_id),
       ]
         .filter(Boolean)
         .join(" "),
@@ -136,8 +133,7 @@ const auditColumns = listColumns<
         </div>
         <div className="text-xs text-muted-foreground">
           {row.project_id !== null ? `案件ID ${row.project_id} · ` : ""}
-          {row.resource_type ?? "対象なし"}
-          {row.resource_id !== null ? ` #${row.resource_id}` : ""}
+          {resourceLabel(row.resource_type, row.resource_id)}
         </div>
       </div>
     ),
@@ -170,6 +166,36 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
     enabled: Boolean(tenant),
     retry: false,
   });
+  const options = useQuery({
+    queryKey: ["audit-logs", tenant?.id, "filter-options"],
+    queryFn: ({ signal }) =>
+      readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet({
+        signal,
+      }),
+    enabled: Boolean(tenant),
+    retry: false,
+  });
+  const names = {
+    actor: (options.data?.actors ?? []).map(({ id, name, is_active }) => ({
+      id,
+      name,
+      note: is_active ? undefined : "退会済み",
+    })),
+    project: (options.data?.projects ?? []).map(({ id, name, is_active }) => ({
+      id,
+      name,
+      note: is_active ? undefined : "削除済み",
+    })),
+  };
+  const appliedText = (key: keyof AuditFilters) => {
+    const value = applied[key].trim();
+    if (key === "event") return eventLabel(value);
+    if (key !== "actor" && key !== "project") return value;
+    return (
+      names[key].find((option) => String(option.id) === value)?.name ??
+      `番号 ${value}`
+    );
+  };
   const page = params.page ?? 1;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,31 +231,39 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
           {fields.map(([key, label, type, placeholder]) => (
             <Field key={key}>
               <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
-              <Input
-                id={`${id}-${key}`}
-                type={type}
-                placeholder={placeholder}
-                value={filters[key]}
-                inputMode={
-                  key === "actor" || key === "project" ? "numeric" : undefined
-                }
-                maxLength={key === "event" ? 100 : undefined}
-                list={key === "event" ? `${id}-events` : undefined}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    [key]: event.target.value,
-                  }))
-                }
-              />
+              {type === "name" ? (
+                <NameSelect
+                  id={`${id}-${key}`}
+                  label={label}
+                  value={filters[key]}
+                  options={names[key]}
+                  isLoading={options.isPending}
+                  onChange={(value) =>
+                    setFilters((current) => ({ ...current, [key]: value }))
+                  }
+                />
+              ) : (
+                <Input
+                  id={`${id}-${key}`}
+                  type={type}
+                  placeholder={placeholder}
+                  value={filters[key]}
+                  maxLength={key === "event" ? 100 : undefined}
+                  list={key === "event" ? `${id}-events` : undefined}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      [key]: event.target.value,
+                    }))
+                  }
+                />
+              )}
             </Field>
           ))}
         </FieldGroup>
         <datalist id={`${id}-events`}>
           {Object.entries(EVENT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+            <option key={value} value={label} />
           ))}
         </datalist>
         <div className="flex flex-wrap items-center gap-2">
@@ -247,8 +281,16 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          日付は端末のタイムゾーンで、終了日まで含めて検索します。操作者とプロジェクトのIDは一覧で確認できます。
+          日付は端末のタイムゾーンで、終了日まで含めて検索します。
         </p>
+        {options.isError ? (
+          <DataLoadError
+            resourceName="操作者と案件の候補"
+            error={options.error}
+            onRetry={() => void options.refetch()}
+            isRetrying={options.isFetching}
+          />
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -263,7 +305,7 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
             ? [
                 {
                   key,
-                  label: label + " " + applied[key].trim(),
+                  label: label + " " + appliedText(key),
                   onRemove: () => {
                     const next = { ...applied, [key]: "" };
                     setSearch(applyAuditSearch(searchKey, next));
@@ -361,7 +403,9 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
                 {eventLabel(selected.event_type) !== selected.event_type && (
                   <>
                     <br />
-                    {selected.event_type}
+                    <span className="text-xs text-muted-foreground">
+                      記録上の種別名：{selected.event_type}
+                    </span>
                   </>
                 )}
               </dd>
@@ -376,10 +420,7 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
               <dd className="break-words">{project(selected)}</dd>
               <dt className="text-muted-foreground">対象</dt>
               <dd>
-                {selected.resource_type ?? "なし"}
-                {selected.resource_id !== null
-                  ? ` #${selected.resource_id}`
-                  : ""}
+                {resourceLabel(selected.resource_type, selected.resource_id)}
               </dd>
               <dt className="text-muted-foreground">実行元</dt>
               <dd>{selected.source === "mcp" ? "MCP" : "アプリ・運用処理"}</dd>

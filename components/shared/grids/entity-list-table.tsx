@@ -4,11 +4,13 @@ import {
   createContext,
   useContext,
   useMemo,
+  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import type { ViewScope } from "@/hooks/use-project-view-preference";
@@ -24,6 +26,7 @@ import { ListOrderControl } from "./list-order-control";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { planGridPaste } from "@/lib/tables/grid-paste";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import {
@@ -94,6 +97,8 @@ function EntityRow({
     </>
   );
 }
+
+const SMALL_TABLE_ROWS = 3;
 
 export type EntityListPaste<
   Column extends string,
@@ -199,6 +204,12 @@ export function EntityListTable<
   const rows = localOrder
     ? orderList(originalRows, localOrder.fields, order)
     : originalRows;
+  // 数件の表では、並び順や列の設定を1つのボタンにまとめる。並べ替え中は出したままにする。
+  const [opened, setOpened] = useState(false);
+  const showControls =
+    opened ||
+    originalRows.length > SMALL_TABLE_ROWS ||
+    Boolean(localOrder && order);
   const drag = useGridColumnDrag(grid.moveColumn);
   const fixed = grid.columns.filter((column) => column.fixed && column.visible);
   const offsets = new Map<Column, number>();
@@ -288,23 +299,39 @@ export function EntityListTable<
             {rows.length}件
           </span>
         )}
-        {localOrder && (
-          <ListOrderControl
-            allowDefault
-            pageOnly={localOrder.scope === "page"}
-            fields={localOrder.fields.map(({ key }) => ({
-              key,
-              label: columns[key].label,
-            }))}
-            onChange={setSort}
-            order={order}
-          />
+        {!showControls ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-expanded={false}
+            onClick={() => setOpened(true)}
+          >
+            <SlidersHorizontalIcon data-icon="inline-start" />
+            表示設定
+          </Button>
+        ) : (
+          <>
+            {localOrder && (
+              <ListOrderControl
+                allowDefault
+                pageOnly={localOrder.scope === "page"}
+                fields={localOrder.fields.map(({ key }) => ({
+                  key,
+                  label: columns[key].label,
+                }))}
+                onChange={setSort}
+                order={order}
+              />
+            )}
+            <OrderedGridColumnSettings
+              {...grid}
+              widthLimited={offsets.size !== fixed.length}
+            />
+            <GridDensityButton standard={standard} onChange={setStandard} />
+          </>
         )}
-        <OrderedGridColumnSettings
-          {...grid}
-          widthLimited={offsets.size !== fixed.length}
-        />
-        <GridDensityButton standard={standard} onChange={setStandard} />
         {viewport > 0 && totalWidth > viewport && (
           <span className="ms-auto text-xs text-muted-foreground sm:hidden">
             表を左右にスクロール

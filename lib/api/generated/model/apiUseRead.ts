@@ -7,10 +7,10 @@
 import type { ApiUse } from "./apiUse";
 
 export interface ApiUseRead {
-  screen_id: number;
-  screen_title: string;
   event_id: string;
   event_name: string;
+  screen_id: number;
+  screen_title: string;
   step_id: string;
   step_name: string;
   use: ApiUse | null;

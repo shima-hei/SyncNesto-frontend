@@ -10,7 +10,7 @@ import type { QaItemRead } from "./qaItemRead";
  * 作成したタスクと更新後のQ&A。
  */
 export interface QaTaskCreated {
-  task_id: number;
-  task_code: string;
   item: QaItemRead;
+  task_code: string;
+  task_id: number;
 }

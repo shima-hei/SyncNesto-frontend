@@ -55,7 +55,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -69,11 +75,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -140,7 +148,15 @@ export const sharedPublicationsSharedPublicationsGet = async (
 export const getSharedPublicationsSharedPublicationsGetQueryKey = (
   params?: SharedPublicationsSharedPublicationsGetParams,
 ) => {
-  return [`/shared/publications`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/shared/publications`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getSharedPublicationsSharedPublicationsGetQueryOptions = <
@@ -177,7 +193,13 @@ export const getSharedPublicationsSharedPublicationsGetQueryOptions = <
     Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type SharedPublicationsSharedPublicationsGetQueryResult = NonNullable<
@@ -215,7 +237,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -246,7 +272,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -269,7 +299,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -292,7 +326,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getSharedPublicationsSharedPublicationsGetQueryOptions(
     params,
@@ -302,7 +340,13 @@ export function useSharedPublicationsSharedPublicationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -352,10 +396,19 @@ export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryK
   (
     params?: SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/link-titles`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryOptions =
@@ -411,7 +464,17 @@ export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryO
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryResult =
@@ -467,7 +530,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -511,7 +582,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -539,7 +618,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -567,7 +654,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryOptions(
@@ -578,7 +673,17 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -609,7 +714,14 @@ export const sharedPublicationSharedPublicationsPublicationIdGet = async (
 export const getSharedPublicationSharedPublicationsPublicationIdGetQueryKey = (
   publicationId: string,
 ) => {
-  return [`/shared/publications/${publicationId}`] as const;
+  const queryKey = [`/shared/publications/${publicationId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions =
@@ -664,7 +776,15 @@ export const getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions 
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationSharedPublicationsPublicationIdGetQueryResult =
@@ -717,7 +837,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -760,7 +886,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -787,7 +919,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -814,7 +952,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions(
@@ -825,15 +969,23 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetUrl =
+export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetUrl =
   (
     publicationId: string,
-    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   ) => {
     const normalizedParams = new URLSearchParams();
 
@@ -846,22 +998,22 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetUrl
     const stringifiedParams = normalizedParams.toString();
 
     return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/nodes?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/nodes`;
+      ? `/shared/publications/${publicationId}/comments?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/comments`;
   };
 
 /**
- * 現在の本人・sessionに結び付いた本文ページを返す。
- * @summary Shared Publication Nodes
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
  */
-export const sharedPublicationNodesSharedPublicationsPublicationIdNodesGet =
+export const sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet =
   async (
     publicationId: string,
-    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedPublicationNodePage> => {
-    return apiClient<SharedPublicationNodePage>(
-      getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetUrl(
+  ): Promise<SharedPublicationCommentList> => {
+    return apiClient<SharedPublicationCommentList>(
+      getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetUrl(
         publicationId,
         params,
       ),
@@ -872,34 +1024,43 @@ export const sharedPublicationNodesSharedPublicationsPublicationIdNodesGet =
     );
   };
 
-export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryKey =
+export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryKey =
   (
     publicationId: string,
-    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   ) => {
-    return [
-      `/shared/publications/${publicationId}/nodes`,
+    const queryKey = [
+      `/shared/publications/${publicationId}/comments`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions =
+export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     publicationId: string,
-    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
             >
           >,
           TError,
@@ -913,7 +1074,7 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQue
 
     const queryKey =
       queryOptions?.queryKey ??
-      getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryKey(
+      getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryKey(
         publicationId,
         params,
       );
@@ -921,11 +1082,11 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQue
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
         >
       >
     > = ({ signal }) =>
-      sharedPublicationNodesSharedPublicationsPublicationIdNodesGet(
+      sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet(
         publicationId,
         params,
         { signal, ...requestOptions },
@@ -939,33 +1100,43 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQue
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryResult =
+export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
       >
     >
   >;
-export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryError =
+export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 現在の本人・sessionに結び付いた本文ページを返す。
- * @summary Shared Publication Nodes
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
  */
-export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
+export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -973,13 +1144,13 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   publicationId: string,
   params:
     | undefined
-    | SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+    | SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
           >
         >,
         TError,
@@ -990,13 +1161,13 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
             >
           >
         >,
@@ -1006,28 +1177,36 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の本人・sessionに結び付いた本文ページを返す。
- * @summary Shared Publication Nodes
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
  */
-export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
+export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
           >
         >,
         TError,
@@ -1038,13 +1217,13 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
             >
           >
         >,
@@ -1054,28 +1233,36 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の本人・sessionに結び付いた本文ページを返す。
- * @summary Shared Publication Nodes
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
  */
-export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
+export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
           >
         >,
         TError,
@@ -1086,28 +1273,36 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の本人・sessionに結び付いた本文ページを返す。
- * @summary Shared Publication Nodes
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
  */
-export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
+export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
+  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
           >
         >,
         TError,
@@ -1118,10 +1313,18 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions(
+    getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions(
       publicationId,
       params,
       options,
@@ -1130,17 +1333,723 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetUrl =
+export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostUrl =
+  (publicationId: string) => {
+    return `/shared/publications/${publicationId}/comments`;
+  };
+
+/**
+ * 現在の投稿許可がある本人の投稿または返信を保存する。
+ * @summary Add Shared Publication Comment
+ */
+export const addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost =
+  async (
+    publicationId: string,
+    sharedPublicationCommentCreate: SharedPublicationCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedPublicationCommentRead> => {
+    return apiClient<SharedPublicationCommentRead>(
+      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostUrl(
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(sharedPublicationCommentCreate),
+      },
+    );
+  };
+
+export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationKey =
+  () =>
+    [
+      "addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost",
+    ] as const;
+
+export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+        >
+      >,
+      TError,
+      AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+      >
+    >,
+    TError,
+    AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+        >
+      >,
+      AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables
+    > = (props) => {
+      const { publicationId, data } = props ?? {};
+
+      return addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost(
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+      >
+    >
+  >;
+export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationBody =
+  BodyType<SharedPublicationCommentCreate>;
+export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables =
+  { publicationId: string; data: BodyType<SharedPublicationCommentCreate> };
+
+/**
+ * 現在の投稿許可がある本人の投稿または返信を保存する。
+ * @summary Add Shared Publication Comment
+ */
+export const useAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+          >
+        >,
+        TError,
+        AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
+      >
+    >,
+    TError,
+    AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostUrl =
+  (publicationId: string) => {
+    return `/shared/publications/${publicationId}/comments/files`;
+  };
+
+/**
+ * @summary Upload Shared Comment File
+ */
+export const uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost =
+  async (
+    publicationId: string,
+    bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost: BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedCommentFileRead> => {
+    const formData = new FormData();
+    formData.append(
+      `file`,
+      bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost.file,
+    );
+    formData.append(
+      `request_id`,
+      bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost.request_id,
+    );
+
+    return apiClient<SharedCommentFileRead>(
+      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostUrl(
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        body: formData,
+      },
+    );
+  };
+
+export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationKey =
+  () =>
+    [
+      "uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost",
+    ] as const;
+
+export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+        >
+      >,
+      TError,
+      UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+      >
+    >,
+    TError,
+    UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+        >
+      >,
+      UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables
+    > = (props) => {
+      const { publicationId, data } = props ?? {};
+
+      return uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost(
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+      >
+    >
+  >;
+export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationBody =
+  BodyType<BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost>;
+export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables =
+  {
+    publicationId: string;
+    data: BodyType<BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost>;
+  };
+
+/** @summary Upload Shared Comment File */
+export const useUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+          >
+        >,
+        TError,
+        UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
+      >
+    >,
+    TError,
+    UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostUrl =
+  (publicationId: string) => {
+    return `/shared/publications/${publicationId}/comments/files/complete`;
+  };
+
+/**
+ * @summary Complete Shared Comment File
+ */
+export const completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost =
+  async (
+    publicationId: string,
+    fileUploadComplete: FileUploadComplete,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedCommentFileRead> => {
+    return apiClient<SharedCommentFileRead>(
+      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostUrl(
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadComplete),
+      },
+    );
+  };
+
+export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationKey =
+  () =>
+    [
+      "completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost",
+    ] as const;
+
+export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+        >
+      >,
+      TError,
+      CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >,
+    TError,
+    CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+        >
+      >,
+      CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables
+    > = (props) => {
+      const { publicationId, data } = props ?? {};
+
+      return completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost(
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >
+  >;
+export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationBody =
+  BodyType<FileUploadComplete>;
+export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables =
+  { publicationId: string; data: BodyType<FileUploadComplete> };
+
+/** @summary Complete Shared Comment File */
+export const useCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+          >
+        >,
+        TError,
+        CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
+      >
+    >,
+    TError,
+    CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostUrl =
+  (publicationId: string) => {
+    return `/shared/publications/${publicationId}/comments/files/plan`;
+  };
+
+/**
+ * @summary Plan Shared Comment File
+ */
+export const planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost =
+  async (
+    publicationId: string,
+    fileUploadRequest: FileUploadRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostUrl(
+        publicationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
+      },
+    );
+  };
+
+export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationKey =
+  () =>
+    [
+      "planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost",
+    ] as const;
+
+export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+        >
+      >,
+      TError,
+      PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >,
+    TError,
+    PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+        >
+      >,
+      PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables
+    > = (props) => {
+      const { publicationId, data } = props ?? {};
+
+      return planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost(
+        publicationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >
+  >;
+export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables =
+  { publicationId: string; data: BodyType<FileUploadRequest> };
+
+/** @summary Plan Shared Comment File */
+export const usePlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+          >
+        >,
+        TError,
+        PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
+      >
+    >,
+    TError,
+    PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteUrl =
+  (publicationId: string, fileId: string) => {
+    return `/shared/publications/${publicationId}/comments/files/${fileId}`;
+  };
+
+/**
+ * @summary Discard Shared Comment File
+ */
+export const discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete =
+  async (
+    publicationId: string,
+    fileId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteUrl(
+        publicationId,
+        fileId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey =
+  () =>
+    [
+      "discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete",
+    ] as const;
+
+export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+        >
+      >,
+      TError,
+      DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >,
+    TError,
+    DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+        >
+      >,
+      DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables
+    > = (props) => {
+      const { publicationId, fileId } = props ?? {};
+
+      return discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete(
+        publicationId,
+        fileId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >
+  >;
+
+export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
+  { publicationId: string; fileId: string };
+
+/** @summary Discard Shared Comment File */
+export const useDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+          >
+        >,
+        TError,
+        DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
+      >
+    >,
+    TError,
+    DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetUrl =
   (
     publicationId: string,
-    nodeId: string,
-    mockupId: string,
-    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   ) => {
     const normalizedParams = new URLSearchParams();
 
@@ -1153,27 +2062,22 @@ export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNod
     const stringifiedParams = normalizedParams.toString();
 
     return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview`;
+      ? `/shared/publications/${publicationId}/comments/mention-candidates?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/comments/mention-candidates`;
   };
 
 /**
- * 現在の共有許可に束縛した固定モックのプレビューを取得する。
- * @summary Shared Design Mockup Preview
+ * @summary Shared Comment Mention Candidates
  */
-export const sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet =
+export const sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet =
   async (
     publicationId: string,
-    nodeId: string,
-    mockupId: string,
-    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<MockupPreviewRead> => {
-    return apiClient<MockupPreviewRead>(
-      getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetUrl(
+  ): Promise<SharedCommentMentionCandidate[]> => {
+    return apiClient<SharedCommentMentionCandidate[]>(
+      getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetUrl(
         publicationId,
-        nodeId,
-        mockupId,
         params,
       ),
       {
@@ -1183,38 +2087,43 @@ export const sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeId
     );
   };
 
-export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryKey =
+export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey =
   (
     publicationId: string,
-    nodeId: string,
-    mockupId: string,
-    params?: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   ) => {
-    return [
-      `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview`,
+    const queryKey = [
+      `/shared/publications/${publicationId}/comments/mention-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions =
+export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     publicationId: string,
-    nodeId: string,
-    mockupId: string,
-    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
             >
           >,
           TError,
@@ -1228,24 +2137,20 @@ export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNod
 
     const queryKey =
       queryOptions?.queryKey ??
-      getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryKey(
+      getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey(
         publicationId,
-        nodeId,
-        mockupId,
         params,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
         >
       >
     > = ({ signal }) =>
-      sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet(
+      sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet(
         publicationId,
-        nodeId,
-        mockupId,
         params,
         { signal, ...requestOptions },
       );
@@ -1253,58 +2158,59 @@ export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNod
     return {
       queryKey,
       queryFn,
-      enabled:
-        publicationId !== null &&
-        publicationId !== undefined &&
-        nodeId !== null &&
-        nodeId !== undefined &&
-        mockupId !== null &&
-        mockupId !== undefined,
+      enabled: publicationId !== null && publicationId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryResult =
+export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
       >
     >
   >;
-export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryError =
+export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
-/**
- * 現在の共有許可に束縛した固定モックのプレビューを取得する。
- * @summary Shared Design Mockup Preview
- */
-export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
+/** @summary Shared Comment Mention Candidates */
+export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  nodeId: string,
-  mockupId: string,
-  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+  params:
+    | undefined
+    | SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
           >
         >,
         TError,
@@ -1315,13 +2221,13 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
             >
           >
         >,
@@ -1331,30 +2237,33 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
-/**
- * 現在の共有許可に束縛した固定モックのプレビューを取得する。
- * @summary Shared Design Mockup Preview
- */
-export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
+/** @summary Shared Comment Mention Candidates */
+export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  nodeId: string,
-  mockupId: string,
-  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
           >
         >,
         TError,
@@ -1365,13 +2274,13 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
             >
           >
         >,
@@ -1381,30 +2290,33 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
-/**
- * 現在の共有許可に束縛した固定モックのプレビューを取得する。
- * @summary Shared Design Mockup Preview
- */
-export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
+/** @summary Shared Comment Mention Candidates */
+export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  nodeId: string,
-  mockupId: string,
-  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
           >
         >,
         TError,
@@ -1415,30 +2327,33 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
-/**
- * 現在の共有許可に束縛した固定モックのプレビューを取得する。
- * @summary Shared Design Mockup Preview
- */
-export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
+/** @summary Shared Comment Mention Candidates */
+export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  nodeId: string,
-  mockupId: string,
-  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
+  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
           >
         >,
         TError,
@@ -1449,13 +2364,19 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions(
+    getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
       publicationId,
-      nodeId,
-      mockupId,
       params,
       options,
     );
@@ -1463,7 +2384,400 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl =
+  (
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content`;
+  };
+
+/**
+ * @summary Shared Comment File Content
+ */
+export const sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet =
+  async (
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl(
+        publicationId,
+        commentId,
+        fileId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey =
+  (
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  ) => {
+    const queryKey = [
+      `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    publicationId: string,
+    commentId: string,
+    fileId: string,
+    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey(
+        publicationId,
+        commentId,
+        fileId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >
+    > = ({ signal }) =>
+      sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet(
+        publicationId,
+        commentId,
+        fileId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        publicationId !== null &&
+        publicationId !== undefined &&
+        commentId !== null &&
+        commentId !== undefined &&
+        fileId !== null &&
+        fileId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >
+  >;
+export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Shared Comment File Content */
+export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params:
+    | undefined
+    | SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Shared Comment File Content */
+export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Shared Comment File Content */
+export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary Shared Comment File Content */
+export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  commentId: string,
+  fileId: string,
+  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
+      publicationId,
+      commentId,
+      fileId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1495,7 +2809,16 @@ export const sharedPublicationFilesSharedPublicationsPublicationIdFilesGet =
 
 export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryKey =
   (publicationId: string) => {
-    return [`/shared/publications/${publicationId}/files`] as const;
+    const queryKey = [`/shared/publications/${publicationId}/files`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryOptions =
@@ -1556,7 +2879,17 @@ export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryResult =
@@ -1615,7 +2948,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1662,7 +3003,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1693,7 +3042,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1724,7 +3081,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryOptions(
@@ -1735,7 +3100,397 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetUrl =
+  (
+    publicationId: string,
+    fileId: string,
+    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/shared/publications/${publicationId}/files/${fileId}/content?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/files/${fileId}/content`;
+  };
+
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
+export const sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet =
+  async (
+    publicationId: string,
+    fileId: string,
+    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<Blob> => {
+    return apiClient<Blob>(
+      getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetUrl(
+        publicationId,
+        fileId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryKey =
+  (
+    publicationId: string,
+    fileId: string,
+    params?: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  ) => {
+    const queryKey = [
+      `/shared/publications/${publicationId}/files/${fileId}/content`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    publicationId: string,
+    fileId: string,
+    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryKey(
+        publicationId,
+        fileId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >
+    > = ({ signal }) =>
+      sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet(
+        publicationId,
+        fileId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        publicationId !== null &&
+        publicationId !== undefined &&
+        fileId !== null &&
+        fileId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >
+  >;
+export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
+export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  fileId: string,
+  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
+export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  fileId: string,
+  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
+export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  fileId: string,
+  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
+export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  fileId: string,
+  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions(
+      publicationId,
+      fileId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1889,11 +3644,10 @@ export const useDownloadSharedPublicationFileSharedPublicationsPublicationIdFile
       queryClient,
     );
   };
-export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetUrl =
+export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetUrl =
   (
     publicationId: string,
-    fileId: string,
-    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   ) => {
     const normalizedParams = new URLSearchParams();
 
@@ -1906,25 +3660,23 @@ export const getSharedPublicationFileContentSharedPublicationsPublicationIdFiles
     const stringifiedParams = normalizedParams.toString();
 
     return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/files/${fileId}/content?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/files/${fileId}/content`;
+      ? `/shared/publications/${publicationId}/nodes?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/nodes`;
   };
 
 /**
- * 毎回認可し、採用済み固定ファイルの内容だけを返す。
- * @summary Shared Publication File Content
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
  */
-export const sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet =
+export const sharedPublicationNodesSharedPublicationsPublicationIdNodesGet =
   async (
     publicationId: string,
-    fileId: string,
-    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<Blob> => {
-    return apiClient<Blob>(
-      getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetUrl(
+  ): Promise<SharedPublicationNodePage> => {
+    return apiClient<SharedPublicationNodePage>(
+      getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetUrl(
         publicationId,
-        fileId,
         params,
       ),
       {
@@ -1934,350 +3686,43 @@ export const sharedPublicationFileContentSharedPublicationsPublicationIdFilesFil
     );
   };
 
-export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryKey =
+export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryKey =
   (
     publicationId: string,
-    fileId: string,
-    params?: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
+    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   ) => {
-    return [
-      `/shared/publications/${publicationId}/files/${fileId}/content`,
+    const queryKey = [
+      `/shared/publications/${publicationId}/nodes`,
       ...(params ? [params] : []),
     ] as const;
-  };
-
-export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    publicationId: string,
-    fileId: string,
-    params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryKey(
-        publicationId,
-        fileId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
         ReturnType<
-          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-        >
-      >
-    > = ({ signal }) =>
-      sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet(
-        publicationId,
-        fileId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        publicationId !== null &&
-        publicationId !== undefined &&
-        fileId !== null &&
-        fileId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
         >
       >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-      >
-    >
-  >;
-export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 毎回認可し、採用済み固定ファイルの内容だけを返す。
- * @summary Shared Publication File Content
- */
-export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  fileId: string,
-  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 毎回認可し、採用済み固定ファイルの内容だけを返す。
- * @summary Shared Publication File Content
- */
-export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  fileId: string,
-  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 毎回認可し、採用済み固定ファイルの内容だけを返す。
- * @summary Shared Publication File Content
- */
-export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  fileId: string,
-  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 毎回認可し、採用済み固定ファイルの内容だけを返す。
- * @summary Shared Publication File Content
- */
-export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  fileId: string,
-  params: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions(
-      publicationId,
-      fileId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetUrl =
-  (
-    publicationId: string,
-    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/comments?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/comments`;
   };
 
-/**
- * 有効な閲覧許可で固定版の共有コメントを読む。
- * @summary Shared Publication Comments
- */
-export const sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet =
-  async (
-    publicationId: string,
-    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedPublicationCommentList> => {
-    return apiClient<SharedPublicationCommentList>(
-      getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetUrl(
-        publicationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryKey =
-  (
-    publicationId: string,
-    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
-  ) => {
-    return [
-      `/shared/publications/${publicationId}/comments`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions =
+export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     publicationId: string,
-    params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
+    params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
             >
           >,
           TError,
@@ -2291,7 +3736,7 @@ export const getSharedPublicationCommentsSharedPublicationsPublicationIdComments
 
     const queryKey =
       queryOptions?.queryKey ??
-      getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryKey(
+      getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryKey(
         publicationId,
         params,
       );
@@ -2299,11 +3744,11 @@ export const getSharedPublicationCommentsSharedPublicationsPublicationIdComments
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
         >
       >
     > = ({ signal }) =>
-      sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet(
+      sharedPublicationNodesSharedPublicationsPublicationIdNodesGet(
         publicationId,
         params,
         { signal, ...requestOptions },
@@ -2317,33 +3762,43 @@ export const getSharedPublicationCommentsSharedPublicationsPublicationIdComments
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryResult =
+export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
       >
     >
   >;
-export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryError =
+export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 有効な閲覧許可で固定版の共有コメントを読む。
- * @summary Shared Publication Comments
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
  */
-export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
+export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -2351,13 +3806,13 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   publicationId: string,
   params:
     | undefined
-    | SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
+    | SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
           >
         >,
         TError,
@@ -2368,13 +3823,13 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
             >
           >
         >,
@@ -2384,28 +3839,36 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 有効な閲覧許可で固定版の共有コメントを読む。
- * @summary Shared Publication Comments
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
  */
-export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
+export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
+  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
           >
         >,
         TError,
@@ -2416,13 +3879,13 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+              typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
             >
           >
         >,
@@ -2432,28 +3895,36 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 有効な閲覧許可で固定版の共有コメントを読む。
- * @summary Shared Publication Comments
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
  */
-export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
+export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
+  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
           >
         >,
         TError,
@@ -2464,28 +3935,36 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 有効な閲覧許可で固定版の共有コメントを読む。
- * @summary Shared Publication Comments
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
  */
-export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
+export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
+  params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
           >
         >,
         TError,
@@ -2496,10 +3975,18 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions(
+    getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions(
       publicationId,
       params,
       options,
@@ -2508,157 +3995,27 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostUrl =
-  (publicationId: string) => {
-    return `/shared/publications/${publicationId}/comments`;
-  };
-
-/**
- * 現在の投稿許可がある本人の投稿または返信を保存する。
- * @summary Add Shared Publication Comment
- */
-export const addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost =
-  async (
-    publicationId: string,
-    sharedPublicationCommentCreate: SharedPublicationCommentCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedPublicationCommentRead> => {
-    return apiClient<SharedPublicationCommentRead>(
-      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostUrl(
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(sharedPublicationCommentCreate),
-      },
-    );
-  };
-
-export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationKey =
-  () =>
-    [
-      "addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost",
-    ] as const;
-
-export const getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-        >
-      >,
-      TError,
-      AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-      >
-    >,
-    TError,
-    AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-        >
-      >,
-      AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables
-    > = (props) => {
-      const { publicationId, data } = props ?? {};
-
-      return addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost(
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-      >
-    >
-  >;
-export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationBody =
-  BodyType<SharedPublicationCommentCreate>;
-export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables =
-  { publicationId: string; data: BodyType<SharedPublicationCommentCreate> };
-
-/**
- * 現在の投稿許可がある本人の投稿または返信を保存する。
- * @summary Add Shared Publication Comment
- */
-export const useAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-          >
-        >,
-        TError,
-        AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof addSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost
-      >
-    >,
-    TError,
-    AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetUrl =
+export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetUrl =
   (
     publicationId: string,
-    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    nodeId: string,
+    mockupId: string,
+    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   ) => {
     const normalizedParams = new URLSearchParams();
 
@@ -2671,22 +4028,27 @@ export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCom
     const stringifiedParams = normalizedParams.toString();
 
     return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/comments/mention-candidates?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/comments/mention-candidates`;
+      ? `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview?${stringifiedParams}`
+      : `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview`;
   };
 
 /**
- * @summary Shared Comment Mention Candidates
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
  */
-export const sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet =
+export const sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet =
   async (
     publicationId: string,
-    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    nodeId: string,
+    mockupId: string,
+    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentMentionCandidate[]> => {
-    return apiClient<SharedCommentMentionCandidate[]>(
-      getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetUrl(
+  ): Promise<MockupPreviewRead> => {
+    return apiClient<MockupPreviewRead>(
+      getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetUrl(
         publicationId,
+        nodeId,
+        mockupId,
         params,
       ),
       {
@@ -2696,34 +4058,47 @@ export const sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommen
     );
   };
 
-export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey =
+export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryKey =
   (
     publicationId: string,
-    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    nodeId: string,
+    mockupId: string,
+    params?: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   ) => {
-    return [
-      `/shared/publications/${publicationId}/comments/mention-candidates`,
+    const queryKey = [
+      `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
+export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     publicationId: string,
-    params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
+    nodeId: string,
+    mockupId: string,
+    params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
             >
           >,
           TError,
@@ -2737,882 +4112,24 @@ export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCom
 
     const queryKey =
       queryOptions?.queryKey ??
-      getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryKey(
+      getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryKey(
         publicationId,
+        nodeId,
+        mockupId,
         params,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
         >
       >
     > = ({ signal }) =>
-      sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet(
+      sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet(
         publicationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: publicationId !== null && publicationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-      >
-    >
-  >;
-export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Shared Comment Mention Candidates */
-export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  params:
-    | undefined
-    | SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Shared Comment Mention Candidates */
-export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Shared Comment Mention Candidates */
-export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Shared Comment Mention Candidates */
-export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
-      publicationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostUrl =
-  (publicationId: string) => {
-    return `/shared/publications/${publicationId}/comments/files/plan`;
-  };
-
-/**
- * @summary Plan Shared Comment File
- */
-export const planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost =
-  async (
-    publicationId: string,
-    fileUploadRequest: FileUploadRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostUrl(
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadRequest),
-      },
-    );
-  };
-
-export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationKey =
-  () =>
-    [
-      "planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost",
-    ] as const;
-
-export const getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-        >
-      >,
-      TError,
-      PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-      >
-    >,
-    TError,
-    PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-        >
-      >,
-      PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables
-    > = (props) => {
-      const { publicationId, data } = props ?? {};
-
-      return planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost(
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-      >
-    >
-  >;
-export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables =
-  { publicationId: string; data: BodyType<FileUploadRequest> };
-
-/** @summary Plan Shared Comment File */
-export const usePlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-          >
-        >,
-        TError,
-        PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost
-      >
-    >,
-    TError,
-    PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostUrl =
-  (publicationId: string) => {
-    return `/shared/publications/${publicationId}/comments/files/complete`;
-  };
-
-/**
- * @summary Complete Shared Comment File
- */
-export const completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost =
-  async (
-    publicationId: string,
-    fileUploadComplete: FileUploadComplete,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentFileRead> => {
-    return apiClient<SharedCommentFileRead>(
-      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostUrl(
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadComplete),
-      },
-    );
-  };
-
-export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationKey =
-  () =>
-    [
-      "completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost",
-    ] as const;
-
-export const getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-        >
-      >,
-      TError,
-      CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >,
-    TError,
-    CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-        >
-      >,
-      CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables
-    > = (props) => {
-      const { publicationId, data } = props ?? {};
-
-      return completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost(
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >
-  >;
-export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationBody =
-  BodyType<FileUploadComplete>;
-export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables =
-  { publicationId: string; data: BodyType<FileUploadComplete> };
-
-/** @summary Complete Shared Comment File */
-export const useCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-          >
-        >,
-        TError,
-        CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof completeSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost
-      >
-    >,
-    TError,
-    CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostUrl =
-  (publicationId: string) => {
-    return `/shared/publications/${publicationId}/comments/files`;
-  };
-
-/**
- * @summary Upload Shared Comment File
- */
-export const uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost =
-  async (
-    publicationId: string,
-    bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost: BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<SharedCommentFileRead> => {
-    const formData = new FormData();
-    formData.append(
-      `file`,
-      bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost.file,
-    );
-    formData.append(
-      `request_id`,
-      bodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost.request_id,
-    );
-
-    return apiClient<SharedCommentFileRead>(
-      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostUrl(
-        publicationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        body: formData,
-      },
-    );
-  };
-
-export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationKey =
-  () =>
-    [
-      "uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost",
-    ] as const;
-
-export const getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-        >
-      >,
-      TError,
-      UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-      >
-    >,
-    TError,
-    UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-        >
-      >,
-      UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables
-    > = (props) => {
-      const { publicationId, data } = props ?? {};
-
-      return uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost(
-        publicationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-      >
-    >
-  >;
-export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationBody =
-  BodyType<BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost>;
-export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables =
-  {
-    publicationId: string;
-    data: BodyType<BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost>;
-  };
-
-/** @summary Upload Shared Comment File */
-export const useUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-          >
-        >,
-        TError,
-        UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof uploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost
-      >
-    >,
-    TError,
-    UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteUrl =
-  (publicationId: string, fileId: string) => {
-    return `/shared/publications/${publicationId}/comments/files/${fileId}`;
-  };
-
-/**
- * @summary Discard Shared Comment File
- */
-export const discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete =
-  async (
-    publicationId: string,
-    fileId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteUrl(
-        publicationId,
-        fileId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey =
-  () =>
-    [
-      "discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete",
-    ] as const;
-
-export const getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-        >
-      >,
-      TError,
-      DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >,
-    TError,
-    DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-        >
-      >,
-      DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables
-    > = (props) => {
-      const { publicationId, fileId } = props ?? {};
-
-      return discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete(
-        publicationId,
-        fileId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >
-  >;
-
-export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
-  { publicationId: string; fileId: string };
-
-/** @summary Discard Shared Comment File */
-export const useDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-          >
-        >,
-        TError,
-        DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof discardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete
-      >
-    >,
-    TError,
-    DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl =
-  (
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content?${stringifiedParams}`
-      : `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content`;
-  };
-
-/**
- * @summary Shared Comment File Content
- */
-export const sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet =
-  async (
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetUrl(
-        publicationId,
-        commentId,
-        fileId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey =
-  (
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-  ) => {
-    return [
-      `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    publicationId: string,
-    commentId: string,
-    fileId: string,
-    params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryKey(
-        publicationId,
-        commentId,
-        fileId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
-        >
-      >
-    > = ({ signal }) =>
-      sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet(
-        publicationId,
-        commentId,
-        fileId,
+        nodeId,
+        mockupId,
         params,
         { signal, ...requestOptions },
       );
@@ -3623,54 +4140,65 @@ export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsC
       enabled:
         publicationId !== null &&
         publicationId !== undefined &&
-        commentId !== null &&
-        commentId !== undefined &&
-        fileId !== null &&
-        fileId !== undefined,
+        nodeId !== null &&
+        nodeId !== undefined &&
+        mockupId !== null &&
+        mockupId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
+export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
       >
     >
   >;
-export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
+export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryError =
   ErrorType<HTTPValidationError>;
 
-/** @summary Shared Comment File Content */
-export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
+export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  commentId: string,
-  fileId: string,
-  params:
-    | undefined
-    | SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  nodeId: string,
+  mockupId: string,
+  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
           >
         >,
         TError,
@@ -3681,13 +4209,13 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
             >
           >
         >,
@@ -3697,27 +4225,38 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
-/** @summary Shared Comment File Content */
-export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
+export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  nodeId: string,
+  mockupId: string,
+  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
           >
         >,
         TError,
@@ -3728,13 +4267,13 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+              typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
             >
           >
         >,
@@ -3744,27 +4283,38 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
-/** @summary Shared Comment File Content */
-export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
+export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  nodeId: string,
+  mockupId: string,
+  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
           >
         >,
         TError,
@@ -3775,27 +4325,38 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
-/** @summary Shared Comment File Content */
-export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
+export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
-      typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   publicationId: string,
-  commentId: string,
-  fileId: string,
-  params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
+  nodeId: string,
+  mockupId: string,
+  params: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
           >
         >,
         TError,
@@ -3806,13 +4367,21 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
+    getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions(
       publicationId,
-      commentId,
-      fileId,
+      nodeId,
+      mockupId,
       params,
       options,
     );
@@ -3820,7 +4389,17 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

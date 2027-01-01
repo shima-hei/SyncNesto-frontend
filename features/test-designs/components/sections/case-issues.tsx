@@ -399,7 +399,7 @@ export function CaseIssues({
           <DialogHeader>
             <DialogTitle>既存Issueを紐付け</DialogTitle>
             <DialogDescription>
-              同じプロジェクトの不具合タスクを検索します。
+              同じ案件の不具合タスクを検索します。
             </DialogDescription>
           </DialogHeader>
           {issueLoadError}

@@ -10,7 +10,6 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * 本文の編集。公開先は変えられない。
  */
 export interface QaCommentUpdate {
-  version: number;
   /**
    * @minLength 1
    * @maxLength 20000
@@ -18,4 +17,5 @@ export interface QaCommentUpdate {
   body: string;
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
+  version: number;
 }

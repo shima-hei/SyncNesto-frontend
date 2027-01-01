@@ -8,7 +8,7 @@ import type { VerificationTestTargetPatternScope } from "./verificationTestTarge
 
 export interface VerificationTestTarget {
   item_id: string;
-  pattern_scope?: VerificationTestTargetPatternScope;
   /** @maxItems 1000 */
   pattern_ids?: string[];
+  pattern_scope?: VerificationTestTargetPatternScope;
 }

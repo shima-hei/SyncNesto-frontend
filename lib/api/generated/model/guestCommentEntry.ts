@@ -12,16 +12,16 @@ import type { SharedCommentFileRead } from "./sharedCommentFileRead";
  * 本人に公開中の固定版と、そこに記録された共有スレッド。
  */
 export interface GuestCommentEntry {
-  id: string;
-  parent_id: string | null;
-  node_id: string | null;
   anchor?: RequirementReviewAnchor | null;
-  body: string;
-  author_label: string;
-  created_at: string;
   attachments?: SharedCommentFileRead[];
+  author_label: string;
+  body: string;
+  created_at: string;
+  expires_at: string;
+  id: string;
   mentions?: CommentMentionText[];
+  node_id: string | null;
+  parent_id: string | null;
   publication_id: string;
   publication_title: string;
-  expires_at: string;
 }

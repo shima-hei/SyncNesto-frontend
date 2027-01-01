@@ -20,37 +20,37 @@ import type { TestPatternValueInput } from "./testPatternValueInput";
  * 編集可能な構造化設計書。
  */
 export interface TestDesignRead {
+  /** @maxItems 100 */
+  columns: TestDesignColumnInput[];
+  /** @maxLength 20000 */
+  description?: string;
+  /** @maxItems 10000 */
+  expected_selections?: TestPatternExpectedValueInput[];
+  /** @maxItems 10000 */
+  expected_values?: ExpectedValueInput[];
+  /** @maxItems 100 */
+  factors: FactorInput[];
+  id: number;
+  /** @maxItems 10000 */
+  items: TestItemInput[];
+  layout: DesignLayout;
+  /** @maxItems 10000 */
+  levels: FactorLevelInput[];
+  /** @maxItems 20000 */
+  links: TestItemPatternInput[];
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
-  /** @maxLength 20000 */
-  description?: string;
-  /** @minimum 1 */
-  version: number;
   /** @maxItems 1000 */
   pattern_tables?: PatternTableInput[];
   /** @maxItems 10000 */
-  items: TestItemInput[];
-  /** @maxItems 100 */
-  factors: FactorInput[];
-  /** @maxItems 10000 */
-  levels: FactorLevelInput[];
-  /** @maxItems 10000 */
   patterns: TestPatternInput[];
-  /** @maxItems 100000 */
-  values: TestPatternValueInput[];
-  /** @maxItems 20000 */
-  links: TestItemPatternInput[];
-  /** @maxItems 100 */
-  columns: TestDesignColumnInput[];
-  layout: DesignLayout;
-  /** @maxItems 10000 */
-  expected_values?: ExpectedValueInput[];
-  /** @maxItems 10000 */
-  expected_selections?: TestPatternExpectedValueInput[];
-  id: number;
   project_id: number;
   updated_at: string;
+  /** @maxItems 100000 */
+  values: TestPatternValueInput[];
+  /** @minimum 1 */
+  version: number;
 }

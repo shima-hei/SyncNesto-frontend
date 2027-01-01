@@ -8,10 +8,10 @@ import type { PhaseAssignment } from "./phaseAssignment";
 import type { PhaseTransferTask } from "./phaseTransferTask";
 
 export interface PhaseTransfer {
+  destination: PhaseAssignment;
   /**
    * @minItems 1
    * @maxItems 100
    */
   tasks: PhaseTransferTask[];
-  destination: PhaseAssignment;
 }

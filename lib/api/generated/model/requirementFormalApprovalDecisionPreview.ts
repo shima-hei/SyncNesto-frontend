@@ -10,8 +10,8 @@ import type { RequirementWorkflowRead } from "./requirementWorkflowRead";
  * 本人が読む承認対象と前回の開発基準。
  */
 export interface RequirementFormalApprovalDecisionPreview {
-  request: RequirementWorkflowRead;
+  can_decide: boolean;
   previous_baseline: RequirementWorkflowRead | null;
   release_digest: string;
-  can_decide: boolean;
+  request: RequirementWorkflowRead;
 }

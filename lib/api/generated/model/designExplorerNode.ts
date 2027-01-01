@@ -10,12 +10,12 @@ import type { DesignExplorerNodeKind } from "./designExplorerNodeKind";
  * 分類ツリーで必要な識別子と所属だけを取得する。
  */
 export interface DesignExplorerNode {
-  id: number;
-  kind: DesignExplorerNodeKind;
-  title: string;
-  identifier: string;
-  subtype: string;
   collection_id: string | null;
   group_ids: string[];
+  id: number;
+  identifier: string;
+  kind: DesignExplorerNodeKind;
+  subtype: string;
   tags: string[];
+  title: string;
 }

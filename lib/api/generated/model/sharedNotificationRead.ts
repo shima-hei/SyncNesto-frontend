@@ -13,19 +13,19 @@ import type { SharedNotificationReadType } from "./sharedNotificationReadType";
  * 内部通知IDや内部本文を含めない本人向け投影。
  */
 export interface SharedNotificationRead {
-  id: string;
-  type: SharedNotificationReadType;
+  action: SharedNotificationReadAction;
   approval_id: string;
+  authorization_revision: string;
+  can_decide: boolean;
+  created_at: string;
+  current_status: SharedNotificationReadCurrentStatus;
+  expires_at: string;
+  id: string;
+  is_read: boolean;
   publication_id: string;
+  read_at: string | null;
+  requester_name: string;
   target_kind: SharedNotificationReadTargetKind;
   title: string;
-  requester_name: string;
-  action: SharedNotificationReadAction;
-  current_status: SharedNotificationReadCurrentStatus;
-  can_decide: boolean;
-  is_read: boolean;
-  read_at: string | null;
-  created_at: string;
-  expires_at: string;
-  authorization_revision: string;
+  type: SharedNotificationReadType;
 }

@@ -9,7 +9,7 @@
  * 既存不具合タスクとの関連を作る。
  */
 export interface TestCaseIssueCreate {
+  origin_execution_id?: string | null;
   /** @exclusiveMinimum 0 */
   task_id: number;
-  origin_execution_id?: string | null;
 }

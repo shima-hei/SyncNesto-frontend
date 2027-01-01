@@ -12,14 +12,14 @@ import type { PublicFile } from "./publicFile";
  * 保存前の要約。全文確認は保存後の分割取得で行う。
  */
 export interface PublicationPreview {
-  title: string;
+  byte_size: number;
+  excluded_metadata: string[];
+  files: PublicFile[];
+  node_count: number;
+  node_counts: PublicationPreviewNodeCounts;
   projection_version: PublicationPreviewProjectionVersion;
   public_digest: string;
   source_manifest_digest: string;
-  node_count: number;
-  node_counts: PublicationPreviewNodeCounts;
-  byte_size: number;
-  files: PublicFile[];
-  excluded_metadata: string[];
   state?: "not_saved";
+  title: string;
 }

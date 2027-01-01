@@ -8,9 +8,9 @@ import type { SpecificationProxyApprovalRead } from "./specificationProxyApprova
 import type { SpecificationRevisionReadSnapshot } from "./specificationRevisionReadSnapshot";
 
 export interface SpecificationRevisionRead {
-  number: number;
-  snapshot: SpecificationRevisionReadSnapshot;
-  created_by: number;
   created_at: string;
+  created_by: number;
+  number: number;
   proxy_approval?: SpecificationProxyApprovalRead | null;
+  snapshot: SpecificationRevisionReadSnapshot;
 }

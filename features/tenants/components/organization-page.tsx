@@ -39,22 +39,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import type { TenantMemberRead } from "@/lib/api/generated/model";
 import {
-  addMemberTenantsCurrentMembersPost,
-  createUserTenantsCurrentUsersPost,
   listMembersTenantsCurrentMembersGet,
   removeMemberTenantsCurrentMembersUserIdDelete,
   updateMemberTenantsCurrentMembersUserIdPatch,
   updateTenantTenantsCurrentPatch,
 } from "@/lib/api/generated/tenants/tenants";
+import {
+  createInvitationTenantsCurrentInvitationsPost,
+  listInvitationsTenantsCurrentInvitationsGet,
+} from "@/lib/api/generated/tenant-invitations/tenant-invitations";
 import { TenantAdminGuard, useTenant } from "../providers/tenant-provider";
 import { MemberAccountActions } from "./member-account-actions";
 import { MembershipList } from "./membership-list";
 import { MemberName } from "./member-name";
 import { MemberDetailDialog } from "./member-detail-dialog";
+import { OrganizationInvitations } from "./organization-invitations";
 import { TENANT_ROLE_LABELS } from "../constants/roles";
 
 type Role = keyof typeof TENANT_ROLE_LABELS;
-const TABS = ["members", "settings"] as const;
+const TABS = ["members", "invitations", "settings"] as const;
 
 const memberColumns = listColumns<
   TenantMemberRead,
@@ -112,6 +115,16 @@ function OrganizationContent() {
     queryFn: ({ signal }) => listMembersTenantsCurrentMembersGet({ signal }),
     retry: false,
   });
+  const invitationsKey = ["tenant", tenant?.id, "invitations"];
+  const invitations = useQuery({
+    queryKey: invitationsKey,
+    queryFn: ({ signal }) =>
+      listInvitationsTenantsCurrentInvitationsGet({ signal }),
+    retry: false,
+  });
+  const waiting = invitations.data?.filter(
+    (row) => row.status === "pending",
+  ).length;
   const [tab, setTab] = useUrlTabState({
     values: TABS,
     defaultValue: "members",
@@ -133,9 +146,7 @@ function OrganizationContent() {
     "移動すると、編集中の名前は保存されません。",
     savingName,
   );
-  const [edit, setEdit] = useState<TenantMemberRead | "add" | "new" | null>(
-    null,
-  );
+  const [edit, setEdit] = useState<TenantMemberRead | "invite" | null>(null);
   const [removing, setRemoving] = useState<TenantMemberRead | null>(null);
   const [savingMember, setSavingMember] = useState(false);
   const remove = useMutation({
@@ -167,7 +178,7 @@ function OrganizationContent() {
               <Link href="/organization/audit-logs">監査ログ</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/projects/management">プロジェクト管理</Link>
+              <Link href="/projects/management">案件管理</Link>
             </Button>
           </>
         }
@@ -175,6 +186,10 @@ function OrganizationContent() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="members">メンバー</TabsTrigger>
+          <TabsTrigger value="invitations" disabled={renaming}>
+            招待中
+            {waiting ? `（${waiting}）` : null}
+          </TabsTrigger>
           <TabsTrigger value="settings" disabled={renaming}>
             組織設定
           </TabsTrigger>
@@ -189,10 +204,7 @@ function OrganizationContent() {
               案件ごとの権限は、各案件のメンバー管理で設定します。
             </p>
             <div className="flex flex-wrap gap-2" inert={renaming}>
-              <Button variant="outline" onClick={() => setEdit("add")}>
-                登録済みユーザーを追加
-              </Button>
-              <Button onClick={() => setEdit("new")}>新規ユーザー登録</Button>
+              <Button onClick={() => setEdit("invite")}>メンバーを招待</Button>
             </div>
           </div>
           {members.isPending ? (
@@ -272,6 +284,21 @@ function OrganizationContent() {
             </MembershipList>
           )}
         </TabsContent>
+        <TabsContent
+          value="invitations"
+          className="flex min-w-0 flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              本人が承諾すると、メンバーに加わります。
+            </p>
+            <Button onClick={() => setEdit("invite")}>メンバーを招待</Button>
+          </div>
+          <OrganizationInvitations
+            invitations={invitations}
+            queryKey={invitationsKey}
+          />
+        </TabsContent>
         <TabsContent value="settings">
           <OrganizationSettings />
         </TabsContent>
@@ -306,15 +333,11 @@ function OrganizationContent() {
         <DialogContent className="max-h-[85svh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {edit === "new"
-                ? "新規ユーザー登録"
-                : edit === "add"
-                  ? "登録済みユーザーを追加"
-                  : "所属を編集"}
+              {edit === "invite" ? "メンバーを招待" : "所属を編集"}
             </DialogTitle>
             <DialogDescription>
-              {edit === "new"
-                ? "登録したメールアドレスへ、本人がパスワードを設定するためのリンクを送ります。"
+              {edit === "invite"
+                ? "入力したメールアドレスへ招待を送ります。本人が承諾するまで、組織には参加しません。"
                 : "メール・パスワードは共通のログイン情報です。ここでは組織内の情報を管理します。"}
             </DialogDescription>
           </DialogHeader>
@@ -328,6 +351,7 @@ function OrganizationContent() {
               busy={savingMember}
               onSaved={() => {
                 void client.invalidateQueries({ queryKey: key });
+                void client.invalidateQueries({ queryKey: invitationsKey });
                 refreshChoices();
               }}
               onClose={() => setEdit(null)}
@@ -361,7 +385,7 @@ function RoleSelect({
   const { tenant } = useTenant();
   return (
     <Field>
-      <FieldLabel htmlFor="member-role">組織Role</FieldLabel>
+      <FieldLabel htmlFor="member-role">組織内の役割</FieldLabel>
       <Select value={value} onValueChange={(value) => onChange(value as Role)}>
         <SelectTrigger id="member-role">
           <SelectValue />
@@ -392,7 +416,7 @@ function MemberForm({
   onBusy,
   busy,
 }: {
-  mode: TenantMemberRead | "add" | "new";
+  mode: TenantMemberRead | "invite";
   onSaved: () => void;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
@@ -412,13 +436,13 @@ function MemberForm({
         position: String(form.get("position") ?? "") || null,
         role_key: role,
       };
-      if (mode === "add") {
-        await addMemberTenantsCurrentMembersPost({ email, role_key: role });
-        return null;
-      }
-      if (mode === "new")
-        return (await createUserTenantsCurrentUsersPost({ email, ...profile }))
-          .email_delivery;
+      if (mode === "invite")
+        return (
+          await createInvitationTenantsCurrentInvitationsPost({
+            email,
+            ...profile,
+          })
+        ).email_delivery;
       await updateMemberTenantsCurrentMembersUserIdPatch(mode.user_id, {
         ...profile,
         version: mode.version,
@@ -432,7 +456,7 @@ function MemberForm({
       if (delivery === "failed") return;
       toast.success(
         delivery === "sent"
-          ? "登録し、本人へ設定メールを送信しました"
+          ? "招待メールを送信しました"
           : delivery === "skipped"
             ? "登録しました（デモのためメールは送信しません）"
             : "保存しました",
@@ -449,7 +473,7 @@ function MemberForm({
     return (
       <div className="flex flex-col gap-3">
         <p role="alert" className="text-sm">
-          ユーザーは登録済みですが、設定メールを送信できませんでした。時間をおいてから、メンバー一覧の編集画面で「パスワード再設定メールを送る」を押してください。
+          招待は作成しましたが、メールを送信できませんでした。時間をおいてから、「招待中」のタブで「再送」を押してください。
         </p>
         <Button onClick={onClose}>確認して閉じる</Button>
       </div>
@@ -463,31 +487,27 @@ function MemberForm({
           ) : (
             <TextField
               name="email"
-              label="メールアドレス（完全一致）"
+              label="メールアドレス"
               type="email"
               required
             />
           )}
-          {mode !== "add" ? (
-            <>
-              <TextField
-                name="display_name"
-                label="組織内の表示名"
-                defaultValue={member?.display_name}
-                required
-              />
-              <TextField
-                name="department"
-                label="部署"
-                defaultValue={member?.department ?? ""}
-              />
-              <TextField
-                name="position"
-                label="役職"
-                defaultValue={member?.position ?? ""}
-              />
-            </>
-          ) : null}
+          <TextField
+            name="display_name"
+            label="組織内の表示名"
+            defaultValue={member?.display_name}
+            required
+          />
+          <TextField
+            name="department"
+            label="部署"
+            defaultValue={member?.department ?? ""}
+          />
+          <TextField
+            name="position"
+            label="役職"
+            defaultValue={member?.position ?? ""}
+          />
           <RoleSelect value={role} onChange={setRole} />
           {member ? (
             <Field>
@@ -521,7 +541,13 @@ function MemberForm({
             キャンセル
           </Button>
           <Button disabled={busy || mutation.isPending}>
-            {mutation.isPending ? "保存中…" : "保存"}
+            {mode === "invite"
+              ? mutation.isPending
+                ? "送信中…"
+                : "招待を送る"
+              : mutation.isPending
+                ? "保存中…"
+                : "保存"}
           </Button>
         </div>
       </form>

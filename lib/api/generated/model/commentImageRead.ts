@@ -6,9 +6,9 @@
  */
 
 export interface CommentImageRead {
+  byte_size: number;
+  content_type: string;
+  filename: string;
   id: string;
   project_id: number;
-  filename: string;
-  content_type: string;
-  byte_size: number;
 }

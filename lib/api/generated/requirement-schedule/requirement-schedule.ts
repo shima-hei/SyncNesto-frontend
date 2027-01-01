@@ -93,10 +93,19 @@ export const getReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQu
     projectId: number,
     params?: ReadRequirementScheduleProjectsProjectIdRequirementScheduleGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-schedule`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQueryOptions =
@@ -160,7 +169,17 @@ export const getReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQueryResult =
@@ -222,7 +241,15 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最初はmetadata_onlyで利用可否だけを確認できる。
@@ -270,7 +297,15 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最初はmetadata_onlyで利用可否だけを確認できる。
@@ -302,7 +337,15 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最初はmetadata_onlyで利用可否だけを確認できる。
@@ -334,7 +377,15 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQueryOptions(
@@ -346,7 +397,17 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementScheduleProjectsProjectIdRequirementScheduleGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

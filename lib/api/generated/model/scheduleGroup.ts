@@ -10,11 +10,11 @@ import type { ScheduleTask } from "./scheduleTask";
  * 同じTaskを参照できる要件行。
  */
 export interface ScheduleGroup {
-  id: number;
   document_id: number;
+  has_more: boolean;
+  id: number;
   requirement_code: string;
-  title: string;
   task_count: number;
   tasks: ScheduleTask[];
-  has_more: boolean;
+  title: string;
 }

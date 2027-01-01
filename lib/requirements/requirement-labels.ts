@@ -28,11 +28,18 @@ export const getSelectableRequirementStatusOptions = (
   );
 
 export const REQUIREMENT_PRIORITY_OPTIONS = [
-  { value: "must", label: "Must" },
-  { value: "should", label: "Should" },
-  { value: "could", label: "Could" },
-  { value: "won't", label: "Won't" },
+  { value: "must", label: "必須" },
+  { value: "should", label: "推奨" },
+  { value: "could", label: "任意" },
+  { value: "won't", label: "対象外" },
 ] as const;
+
+/** 入力の選択肢にはないが、APIやMCPから保存されうる優先度。表示だけに使う。 */
+const LEGACY_PRIORITY_LABELS = new Map([
+  ["high", "高"],
+  ["medium", "中"],
+  ["low", "低"],
+]);
 
 export const REQUIREMENT_TYPE_OPTIONS = [
   { value: "business", label: "業務要件" },
@@ -72,6 +79,7 @@ export const getRequirementPriorityLabel = (priority?: string | null) => {
   return (
     REQUIREMENT_PRIORITY_OPTIONS.find((option) => option.value === priority)
       ?.label ??
+    LEGACY_PRIORITY_LABELS.get(priority ?? "") ??
     priority ??
     "-"
   );

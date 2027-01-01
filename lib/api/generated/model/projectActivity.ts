@@ -6,13 +6,13 @@
  */
 
 export interface ProjectActivity {
-  kind: string;
   action: string;
-  code: string;
-  title: string;
   actor_name?: string | null;
+  code: string;
+  design_id?: number | null;
+  document_id?: number | null;
+  kind: string;
   occurred_at: string;
   target_id: string;
-  document_id?: number | null;
-  design_id?: number | null;
+  title: string;
 }

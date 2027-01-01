@@ -11,11 +11,11 @@ import type { ArtifactSource } from "./artifactSource";
  * 確認済みの構成hashと再送用IDを指定する。
  */
 export interface ArtifactCreateRequest {
-  source: ArtifactSource;
+  /** @pattern ^[a-f0-9]{64}$ */
+  expected_scope_digest: string;
   /** @maxItems 100 */
   included_sources?: ArtifactSource[];
   projection_version?: ArtifactCreateRequestProjectionVersion;
   request_id: string;
-  /** @pattern ^[a-f0-9]{64}$ */
-  expected_scope_digest: string;
+  source: ArtifactSource;
 }

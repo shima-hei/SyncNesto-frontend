@@ -12,34 +12,34 @@ import type { WireframePartContentLayout } from "./wireframePartContentLayout";
  */
 export interface WireframePartContent {
   /**
-   * @minimum 12
-   * @maximum 10000
+   * @minimum 1
+   * @maximum 20
    */
-  width: number;
-  /**
-   * @minimum 12
-   * @maximum 10000
-   */
-  height: number;
-  layout?: WireframePartContentLayout;
+  columns?: number;
   /**
    * @minimum 0
    * @maximum 200
    */
   gap?: number;
   /**
-   * @minimum 0
-   * @maximum 200
+   * @minimum 12
+   * @maximum 10000
    */
-  padding?: number;
-  /**
-   * @minimum 1
-   * @maximum 20
-   */
-  columns?: number;
+  height: number;
   /**
    * @minItems 1
    * @maxItems 199
    */
   layers: WireframeLayer[];
+  layout?: WireframePartContentLayout;
+  /**
+   * @minimum 0
+   * @maximum 200
+   */
+  padding?: number;
+  /**
+   * @minimum 12
+   * @maximum 10000
+   */
+  width: number;
 }

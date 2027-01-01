@@ -85,7 +85,12 @@ export const listGuestProjectsSharedProjectsGet = async (
 export const getListGuestProjectsSharedProjectsGetQueryKey = (
   params?: ListGuestProjectsSharedProjectsGetParams,
 ) => {
-  return [`/shared/projects`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/shared/projects`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListGuestProjectsSharedProjectsGetQueryOptions = <
@@ -119,7 +124,13 @@ export const getListGuestProjectsSharedProjectsGetQueryOptions = <
     Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListGuestProjectsSharedProjectsGetQueryResult = NonNullable<
@@ -157,7 +168,11 @@ export function useListGuestProjectsSharedProjectsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 現在参加している案件だけを取得する。
@@ -188,7 +203,11 @@ export function useListGuestProjectsSharedProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 現在参加している案件だけを取得する。
@@ -211,7 +230,11 @@ export function useListGuestProjectsSharedProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 現在参加している案件だけを取得する。
@@ -234,7 +257,11 @@ export function useListGuestProjectsSharedProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListGuestProjectsSharedProjectsGetQueryOptions(
     params,
@@ -244,7 +271,13 @@ export function useListGuestProjectsSharedProjectsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -275,7 +308,12 @@ export const getGuestProjectSharedProjectsParticipationIdGet = async (
 export const getGetGuestProjectSharedProjectsParticipationIdGetQueryKey = (
   participationId: string,
 ) => {
-  return [`/shared/projects/${participationId}`] as const;
+  const queryKey = [`/shared/projects/${participationId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getGetGuestProjectSharedProjectsParticipationIdGetQueryOptions = <
@@ -321,7 +359,15 @@ export const getGetGuestProjectSharedProjectsParticipationIdGetQueryOptions = <
     Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>
+      >,
+      TError
+    >;
+  };
 };
 
 export type GetGuestProjectSharedProjectsParticipationIdGetQueryResult =
@@ -368,7 +414,11 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
+    TError
+  >;
 };
 /**
  * 公開用に設定した項目だけを取得する。
@@ -407,7 +457,11 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
+    TError
+  >;
 };
 /**
  * 公開用に設定した項目だけを取得する。
@@ -434,7 +488,11 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
+    TError
+  >;
 };
 /**
  * 公開用に設定した項目だけを取得する。
@@ -461,7 +519,11 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getGetGuestProjectSharedProjectsParticipationIdGetQueryOptions(
@@ -472,7 +534,15 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -10,20 +10,20 @@ import type { IssueSummaryRead } from "./issueSummaryRead";
  * 最新ケース状態だけを用いた集計。
  */
 export interface TestProgressRead {
+  blocked: number;
   design_id: number;
+  failed: number;
+  failed_without_issue: number;
+  in_progress: number;
+  issue_count: number;
+  issues: IssueSummaryRead[];
+  ng_denominator: number;
+  ng_numerator: number;
+  not_applicable: number;
+  not_run: number;
+  passed: number;
+  progress_denominator: number;
+  progress_numerator: number;
   target_feature: string | null;
   total: number;
-  not_run: number;
-  in_progress: number;
-  passed: number;
-  failed: number;
-  blocked: number;
-  not_applicable: number;
-  progress_numerator: number;
-  progress_denominator: number;
-  ng_numerator: number;
-  ng_denominator: number;
-  issue_count: number;
-  failed_without_issue: number;
-  issues: IssueSummaryRead[];
 }

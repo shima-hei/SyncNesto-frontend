@@ -34,7 +34,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -48,11 +54,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -246,9 +254,18 @@ export const previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet 
 
 export const getPreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGetQueryKey =
   (projectId: number, phaseId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/phases/${phaseId}/archive-preview`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGetQueryOptions =
@@ -316,7 +333,17 @@ export const getPreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewG
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGetQueryResult =
@@ -373,7 +400,15 @@ export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePrevi
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Phase Archive */
 export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet<
@@ -418,7 +453,15 @@ export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePrevi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Phase Archive */
 export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet<
@@ -447,7 +490,15 @@ export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePrevi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Phase Archive */
 export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet<
@@ -476,7 +527,15 @@ export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePrevi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGetQueryOptions(
@@ -488,7 +547,17 @@ export function usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePrevi
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof previewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

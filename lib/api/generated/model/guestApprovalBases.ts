@@ -11,9 +11,9 @@ import type { GuestApprovalBasis } from "./guestApprovalBasis";
  * 分割した根拠と全体digest。
  */
 export interface GuestApprovalBases {
-  items: GuestApprovalBasis[];
-  total: number;
   counts: GuestApprovalBasesCounts;
-  scope_digest: string;
+  items: GuestApprovalBasis[];
   next_cursor: string | null;
+  scope_digest: string;
+  total: number;
 }

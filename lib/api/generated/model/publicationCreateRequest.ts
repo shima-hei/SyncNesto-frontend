@@ -10,12 +10,12 @@ import type { PublicationCreateRequestProjectionVersion } from "./publicationCre
  * プレビューで確認した公開本文と内部対応のdigestを指定する。
  */
 export interface PublicationCreateRequest {
-  release_id: string;
-  preservation_id?: string | null;
-  projection_version?: PublicationCreateRequestProjectionVersion;
-  request_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_public_digest: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_source_manifest_digest: string;
+  preservation_id?: string | null;
+  projection_version?: PublicationCreateRequestProjectionVersion;
+  release_id: string;
+  request_id: string;
 }

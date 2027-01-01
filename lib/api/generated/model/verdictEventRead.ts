@@ -7,11 +7,11 @@
 import type { VerdictEventReadSnapshot } from "./verdictEventReadSnapshot";
 
 export interface VerdictEventRead {
-  id: string;
-  version: number;
-  event: string;
   actor_name: string;
   created_at: string;
+  event: string;
+  id: string;
   reason: string;
   snapshot: VerdictEventReadSnapshot;
+  version: number;
 }

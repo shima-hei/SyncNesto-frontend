@@ -11,13 +11,13 @@ import type { RequirementRevisionReadBeforeValue } from "./requirementRevisionRe
  * 要件改訂履歴読み取り時に返すschema。
  */
 export interface RequirementRevisionRead {
+  after_value?: RequirementRevisionReadAfterValue;
+  before_value?: RequirementRevisionReadBeforeValue;
+  change_summary?: string | null;
+  changed_by?: number | null;
+  created_at: string;
   id: number;
+  reason?: string | null;
   requirement_id: number;
   version: number;
-  changed_by?: number | null;
-  change_summary?: string | null;
-  before_value?: RequirementRevisionReadBeforeValue;
-  after_value?: RequirementRevisionReadAfterValue;
-  reason?: string | null;
-  created_at: string;
 }

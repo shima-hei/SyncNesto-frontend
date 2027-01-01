@@ -6,7 +6,7 @@
  */
 
 export interface GroupRemovalImpact {
-  version: number;
-  members: number;
   children: number;
+  members: number;
+  version: number;
 }

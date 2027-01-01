@@ -12,36 +12,36 @@ import type { DocumentPreviewQuotePreviewTargetType } from "./documentPreviewQuo
  */
 export interface DocumentPreviewQuote {
   anchor_format: "rendered-text-v1";
-  scope: "document_preview";
-  source_view: "requirement_document_overview_tab";
-  preview_target_type: DocumentPreviewQuotePreviewTargetType;
-  preview_target_id: number | null;
   /** @exclusiveMinimum 0 */
   document_id: number;
   /** @exclusiveMinimum 0 */
   document_version: number;
-  section_id?: number | null;
-  section_version?: number | null;
+  /** @exclusiveMinimum 0 */
+  end_offset: number;
   field: DocumentPreviewQuoteField;
   /** @maxLength 1000 */
   label: string;
+  offset_unit: "unicode_code_point";
+  /** @maxLength 48 */
+  prefix: string;
+  preview_target_id: number | null;
+  preview_target_type: DocumentPreviewQuotePreviewTargetType;
   /**
    * @minLength 1
    * @maxLength 1000
    */
   quote: string;
+  scope: "document_preview";
+  section_id?: number | null;
+  section_version?: number | null;
   /**
    * @minLength 1
    * @maxLength 150000
    */
   source_value: string;
+  source_view: "requirement_document_overview_tab";
   /** @minimum 0 */
   start_offset: number;
-  /** @exclusiveMinimum 0 */
-  end_offset: number;
-  offset_unit: "unicode_code_point";
-  /** @maxLength 48 */
-  prefix: string;
   /** @maxLength 48 */
   suffix: string;
 }

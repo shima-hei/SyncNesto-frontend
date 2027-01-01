@@ -11,18 +11,18 @@ import type { MyWaitingItemType } from "./myWaitingItemType";
  * 本人が出したもののうち、相手の対応を待つもの。
  */
 export interface MyWaitingItem {
-  type: MyWaitingItemType;
-  kind: MyWaitingItemKind;
+  code: string | null;
+  due_date: string | null;
   id: string;
+  kind: MyWaitingItemKind;
+  participant_count: number;
+  pending_count: number;
+  person_name: string | null;
   project_id: number;
   project_name: string;
-  code: string | null;
-  title: string;
-  status: string | null;
-  due_date: string | null;
-  person_name: string | null;
-  pending_count: number;
-  participant_count: number;
-  waiting_days: number;
   request_id: string | null;
+  status: string | null;
+  title: string;
+  type: MyWaitingItemType;
+  waiting_days: number;
 }

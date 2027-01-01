@@ -23,4 +23,6 @@ export const NotificationType = {
   qa_returned: "qa_returned",
   qa_resolved: "qa_resolved",
   design_proxy_approved: "design_proxy_approved",
+  qa_due: "qa_due",
+  todo_due: "todo_due",
 } as const;

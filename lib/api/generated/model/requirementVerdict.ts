@@ -7,13 +7,13 @@
 import type { RequirementVerdictComparison } from "./requirementVerdictComparison";
 
 export interface RequirementVerdict {
-  requirement_id: number;
-  state: string;
-  result?: string | null;
-  request_id?: string | null;
-  plan_version?: number | null;
-  subject_digest?: string | null;
   comparison?: RequirementVerdictComparison;
   files_last_checked_at?: string | null;
   files_rechecked?: boolean;
+  plan_version?: number | null;
+  request_id?: string | null;
+  requirement_id: number;
+  result?: string | null;
+  state: string;
+  subject_digest?: string | null;
 }

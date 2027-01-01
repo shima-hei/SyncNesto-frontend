@@ -19,7 +19,8 @@ import {
 import { fileUploadMetadata, uploadWithPlan } from "@/lib/api/file-upload";
 import { CommentIconButton } from "./comment-thread-actions";
 
-type ImageKind = "task" | "requirement" | "specification" | "test_design";
+type ImageKind =
+  "task" | "requirement" | "specification" | "test_design" | "qa";
 type PendingImage = {
   file: File;
   preview: string;

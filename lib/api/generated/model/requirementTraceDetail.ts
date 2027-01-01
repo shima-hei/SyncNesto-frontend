@@ -11,22 +11,22 @@ import type { TraceFacet } from "./traceFacet";
  * 選択した1要件の抜粋と、上限付きの関連。
  */
 export interface RequirementTraceDetail {
-  id: number;
-  document_id: number;
-  document_code: string;
-  document_title: string;
-  requirement_code: string;
-  title: string;
-  version: number;
-  status: string;
-  designs: TraceFacet;
-  tasks: TraceFacet;
-  test_items: TraceFacet;
-  agreement_state?: "not_evaluated";
-  execution_state?: "not_evaluated";
-  description: string | null;
-  description_truncated: boolean;
   acceptance_criteria: string | null;
   acceptance_criteria_truncated: boolean;
+  agreement_state?: "not_evaluated";
   capabilities: TraceCapabilities;
+  description: string | null;
+  description_truncated: boolean;
+  designs: TraceFacet;
+  document_code: string;
+  document_id: number;
+  document_title: string;
+  execution_state?: "not_evaluated";
+  id: number;
+  requirement_code: string;
+  status: string;
+  tasks: TraceFacet;
+  test_items: TraceFacet;
+  title: string;
+  version: number;
 }

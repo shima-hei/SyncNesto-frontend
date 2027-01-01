@@ -11,6 +11,6 @@
 export interface DocumentListItem {
   id: number;
   title: string;
-  version: number;
   updated_at: string;
+  version: number;
 }

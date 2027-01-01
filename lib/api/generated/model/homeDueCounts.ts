@@ -10,7 +10,7 @@ import type { HomeDueDay } from "./homeDueDay";
  * 期限別の件数。3つの区分の合計は、HOMEに出す対象の全件数と一致する。
  */
 export interface HomeDueCounts {
-  overdue: number;
   days: HomeDueDay[];
   later_or_none: number;
+  overdue: number;
 }

@@ -11,16 +11,16 @@ import type { PublicationGrantReadStatus } from "./publicationGrantReadStatus";
  * 内部だけの宛先と許可履歴。
  */
 export interface PublicationGrantRead {
-  id: string;
-  participation_id: string;
-  display_label: string;
-  status: PublicationGrantReadStatus;
-  effective_status: PublicationGrantReadEffectiveStatus;
-  expires_at: string;
-  version: number;
-  download_allowed: boolean | null;
   comment_allowed: boolean;
   decision_only: boolean;
-  revoked_at: string | null;
+  display_label: string;
+  download_allowed: boolean | null;
+  effective_status: PublicationGrantReadEffectiveStatus;
+  expires_at: string;
+  id: string;
+  participation_id: string;
   revocation_reason: string | null;
+  revoked_at: string | null;
+  status: PublicationGrantReadStatus;
+  version: number;
 }

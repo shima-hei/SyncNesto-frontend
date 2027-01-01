@@ -99,7 +99,7 @@ test("breadcrumbs use daily and management labels without duplicate project hier
     getBreadcrumbItems("/projects/joined")
       .map((item) => item.label)
       .join(","),
-    "プロジェクト",
+    "案件",
   );
   const detail = getBreadcrumbItems("/projects/joined/7/tasks/12");
   assert.equal(detail[0].href, "/projects/joined");
@@ -108,7 +108,7 @@ test("breadcrumbs use daily and management labels without duplicate project hier
     getBreadcrumbItems("/projects/management")
       .map((item) => item.label)
       .join(","),
-    "現在の組織,プロジェクト管理",
+    "現在の組織,案件管理",
   );
   assert.equal(
     getBreadcrumbItems("/system/users")
@@ -125,7 +125,7 @@ test("詳細のパンくずは内部IDを表示せず、名称を取得する対
     ["requirements/11/items/21", "要件詳細", "requirement", 21],
     ["specifications/31", "設計書詳細", "specification", 31],
     ["test-designs/41", "テスト設計書詳細", "test-design", 41],
-    ["documents/61", "ドキュメント詳細", "document", 61],
+    ["documents/61", "資料詳細", "document", 61],
   ]) {
     const items = getBreadcrumbItems(`/projects/joined/7/${path}`);
     assert.equal(items.at(-1).label, label);

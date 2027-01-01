@@ -8,9 +8,9 @@ import type { ApiMergeScreen } from "./apiMergeScreen";
 import type { SpecificationListItem } from "./specificationListItem";
 
 export interface ApiMergePlan {
+  fingerprint: string;
+  manual_references: SpecificationListItem[];
+  screens: ApiMergeScreen[];
   source: SpecificationListItem;
   target: SpecificationListItem;
-  screens: ApiMergeScreen[];
-  manual_references: SpecificationListItem[];
-  fingerprint: string;
 }

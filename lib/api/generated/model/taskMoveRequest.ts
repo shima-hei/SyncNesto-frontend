@@ -9,8 +9,8 @@
  * ボード上のタスク移動リクエストで受け取るschema。
  */
 export interface TaskMoveRequest {
-  status: string;
-  sort_order: number;
-  version: number;
   change_reason?: string | null;
+  sort_order: number;
+  status: string;
+  version: number;
 }

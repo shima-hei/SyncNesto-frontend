@@ -11,17 +11,17 @@ import type { RequirementReviewThreadReadStatus } from "./requirementReviewThrea
  * 固定版の対象とレビュー指摘の状態。
  */
 export interface RequirementReviewThreadRead {
-  id: string;
-  request_id: string;
-  node_id: string;
-  author_id: number;
   assignee_id: number | null;
-  kind: RequirementReviewThreadReadKind;
-  status: RequirementReviewThreadReadStatus;
+  author_id: number;
+  body: string;
+  created_at: string;
   field: string | null;
+  id: string;
+  kind: RequirementReviewThreadReadKind;
+  node_id: string;
   quote: string | null;
   quote_start: number | null;
-  body: string;
+  request_id: string;
+  status: RequirementReviewThreadReadStatus;
   version: number;
-  created_at: string;
 }

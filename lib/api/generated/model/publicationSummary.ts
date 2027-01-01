@@ -12,15 +12,15 @@ import type { PublicationSummaryState } from "./publicationSummaryState";
  * 社内一覧専用。公開状態と顧客承認状態を混同しない。
  */
 export interface PublicationSummary {
-  id: string;
-  title: string;
-  projection_version: PublicationSummaryProjectionVersion;
-  public_digest: string;
-  source_kinds: PublicationSummarySourceKindsItem[];
-  node_count: number;
   byte_size: number;
   captured_at: string;
   created_at: string;
-  state?: PublicationSummaryState;
+  id: string;
+  node_count: number;
+  projection_version: PublicationSummaryProjectionVersion;
+  public_digest: string;
   publication_version?: number;
+  source_kinds: PublicationSummarySourceKindsItem[];
+  state?: PublicationSummaryState;
+  title: string;
 }

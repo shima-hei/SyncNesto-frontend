@@ -128,7 +128,7 @@ export function ProjectMembersTable({
             ),
           },
           role: {
-            label: "プロジェクト内の役割",
+            label: "案件内の役割",
             width: 332,
             required: true,
             text: ({ member }) => getProjectRoleLabel(member.role.key),
@@ -168,7 +168,7 @@ export function ProjectMembersTable({
               )
             : undefined
         }
-        emptyMessage="プロジェクトメンバーが登録されていません。"
+        emptyMessage="案件メンバーが登録されていません。"
       />
 
       {canManageMembers ? (

@@ -12,8 +12,8 @@
  * 期限なしのToDoはtodo_openにだけ含める（Q-07）。
  */
 export interface HomeQaTodoSummary {
-  todo_open: number;
-  todo_due: number;
   qa_awaiting_answer: number;
   qa_awaiting_confirmation: number;
+  todo_due: number;
+  todo_open: number;
 }

@@ -10,6 +10,6 @@ import type { OpenApiChange } from "./openApiChange";
  * 取込差分と反映件数。
  */
 export interface OpenApiResult {
-  changes: OpenApiChange[];
   applied?: number;
+  changes: OpenApiChange[];
 }

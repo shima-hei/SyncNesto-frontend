@@ -36,7 +36,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -50,11 +56,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -82,6 +90,280 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getListUsersUsersGetUrl = (params?: ListUsersUsersGetParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/users?${stringifiedParams}`
+    : `/users`;
+};
+
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export const listUsersUsersGet = async (
+  params?: ListUsersUsersGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<UserListResponse> => {
+  return apiClient<UserListResponse>(getListUsersUsersGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUsersUsersGetQueryKey = (
+  params?: ListUsersUsersGetParams,
+) => {
+  const queryKey = [`/users`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListUsersUsersGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListUsersUsersGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listUsersUsersGet>>
+  > = ({ signal }) => listUsersUsersGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListUsersUsersGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUsersUsersGet>>
+>;
+export type ListUsersUsersGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ListUsersUsersGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersUsersGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersUsersGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getListUsersUsersGetQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getCreateUserUsersPostUrl = () => {
   return `/users`;
@@ -201,588 +483,6 @@ export const useCreateUserUsersPost = <
     queryClient,
   );
 };
-export const getListUsersUsersGetUrl = (params?: ListUsersUsersGetParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/users?${stringifiedParams}`
-    : `/users`;
-};
-
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export const listUsersUsersGet = async (
-  params?: ListUsersUsersGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<UserListResponse> => {
-  return apiClient<UserListResponse>(getListUsersUsersGetUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListUsersUsersGetQueryKey = (
-  params?: ListUsersUsersGetParams,
-) => {
-  return [`/users`, ...(params ? [params] : [])] as const;
-};
-
-export const getListUsersUsersGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListUsersUsersGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listUsersUsersGet>>
-  > = ({ signal }) => listUsersUsersGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listUsersUsersGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListUsersUsersGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listUsersUsersGet>>
->;
-export type ListUsersUsersGetQueryError = ErrorType<HTTPValidationError>;
-
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: undefined | ListUsersUsersGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listUsersUsersGet>>,
-          TError,
-          Awaited<ReturnType<typeof listUsersUsersGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listUsersUsersGet>>,
-          TError,
-          Awaited<ReturnType<typeof listUsersUsersGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getListUsersUsersGetQueryOptions(params, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadUserUsersUserIdGetUrl = (userId: number) => {
-  return `/users/${userId}`;
-};
-
-/**
- * ユーザーを取得する。
- *
- * Args:
- *     user_id: 取得対象ユーザーID。
- *     db: DBセッション。
- *
- * Returns:
- *     取得されたユーザー。
- * @summary Read User
- */
-export const readUserUsersUserIdGet = async (
-  userId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<UserRead> => {
-  return apiClient<UserRead>(getReadUserUsersUserIdGetUrl(userId), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getReadUserUsersUserIdGetQueryKey = (userId: number) => {
-  return [`/users/${userId}`] as const;
-};
-
-export const getReadUserUsersUserIdGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  userId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getReadUserUsersUserIdGetQueryKey(userId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readUserUsersUserIdGet>>
-  > = ({ signal }) =>
-    readUserUsersUserIdGet(userId, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: userId !== null && userId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ReadUserUsersUserIdGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof readUserUsersUserIdGet>>
->;
-export type ReadUserUsersUserIdGetQueryError = ErrorType<HTTPValidationError>;
-
-/**
- * ユーザーを取得する。
- *
- * Args:
- *     user_id: 取得対象ユーザーID。
- *     db: DBセッション。
- *
- * Returns:
- *     取得されたユーザー。
- * @summary Read User
- */
-export function useReadUserUsersUserIdGet<
-  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  userId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readUserUsersUserIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザーを取得する。
- *
- * Args:
- *     user_id: 取得対象ユーザーID。
- *     db: DBセッション。
- *
- * Returns:
- *     取得されたユーザー。
- * @summary Read User
- */
-export function useReadUserUsersUserIdGet<
-  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  userId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readUserUsersUserIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザーを取得する。
- *
- * Args:
- *     user_id: 取得対象ユーザーID。
- *     db: DBセッション。
- *
- * Returns:
- *     取得されたユーザー。
- * @summary Read User
- */
-export function useReadUserUsersUserIdGet<
-  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  userId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザーを取得する。
- *
- * Args:
- *     user_id: 取得対象ユーザーID。
- *     db: DBセッション。
- *
- * Returns:
- *     取得されたユーザー。
- * @summary Read User
- */
-export function useReadUserUsersUserIdGet<
-  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  userId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getReadUserUsersUserIdGetQueryOptions(userId, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateUserUsersUserIdPatchUrl = (userId: number) => {
-  return `/users/${userId}`;
-};
-
-/**
- * ユーザーを更新する。
- *
- * Args:
- *     user_id: 更新対象ユーザーID。
- *     user_in: ユーザー更新リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新されたユーザー。
- * @summary Update User
- */
-export const updateUserUsersUserIdPatch = async (
-  userId: number,
-  userUpdate: UserUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<UserRead> => {
-  return apiClient<UserRead>(getUpdateUserUsersUserIdPatchUrl(userId), {
-    ...options,
-    method: "PATCH",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(userUpdate),
-  });
-};
-
-export const getUpdateUserUsersUserIdPatchMutationKey = () =>
-  ["updateUserUsersUserIdPatch"] as const;
-
-export const getUpdateUserUsersUserIdPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
-    TError,
-    UpdateUserUsersUserIdPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
-  TError,
-  UpdateUserUsersUserIdPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUpdateUserUsersUserIdPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
-    UpdateUserUsersUserIdPatchMutationVariables
-  > = (props) => {
-    const { userId, data } = props ?? {};
-
-    return updateUserUsersUserIdPatch(userId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateUserUsersUserIdPatchMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>
->;
-export type UpdateUserUsersUserIdPatchMutationBody = BodyType<UserUpdate>;
-export type UpdateUserUsersUserIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateUserUsersUserIdPatchMutationVariables = {
-  userId: number;
-  data: BodyType<UserUpdate>;
-};
-
-/**
- * ユーザーを更新する。
- *
- * Args:
- *     user_id: 更新対象ユーザーID。
- *     user_in: ユーザー更新リクエストの入力値。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新されたユーザー。
- * @summary Update User
- */
-export const useUpdateUserUsersUserIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
-      TError,
-      UpdateUserUsersUserIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
-  TError,
-  UpdateUserUsersUserIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateUserUsersUserIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
 export const getDeleteUserUsersUserIdDeleteUrl = (userId: number) => {
   return `/users/${userId}`;
 };
@@ -886,6 +586,382 @@ export const useDeleteUserUsersUserIdDelete = <
 > => {
   return useMutation(
     getDeleteUserUsersUserIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getReadUserUsersUserIdGetUrl = (userId: number) => {
+  return `/users/${userId}`;
+};
+
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
+export const readUserUsersUserIdGet = async (
+  userId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<UserRead> => {
+  return apiClient<UserRead>(getReadUserUsersUserIdGetUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadUserUsersUserIdGetQueryKey = (userId: number) => {
+  const queryKey = [`/users/${userId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getReadUserUsersUserIdGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  userId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadUserUsersUserIdGetQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>
+  > = ({ signal }) =>
+    readUserUsersUserIdGet(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: userId !== null && userId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
+};
+
+export type ReadUserUsersUserIdGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readUserUsersUserIdGet>>
+>;
+export type ReadUserUsersUserIdGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
+export function useReadUserUsersUserIdGet<
+  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  userId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readUserUsersUserIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
+export function useReadUserUsersUserIdGet<
+  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  userId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readUserUsersUserIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
+export function useReadUserUsersUserIdGet<
+  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  userId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
+export function useReadUserUsersUserIdGet<
+  TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  userId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getReadUserUsersUserIdGetQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateUserUsersUserIdPatchUrl = (userId: number) => {
+  return `/users/${userId}`;
+};
+
+/**
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
+ *
+ * Args:
+ *     user_id: 更新対象ユーザーID。
+ *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新されたユーザー。
+ * @summary Update User
+ */
+export const updateUserUsersUserIdPatch = async (
+  userId: number,
+  userUpdate: UserUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<UserRead> => {
+  return apiClient<UserRead>(getUpdateUserUsersUserIdPatchUrl(userId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(userUpdate),
+  });
+};
+
+export const getUpdateUserUsersUserIdPatchMutationKey = () =>
+  ["updateUserUsersUserIdPatch"] as const;
+
+export const getUpdateUserUsersUserIdPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
+    TError,
+    UpdateUserUsersUserIdPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
+  TError,
+  UpdateUserUsersUserIdPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateUserUsersUserIdPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
+    UpdateUserUsersUserIdPatchMutationVariables
+  > = (props) => {
+    const { userId, data } = props ?? {};
+
+    return updateUserUsersUserIdPatch(userId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateUserUsersUserIdPatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>
+>;
+export type UpdateUserUsersUserIdPatchMutationBody = BodyType<UserUpdate>;
+export type UpdateUserUsersUserIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateUserUsersUserIdPatchMutationVariables = {
+  userId: number;
+  data: BodyType<UserUpdate>;
+};
+
+/**
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
+ *
+ * Args:
+ *     user_id: 更新対象ユーザーID。
+ *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新されたユーザー。
+ * @summary Update User
+ */
+export const useUpdateUserUsersUserIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
+      TError,
+      UpdateUserUsersUserIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateUserUsersUserIdPatch>>,
+  TError,
+  UpdateUserUsersUserIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateUserUsersUserIdPatchMutationOptions(options),
     queryClient,
   );
 };

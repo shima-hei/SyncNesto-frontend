@@ -15,6 +15,7 @@ export const DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetSort =
     route: "route",
     screen_kind: "screen_kind",
     status: "status",
+    implementation_status: "implementation_status",
     updated_at: "updated_at",
     assignee: "assignee",
   } as const;

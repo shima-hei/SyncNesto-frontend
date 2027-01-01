@@ -10,19 +10,19 @@ import type { ScreenTransitionMode } from "./screenTransitionMode";
  * イベントと画面遷移図が読み出す遷移の正本。
  */
 export interface ScreenTransition {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
+  /** @maxLength 3000 */
+  condition?: string;
   /** @maxLength 5000 */
   description?: string;
   event_id?: string | null;
-  /** @maxLength 200 */
-  trigger?: string;
-  /** @maxLength 3000 */
-  condition?: string;
+  id?: string;
   mode?: ScreenTransitionMode;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxLength 3000 */
   parameters?: string;
   /** @minimum 1 */
   target_id: number;
+  /** @maxLength 200 */
+  trigger?: string;
 }

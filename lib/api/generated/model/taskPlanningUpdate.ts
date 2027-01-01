@@ -9,13 +9,13 @@
  * 状態や実績を変更しない、Task行単位の計画更新schema。
  */
 export interface TaskPlanningUpdate {
-  /** @minimum 1 */
-  version: number;
   assignee_id?: number | null;
-  start_date?: string | null;
+  change_reason?: string | null;
   due_date?: string | null;
   estimated_minutes?: number | null;
   planned_minutes?: number | null;
   remaining_minutes?: number | null;
-  change_reason?: string | null;
+  start_date?: string | null;
+  /** @minimum 1 */
+  version: number;
 }

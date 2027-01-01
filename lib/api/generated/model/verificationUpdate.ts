@@ -7,9 +7,9 @@
 import type { VerificationChecklist } from "./verificationChecklist";
 
 export interface VerificationUpdate {
-  /** @exclusiveMinimum 0 */
-  version: number;
-  operation_id: string;
   checklist: VerificationChecklist;
   confirm_coverage?: boolean;
+  operation_id: string;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

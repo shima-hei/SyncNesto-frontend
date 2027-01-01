@@ -6,10 +6,10 @@
  */
 
 export interface VerificationSummary {
+  created_at: string;
+  current_version: number;
   id: string;
   source_requirement_id: number;
   title: string;
-  current_version: number;
-  created_at: string;
   updated_at: string;
 }

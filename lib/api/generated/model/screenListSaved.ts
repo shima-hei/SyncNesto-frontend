@@ -7,6 +7,6 @@
 
 export interface ScreenListSaved {
   id: number;
-  version: number;
   title: string;
+  version: number;
 }

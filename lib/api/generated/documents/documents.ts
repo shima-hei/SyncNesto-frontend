@@ -48,7 +48,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -62,11 +68,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -136,10 +144,15 @@ export const getListDocumentsProjectsProjectIdDocumentsGetQueryKey = (
   projectId: number,
   params?: ListDocumentsProjectsProjectIdDocumentsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/documents`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListDocumentsProjectsProjectIdDocumentsGetQueryOptions = <
@@ -184,7 +197,13 @@ export const getListDocumentsProjectsProjectIdDocumentsGetQueryOptions = <
     Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListDocumentsProjectsProjectIdDocumentsGetQueryResult = NonNullable<
@@ -227,7 +246,11 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+    TError
+  >;
 };
 /**
  * タイトル・本文検索とページングした文書一覧。
@@ -263,7 +286,11 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+    TError
+  >;
 };
 /**
  * タイトル・本文検索とページングした文書一覧。
@@ -289,7 +316,11 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+    TError
+  >;
 };
 /**
  * タイトル・本文検索とページングした文書一覧。
@@ -315,7 +346,11 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListDocumentsProjectsProjectIdDocumentsGetQueryOptions(
@@ -327,7 +362,13 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -496,10 +537,19 @@ export const getDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGe
     projectId: number,
     params?: DocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/documents/link-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetQueryOptions =
@@ -563,7 +613,17 @@ export const getDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetQueryResult =
@@ -623,7 +683,15 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 参照先の権限も確認した関連候補。
@@ -671,7 +739,15 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 参照先の権限も確認した関連候補。
@@ -703,7 +779,15 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 参照先の権限も確認した関連候補。
@@ -735,7 +819,15 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetQueryOptions(
@@ -747,415 +839,21 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof documentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetUrl = (
-  projectId: number,
-  documentId: number,
-) => {
-  return `/projects/${projectId}/documents/${documentId}`;
-};
-
-/**
- * 現在の文書を取得する。
- * @summary Read Document
- */
-export const readDocumentProjectsProjectIdDocumentsDocumentIdGet = async (
-  projectId: number,
-  documentId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DocumentRead> => {
-  return apiClient<DocumentRead>(
-    getReadDocumentProjectsProjectIdDocumentsDocumentIdGetUrl(
-      projectId,
-      documentId,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryKey = (
-  projectId: number,
-  documentId: number,
-) => {
-  return [`/projects/${projectId}/documents/${documentId}`] as const;
-};
-
-export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-      >
-    > = ({ signal }) =>
-      readDocumentProjectsProjectIdDocumentsDocumentIdGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-    >
-  >;
-export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在の文書を取得する。
- * @summary Read Document
- */
-export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
-  TData = Awaited<
-    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の文書を取得する。
- * @summary Read Document
- */
-export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
-  TData = Awaited<
-    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の文書を取得する。
- * @summary Read Document
- */
-export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
-  TData = Awaited<
-    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の文書を取得する。
- * @summary Read Document
- */
-export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
-  TData = Awaited<
-    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchUrl = (
-  projectId: number,
-  documentId: number,
-) => {
-  return `/projects/${projectId}/documents/${documentId}`;
-};
-
-/**
- * 楽観ロック付きで本文を更新し、版を追加する。
- * @summary Update Document
- */
-export const updateDocumentProjectsProjectIdDocumentsDocumentIdPatch = async (
-  projectId: number,
-  documentId: number,
-  documentUpdate: DocumentUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DocumentRead> => {
-  return apiClient<DocumentRead>(
-    getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchUrl(
-      projectId,
-      documentId,
-    ),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(documentUpdate),
-    },
-  );
-};
-
-export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationKey =
-  () => ["updateDocumentProjectsProjectIdDocumentsDocumentIdPatch"] as const;
-
-export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
-        >
-      >,
-      TError,
-      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
-    >,
-    TError,
-    UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
-        >
-      >,
-      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return updateDocumentProjectsProjectIdDocumentsDocumentIdPatch(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
-    >
-  >;
-export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationBody =
-  BodyType<DocumentUpdate>;
-export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables =
-  { projectId: number; documentId: number; data: BodyType<DocumentUpdate> };
-
-/**
- * 楽観ロック付きで本文を更新し、版を追加する。
- * @summary Update Document
- */
-export const useUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
-        >
-      >,
-      TError,
-      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
-  >,
-  TError,
-  UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getDeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteUrl = (
   projectId: number,
   documentId: number,
@@ -1311,46 +1009,52 @@ export const useDeleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = <
     queryClient,
   );
 };
-export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/revisions`;
-  };
+export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetUrl = (
+  projectId: number,
+  documentId: number,
+) => {
+  return `/projects/${projectId}/documents/${documentId}`;
+};
 
 /**
- * 最新100版までの概要。本文は指定版APIで取得する。
- * @summary List Document Revisions
+ * 現在の文書を取得する。
+ * @summary Read Document
  */
-export const listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentRevisionSummary[]> => {
-    return apiClient<DocumentRevisionSummary[]>(
-      getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
+export const readDocumentProjectsProjectIdDocumentsDocumentIdGet = async (
+  projectId: number,
+  documentId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DocumentRead> => {
+  return apiClient<DocumentRead>(
+    getReadDocumentProjectsProjectIdDocumentsDocumentIdGetUrl(
+      projectId,
+      documentId,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
 
-export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryKey =
-  (projectId: number, documentId: number) => {
-    return [
-      `/projects/${projectId}/documents/${documentId}/revisions`,
-    ] as const;
-  };
+export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryKey = (
+  projectId: number,
+  documentId: number,
+) => {
+  const queryKey = [`/projects/${projectId}/documents/${documentId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
 
-export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryOptions =
+export const getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryOptions =
   <
     TData = Awaited<
-      ReturnType<
-        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-      >
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
@@ -1361,7 +1065,7 @@ export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisio
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
             >
           >,
           TError,
@@ -1375,19 +1079,17 @@ export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisio
 
     const queryKey =
       queryOptions?.queryKey ??
-      getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryKey(
+      getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryKey(
         projectId,
         documentId,
       );
 
     const queryFn: QueryFunction<
       Awaited<
-        ReturnType<
-          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-        >
+        ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
       >
     > = ({ signal }) =>
-      listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet(
+      readDocumentProjectsProjectIdDocumentsDocumentIdGet(
         projectId,
         documentId,
         { signal, ...requestOptions },
@@ -1404,35 +1106,37 @@ export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisio
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
-        ReturnType<
-          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-        >
+        ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+        >,
+        TError
+      >;
+    };
   };
 
-export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryResult =
+export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryResult =
   NonNullable<
     Awaited<
-      ReturnType<
-        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-      >
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
     >
   >;
-export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryError =
+export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 最新100版までの概要。本文は指定版APIで取得する。
- * @summary List Document Revisions
+ * 現在の文書を取得する。
+ * @summary Read Document
  */
-export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
+export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
-    ReturnType<
-      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-    >
+    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
@@ -1442,9 +1146,7 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
     query: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<
-            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-          >
+          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
         >,
         TError,
         TData
@@ -1454,13 +1156,13 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
             >
           >
         >,
@@ -1470,326 +1172,31 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 最新100版までの概要。本文は指定版APIで取得する。
- * @summary List Document Revisions
- */
-export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 最新100版までの概要。本文は指定版APIで取得する。
- * @summary List Document Revisions
- */
-export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 最新100版までの概要。本文は指定版APIで取得する。
- * @summary List Document Revisions
- */
-export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetUrl =
-  (projectId: number, documentId: number, number: number) => {
-    return `/projects/${projectId}/documents/${documentId}/revisions/${number}`;
-  };
-
-/**
- * 過去の指定版を取得する。
- * @summary Read Document Revision
- */
-export const readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet =
-  async (
-    projectId: number,
-    documentId: number,
-    number: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentRevisionRead> => {
-    return apiClient<DocumentRevisionRead>(
-      getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetUrl(
-        projectId,
-        documentId,
-        number,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryKey =
-  (projectId: number, documentId: number, number: number) => {
-    return [
-      `/projects/${projectId}/documents/${documentId}/revisions/${number}`,
-    ] as const;
-  };
-
-export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-      >
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
     >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    number: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryKey(
-        projectId,
-        documentId,
-        number,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-        >
-      >
-    > = ({ signal }) =>
-      readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet(
-        projectId,
-        documentId,
-        number,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined &&
-        number !== null &&
-        number !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-      >
-    >
+    TError
   >;
-export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 過去の指定版を取得する。
- * @summary Read Document Revision
- */
-export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  number: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 過去の指定版を取得する。
- * @summary Read Document Revision
+ * 現在の文書を取得する。
+ * @summary Read Document
  */
-export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
-    ReturnType<
-      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-    >
+    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
   documentId: number,
-  number: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<
-            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-          >
+          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
         >,
         TError,
         TData
@@ -1799,13 +1206,13 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+              typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet
             >
           >
         >,
@@ -1815,30 +1222,31 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+    >,
+    TError
+  >;
 };
 /**
- * 過去の指定版を取得する。
- * @summary Read Document Revision
+ * 現在の文書を取得する。
+ * @summary Read Document
  */
-export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
-    ReturnType<
-      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-    >
+    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
   documentId: number,
-  number: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<
-            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-          >
+          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
         >,
         TError,
         TData
@@ -1848,30 +1256,31 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+    >,
+    TError
+  >;
 };
 /**
- * 過去の指定版を取得する。
- * @summary Read Document Revision
+ * 現在の文書を取得する。
+ * @summary Read Document
  */
-export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
-    ReturnType<
-      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-    >
+    ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
   documentId: number,
-  number: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
-          ReturnType<
-            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
-          >
+          ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
         >,
         TError,
         TData
@@ -1881,24 +1290,176 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryOptions(
+    getReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryOptions(
       projectId,
       documentId,
-      number,
       options,
     );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchUrl = (
+  projectId: number,
+  documentId: number,
+) => {
+  return `/projects/${projectId}/documents/${documentId}`;
+};
+
+/**
+ * 楽観ロック付きで本文を更新し、版を追加する。
+ * @summary Update Document
+ */
+export const updateDocumentProjectsProjectIdDocumentsDocumentIdPatch = async (
+  projectId: number,
+  documentId: number,
+  documentUpdate: DocumentUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DocumentRead> => {
+  return apiClient<DocumentRead>(
+    getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchUrl(
+      projectId,
+      documentId,
+    ),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(documentUpdate),
+    },
+  );
+};
+
+export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationKey =
+  () => ["updateDocumentProjectsProjectIdDocumentsDocumentIdPatch"] as const;
+
+export const getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
+        >
+      >,
+      TError,
+      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
+    >,
+    TError,
+    UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
+        >
+      >,
+      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return updateDocumentProjectsProjectIdDocumentsDocumentIdPatch(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
+    >
+  >;
+export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationBody =
+  BodyType<DocumentUpdate>;
+export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables =
+  { projectId: number; documentId: number; data: BodyType<DocumentUpdate> };
+
+/**
+ * 楽観ロック付きで本文を更新し、版を追加する。
+ * @summary Update Document
+ */
+export const useUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch
+        >
+      >,
+      TError,
+      UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof updateDocumentProjectsProjectIdDocumentsDocumentIdPatch>
+  >,
+  TError,
+  UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/documents/${documentId}/attachments`;
@@ -1928,9 +1489,18 @@ export const listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachme
 
 export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryKey =
   (projectId: number, documentId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/documents/${documentId}/attachments`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions =
@@ -1998,7 +1568,17 @@ export const getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttac
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryResult =
@@ -2058,7 +1638,15 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 署名URLを含めず添付一覧を取得する。
@@ -2106,7 +1694,15 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 署名URLを含めず添付一覧を取得する。
@@ -2138,7 +1734,15 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 署名URLを含めず添付一覧を取得する。
@@ -2170,7 +1774,15 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryOptions(
@@ -2182,7 +1794,17 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2338,151 +1960,6 @@ export const useUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAtta
       queryClient,
     );
   };
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/upload-plan`;
-  };
-
-/**
- * 直接送信を本人・文書・期限に結び付ける。
- * @summary Plan Document Attachment
- */
-export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
-  async (
-    projectId: number,
-    documentId: number,
-    fileUploadRequest: FileUploadRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadRequest),
-      },
-    );
-  };
-
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey =
-  () =>
-    [
-      "planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost",
-    ] as const;
-
-export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-        >
-      >,
-      TError,
-      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >,
-    TError,
-    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-        >
-      >,
-      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables
-    > = (props) => {
-      const { projectId, documentId, data } = props ?? {};
-
-      return planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost(
-        projectId,
-        documentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >
-  >;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables =
-  { projectId: number; documentId: number; data: BodyType<FileUploadRequest> };
-
-/**
- * 直接送信を本人・文書・期限に結び付ける。
- * @summary Plan Document Attachment
- */
-export const usePlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-          >
-        >,
-        TError,
-        PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
-      >
-    >,
-    TError,
-    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/documents/${documentId}/attachments/upload-complete`;
@@ -2628,306 +2105,151 @@ export const useCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAt
       queryClient,
     );
   };
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl =
-  (projectId: number, documentId: number, attachmentId: string) => {
-    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`;
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/upload-plan`;
   };
 
 /**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
+ * 直接送信を本人・文書・期限に結び付ける。
+ * @summary Plan Document Attachment
  */
-export const downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet =
+export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
   async (
     projectId: number,
     documentId: number,
-    attachmentId: string,
+    fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<DocumentDownload> => {
-    return apiClient<DocumentDownload>(
-      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl(
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl(
         projectId,
         documentId,
-        attachmentId,
       ),
       {
         ...options,
-        method: "GET",
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
       },
     );
   };
 
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey =
-  (projectId: number, documentId: number, attachmentId: string) => {
-    return [
-      `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`,
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey =
+  () =>
+    [
+      "planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost",
     ] as const;
-  };
 
-export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    attachmentId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey(
-        projectId,
-        documentId,
-        attachmentId,
-      );
-
-    const queryFn: QueryFunction<
+export const getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-        >
-      >
-    > = ({ signal }) =>
-      downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet(
-        projectId,
-        documentId,
-        attachmentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined &&
-        attachmentId !== null &&
-        attachmentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+      >
+    >,
+    TError,
+    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
+        >
+      >,
+      PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables
+    > = (props) => {
+      const { projectId, documentId, data } = props ?? {};
+
+      return planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost(
+        projectId,
+        documentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryResult =
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
       >
     >
   >;
-export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryError =
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationError =
   ErrorType<HTTPValidationError>;
+export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables =
+  { projectId: number; documentId: number; data: BodyType<FileUploadRequest> };
 
 /**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
+ * 直接送信を本人・文書・期限に結び付ける。
+ * @summary Plan Document Attachment
  */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const usePlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >
-        >,
-        "initialData"
+        PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 非公開添付の短期ダウンロードURL。
- * @summary Download Document Attachment
- */
-export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
-  TData = Awaited<
-    ReturnType<
-      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  attachmentId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions(
-      projectId,
-      documentId,
-      attachmentId,
-      options,
+    >,
+    TError,
+    PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+  };
 export const getDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDeleteUrl =
   (projectId: number, documentId: number, attachmentId: string) => {
     return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}`;
@@ -3068,6 +2390,367 @@ export const useDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAtta
       queryClient,
     );
   };
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl =
+  (projectId: number, documentId: number, attachmentId: string) => {
+    return `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`;
+  };
+
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export const downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet =
+  async (
+    projectId: number,
+    documentId: number,
+    attachmentId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentDownload> => {
+    return apiClient<DocumentDownload>(
+      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetUrl(
+        projectId,
+        documentId,
+        attachmentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey =
+  (projectId: number, documentId: number, attachmentId: string) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/attachments/${attachmentId}/download`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    attachmentId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryKey(
+        projectId,
+        documentId,
+        attachmentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >
+    > = ({ signal }) =>
+      downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet(
+        projectId,
+        documentId,
+        attachmentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined &&
+        attachmentId !== null &&
+        attachmentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >
+  >;
+export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
+export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
+  TData = Awaited<
+    ReturnType<
+      typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  attachmentId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryOptions(
+      projectId,
+      documentId,
+      attachmentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/documents/${documentId}/links`;
@@ -3097,7 +2780,18 @@ export const listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet =
 
 export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryKey =
   (projectId: number, documentId: number) => {
-    return [`/projects/${projectId}/documents/${documentId}/links`] as const;
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/links`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions =
@@ -3165,7 +2859,17 @@ export const getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryResult =
@@ -3225,7 +2929,15 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 関連先の閲覧権限を考慮して参照を返す。
@@ -3273,7 +2985,15 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 関連先の閲覧権限を考慮して参照を返す。
@@ -3305,7 +3025,15 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 関連先の閲覧権限を考慮して参照を返す。
@@ -3337,7 +3065,15 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryOptions(
@@ -3349,7 +3085,17 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3639,3 +3385,712 @@ export const useDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkI
       queryClient,
     );
   };
+export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/documents/${documentId}/revisions`;
+  };
+
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
+export const listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentRevisionSummary[]> => {
+    return apiClient<DocumentRevisionSummary[]>(
+      getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/revisions`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+        >
+      >
+    > = ({ signal }) =>
+      listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >
+  >;
+export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
+export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
+export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
+export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
+export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryOptions(
+      projectId,
+      documentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetUrl =
+  (projectId: number, documentId: number, number: number) => {
+    return `/projects/${projectId}/documents/${documentId}/revisions/${number}`;
+  };
+
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
+export const readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet =
+  async (
+    projectId: number,
+    documentId: number,
+    number: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DocumentRevisionRead> => {
+    return apiClient<DocumentRevisionRead>(
+      getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetUrl(
+        projectId,
+        documentId,
+        number,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryKey =
+  (projectId: number, documentId: number, number: number) => {
+    const queryKey = [
+      `/projects/${projectId}/documents/${documentId}/revisions/${number}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    number: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryKey(
+        projectId,
+        documentId,
+        number,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+        >
+      >
+    > = ({ signal }) =>
+      readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet(
+        projectId,
+        documentId,
+        number,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined &&
+        number !== null &&
+        number !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >
+  >;
+export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
+export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  number: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
+export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
+export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
+export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryOptions(
+      projectId,
+      documentId,
+      number,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

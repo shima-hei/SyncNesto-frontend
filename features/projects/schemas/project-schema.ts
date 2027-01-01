@@ -4,10 +4,8 @@ import { VALIDATION_MESSAGES } from "@/lib/messages/validation-message";
 
 export const projectSchema = z.object({
   requirementReviewRequired: z.boolean(),
-  projectCode: z
-    .string()
-    .min(1, VALIDATION_MESSAGES.required("プロジェクトコード")),
-  name: z.string().min(1, VALIDATION_MESSAGES.required("プロジェクト名")),
+  projectCode: z.string().min(1, VALIDATION_MESSAGES.required("案件コード")),
+  name: z.string().min(1, VALIDATION_MESSAGES.required("案件名")),
   description: z.string(),
   status: z.string().min(1, VALIDATION_MESSAGES.selectRequired("ステータス")),
   startDate: z.string(),

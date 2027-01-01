@@ -10,31 +10,31 @@ import type { TestItemInputCustomValues } from "./testItemInputCustomValues";
  * テスト項目の内容。
  */
 export interface TestItemInput {
-  id: string;
-  /** @minimum 0 */
-  position?: number;
   /**
    * @minLength 1
    * @maxLength 100
    */
   code: string;
   /** @maxLength 20000 */
-  target_feature?: string;
-  is_spacer?: boolean;
-  pattern_table_id?: string | null;
-  /** @maxLength 20000 */
-  viewpoint?: string;
-  /** @maxLength 20000 */
   content?: string;
+  custom_values?: TestItemInputCustomValues;
+  /** @maxLength 20000 */
+  expected_result?: string;
+  id: string;
+  is_spacer?: boolean;
+  /** @maxLength 20000 */
+  notes?: string;
+  pattern_table_id?: string | null;
+  /** @minimum 0 */
+  position?: number;
   /** @maxLength 20000 */
   preconditions?: string;
   /** @maxLength 20000 */
-  test_data?: string;
-  /** @maxLength 20000 */
   steps?: string;
   /** @maxLength 20000 */
-  expected_result?: string;
+  target_feature?: string;
   /** @maxLength 20000 */
-  notes?: string;
-  custom_values?: TestItemInputCustomValues;
+  test_data?: string;
+  /** @maxLength 20000 */
+  viewpoint?: string;
 }

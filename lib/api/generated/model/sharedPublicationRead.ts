@@ -10,7 +10,7 @@ import type { PublicationContentMetadata } from "./publicationContentMetadata";
  * 認証済み本人へ現在許可された固定本文だけを返す。
  */
 export interface SharedPublicationRead {
+  authorization_revision: string;
   content: PublicationContentMetadata;
   expires_at: string;
-  authorization_revision: string;
 }

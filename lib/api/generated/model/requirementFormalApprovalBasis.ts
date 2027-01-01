@@ -11,10 +11,10 @@ import type { RequirementFormalApprovalException } from "./requirementFormalAppr
  * 申請時点で保存した審査条件と例外。
  */
 export interface RequirementFormalApprovalBasis {
+  exception_versions?: RequirementFormalApprovalBasisExceptionVersions;
+  exceptions: RequirementFormalApprovalException[];
+  previous_baseline_id: string | null;
   review_required: boolean;
   reviewed_request_id: string | null;
   reviewed_request_ids?: string[];
-  previous_baseline_id: string | null;
-  exceptions: RequirementFormalApprovalException[];
-  exception_versions?: RequirementFormalApprovalBasisExceptionVersions;
 }

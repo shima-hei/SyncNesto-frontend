@@ -56,7 +56,7 @@ export const targetLabels = {
   task: "タスク",
   test_item: "テスト項目",
   specification: "設計対象",
-  document: "参考ドキュメント",
+  document: "参考資料",
 } as const;
 
 export function initialValues(kind: Kind, row?: SpecificationRead): Values {

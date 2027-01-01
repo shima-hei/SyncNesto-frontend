@@ -11,9 +11,9 @@ import type { SearchItem } from "./searchItem";
  * 現在のページと、同じ権限条件から求めた件数。
  */
 export interface SearchRead {
-  items: SearchItem[];
-  total: number;
   counts: SearchCounts;
+  items: SearchItem[];
   page: number;
   page_size: number;
+  total: number;
 }

@@ -9,7 +9,7 @@
  * 本人の不透明識別子と表示名。
  */
 export interface PasskeyUser {
+  displayName: string;
   id: string;
   name: string;
-  displayName: string;
 }

@@ -7,12 +7,12 @@
 import type { VerificationPreparationTargetKind } from "./verificationPreparationTargetKind";
 
 export interface VerificationPreparationTarget {
-  kind: VerificationPreparationTargetKind;
-  version: number;
-  label: string;
-  title: string;
-  description: string;
   acceptance_criteria: string;
-  subject_digest: string;
   approval_id?: string | null;
+  description: string;
+  kind: VerificationPreparationTargetKind;
+  label: string;
+  subject_digest: string;
+  title: string;
+  version: number;
 }

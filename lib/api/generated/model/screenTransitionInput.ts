@@ -10,17 +10,17 @@ import type { ScreenTransitionInputMode } from "./screenTransitionInputMode";
  * 接続先がまだない仮登録でも指定できる遷移仕様。
  */
 export interface ScreenTransitionInput {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
+  /** @maxLength 3000 */
+  condition?: string;
   /** @maxLength 5000 */
   description?: string;
   event_id?: string | null;
-  /** @maxLength 200 */
-  trigger?: string;
-  /** @maxLength 3000 */
-  condition?: string;
+  id?: string;
   mode?: ScreenTransitionInputMode;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxLength 3000 */
   parameters?: string;
+  /** @maxLength 200 */
+  trigger?: string;
 }

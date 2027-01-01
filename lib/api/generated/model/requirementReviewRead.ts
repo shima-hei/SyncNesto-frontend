@@ -9,12 +9,12 @@
  * 要件レビュー読み取り時に返すschema。
  */
 export interface RequirementReviewRead {
+  comment?: string | null;
+  created_at: string;
   id: number;
   requirement_id: number;
+  reviewed_at?: string | null;
   reviewer_id: number;
   status: string;
-  comment?: string | null;
-  reviewed_at?: string | null;
-  created_at: string;
   updated_at: string;
 }

@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { CommentImageRead } from "./commentImageRead";
 import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
 import type { QaCommentReadAudience } from "./qaCommentReadAudience";
 import type { QaUserRead } from "./qaUserRead";
@@ -12,15 +13,16 @@ import type { QaUserRead } from "./qaUserRead";
  * コメント。
  */
 export interface QaCommentRead {
-  id: number;
-  qa_item_id: number;
-  parent_comment_id: number | null;
   audience: QaCommentReadAudience;
   body: string;
-  mentions: CommentMentionOccurrence[];
-  is_resolved: boolean;
-  version: number;
-  created_by: QaUserRead | null;
   created_at: string;
+  created_by: QaUserRead | null;
+  id: number;
+  images?: CommentImageRead[];
+  is_resolved: boolean;
+  mentions: CommentMentionOccurrence[];
+  parent_comment_id: number | null;
+  qa_item_id: number;
   updated_at: string;
+  version: number;
 }

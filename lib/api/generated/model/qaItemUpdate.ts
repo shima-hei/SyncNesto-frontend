@@ -10,15 +10,15 @@ import type { QaItemUpdateVisibility } from "./qaItemUpdateVisibility";
  * 質問の項目・回答・公開範囲の編集。状態は操作APIで変える。
  */
 export interface QaItemUpdate {
-  version: number;
-  title?: string | null;
-  question?: string | null;
-  answerer_id?: number | null;
-  due_date?: string | null;
-  category_id?: number | null;
-  visibility?: QaItemUpdateVisibility;
   answer?: string | null;
-  requirement_document_id?: number | null;
+  answerer_id?: number | null;
   blocks_approval?: boolean | null;
+  category_id?: number | null;
+  due_date?: string | null;
   impact_scope?: string | null;
+  question?: string | null;
+  requirement_document_id?: number | null;
+  title?: string | null;
+  version: number;
+  visibility?: QaItemUpdateVisibility;
 }

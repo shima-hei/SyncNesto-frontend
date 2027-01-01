@@ -9,6 +9,6 @@
  * 要件定義対象コメント状態更新リクエストで受け取るschema。
  */
 export interface RequirementTargetCommentStateUpdate {
-  version: number;
   reason?: string | null;
+  version: number;
 }

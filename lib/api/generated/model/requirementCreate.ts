@@ -9,19 +9,19 @@
  * 要件作成リクエストで受け取るschema。
  */
 export interface RequirementCreate {
-  section_id?: number | null;
+  acceptance_criteria?: string | null;
+  approved_at?: string | null;
+  approved_by?: number | null;
+  category?: string | null;
+  description?: string | null;
+  document_id: number;
+  owner_id?: number | null;
+  priority?: string;
+  rationale?: string | null;
   requirement_code?: string | null;
   requirement_type: string;
-  category?: string | null;
-  title: string;
-  description?: string | null;
-  rationale?: string | null;
-  acceptance_criteria?: string | null;
-  priority?: string;
-  status?: string;
+  section_id?: number | null;
   source?: string | null;
-  owner_id?: number | null;
-  approved_by?: number | null;
-  approved_at?: string | null;
-  document_id: number;
+  status?: string;
+  title: string;
 }

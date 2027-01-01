@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -85,6 +93,148 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/guest-fixed-approvals`;
+  };
+
+/**
+ * 既存正本と不変な外部対応を同時に保存する。
+ * @summary Create Guest Approval
+ */
+export const createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost =
+  async (
+    projectId: number,
+    guestApprovalCreate: GuestApprovalCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FixedApprovalRead> => {
+    return apiClient<FixedApprovalRead>(
+      getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(guestApprovalCreate),
+      },
+    );
+  };
+
+export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationKey =
+  () =>
+    ["createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost"] as const;
+
+export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+        >
+      >,
+      TError,
+      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+      >
+    >,
+    TError,
+    CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+        >
+      >,
+      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+      >
+    >
+  >;
+export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationBody =
+  BodyType<GuestApprovalCreate>;
+export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables =
+  { projectId: number; data: BodyType<GuestApprovalCreate> };
+
+/**
+ * 既存正本と不変な外部対応を同時に保存する。
+ * @summary Create Guest Approval
+ */
+export const useCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+        >
+      >,
+      TError,
+      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
+    >
+  >,
+  TError,
+  CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGetUrl =
   (
     projectId: number,
@@ -132,10 +282,19 @@ export const getGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAppro
     projectId: number,
     params?: GuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/guest-fixed-approvals/approver-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGetQueryOptions =
@@ -199,7 +358,17 @@ export const getGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAppro
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGetQueryResult =
@@ -259,7 +428,15 @@ export function useGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAp
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有先で、自己承認でない候補だけを検索する。
@@ -307,7 +484,15 @@ export function useGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有先で、自己承認でない候補だけを検索する。
@@ -339,7 +524,15 @@ export function useGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有先で、自己承認でない候補だけを検索する。
@@ -371,7 +564,15 @@ export function useGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGetQueryOptions(
@@ -383,7 +584,17 @@ export function useGuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsAp
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof guestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -672,145 +883,3 @@ export const usePreviewGuestApprovalProjectsProjectIdGuestFixedApprovalsPreviewP
       queryClient,
     );
   };
-export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/guest-fixed-approvals`;
-  };
-
-/**
- * 既存正本と不変な外部対応を同時に保存する。
- * @summary Create Guest Approval
- */
-export const createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost =
-  async (
-    projectId: number,
-    guestApprovalCreate: GuestApprovalCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FixedApprovalRead> => {
-    return apiClient<FixedApprovalRead>(
-      getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(guestApprovalCreate),
-      },
-    );
-  };
-
-export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationKey =
-  () =>
-    ["createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost"] as const;
-
-export const getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-        >
-      >,
-      TError,
-      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-      >
-    >,
-    TError,
-    CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-        >
-      >,
-      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-      >
-    >
-  >;
-export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationBody =
-  BodyType<GuestApprovalCreate>;
-export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables =
-  { projectId: number; data: BodyType<GuestApprovalCreate> };
-
-/**
- * 既存正本と不変な外部対応を同時に保存する。
- * @summary Create Guest Approval
- */
-export const useCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-        >
-      >,
-      TError,
-      CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof createGuestApprovalProjectsProjectIdGuestFixedApprovalsPost
-    >
-  >,
-  TError,
-  CreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateGuestApprovalProjectsProjectIdGuestFixedApprovalsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};

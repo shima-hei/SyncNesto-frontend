@@ -10,16 +10,16 @@ import type { ProcessingStep } from "./processingStep";
  * 画面イベントの処理と分岐。
  */
 export interface ScreenEvent {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
   /** @maxLength 5000 */
   description?: string;
   /** @maxLength 1000 */
   destination?: string;
-  /** @maxLength 200 */
-  trigger?: string;
   field_id?: string | null;
+  id?: string;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxItems 100 */
   steps?: ProcessingStep[];
+  /** @maxLength 200 */
+  trigger?: string;
 }

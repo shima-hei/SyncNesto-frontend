@@ -10,8 +10,8 @@ import type { CellStyleAlign } from "./cellStyleAlign";
  * 許可された書式のみを保存する。
  */
 export interface CellStyle {
-  bold?: boolean;
   align?: CellStyleAlign;
   background?: string | null;
+  bold?: boolean;
   color?: string | null;
 }

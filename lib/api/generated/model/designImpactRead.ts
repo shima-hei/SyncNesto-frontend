@@ -13,10 +13,10 @@ import type { ScreenDesignReference } from "./screenDesignReference";
  * 比較元と現在版を明示した変更影響。
  */
 export interface DesignImpactRead {
-  source_version: number;
   base_version: number | null;
-  items: DesignImpactItem[];
   changes?: DesignImpactDifference[];
   database_uses?: ScreenDatabaseReference[];
+  items: DesignImpactItem[];
   related_designs?: ScreenDesignReference[];
+  source_version: number;
 }

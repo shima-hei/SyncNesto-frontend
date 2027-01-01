@@ -9,9 +9,9 @@
  * 本文を受け取らず、参照と確認した版だけを更新する。
  */
 export interface ProjectObjectiveUpdate {
-  /** @minimum 1 */
-  version: number;
   document_id: number | null;
   expected_document_version?: number | null;
   reason?: string | null;
+  /** @minimum 1 */
+  version: number;
 }

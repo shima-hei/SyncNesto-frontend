@@ -330,7 +330,7 @@ export function useTaskPlanning(projectId: number) {
       const current = await readTaskTasksTaskIdGet(taskId);
       if (!isActive()) return;
       if (current.project_id !== projectId)
-        throw new Error("確認対象のプロジェクトが異なります。");
+        throw new Error("確認対象の案件が異なります。");
       setTaskDetailCache(queryClient, taskId, current);
       if (row.status === "unknown" && isPlanningReflected(row, current)) {
         const next = { ...rowsRef.current };

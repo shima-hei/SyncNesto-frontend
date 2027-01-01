@@ -12,9 +12,9 @@ import type { HomeQaTodoSummary } from "./homeQaTodoSummary";
  * 今日の基準日、件数、件数を制限した今日やること。
  */
 export interface HomeQaTodoRead {
-  today: string;
-  timezone: string;
-  summary: HomeQaTodoSummary;
   due_counts: HomeDueCounts;
   items: HomeQaTodoItem[];
+  summary: HomeQaTodoSummary;
+  timezone: string;
+  today: string;
 }

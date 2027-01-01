@@ -9,8 +9,8 @@
  * 社内で外部依頼を追跡するための最小の対応情報。
  */
 export interface GuestApprovalContext {
+  blocked_reason?: string | null;
+  can_access: boolean;
   publication_id: string;
   target_node_id: string;
-  can_access: boolean;
-  blocked_reason?: string | null;
 }

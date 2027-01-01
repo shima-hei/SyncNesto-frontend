@@ -6,11 +6,11 @@
  */
 
 export interface ApiMergeScreen {
-  id: number;
-  title: string;
-  status: string;
-  version: number;
   calls: number;
+  id: number;
   option_sources: number;
   requirements: number;
+  status: string;
+  title: string;
+  version: number;
 }

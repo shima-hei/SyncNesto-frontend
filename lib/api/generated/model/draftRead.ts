@@ -10,15 +10,15 @@ import type { DraftReadContent } from "./draftReadContent";
  * 下書き読み取りschema。
  */
 export interface DraftRead {
+  content: DraftReadContent;
+  expires_at: string;
   id: number;
   owner_user_id: number;
-  scope_key: string;
-  resource_type: string;
-  resource_id?: number | null;
   project_id?: number | null;
+  resource_id?: number | null;
+  resource_type: string;
   schema_version: number;
-  content: DraftReadContent;
-  version: number;
+  scope_key: string;
   updated_at: string;
-  expires_at: string;
+  version: number;
 }

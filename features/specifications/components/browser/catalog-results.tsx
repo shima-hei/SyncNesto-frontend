@@ -49,6 +49,11 @@ import {
 } from "@/components/shared/grids/grid-filter-panel";
 import { DesignBulkGroups } from "../workspace/design-bulk-groups";
 import { DesignStatusBadge } from "../workspace/design-status-badge";
+import {
+  DesignImplementationBadge,
+  DesignImplementationMenu,
+} from "../workspace/design-implementation-status";
+import { implementationFilterLabels } from "../../lib/implementation-status";
 
 function DesignListCopyMenu({
   count,
@@ -110,6 +115,7 @@ export function renderCatalogActionsView(
     setId,
     namespace,
     state,
+    implementation,
     setBrowser,
   } = location;
   const { projectId, kind } = props;
@@ -120,14 +126,23 @@ export function renderCatalogActionsView(
       hideIdle
       persistentAction={
         canEdit ? (
-          <DesignBulkGroups
-            projectId={projectId}
-            rows={rowsSelected.selected.flatMap(
-              (id) => listNodes.get(id) ?? [],
+          <>
+            <DesignBulkGroups
+              projectId={projectId}
+              rows={rowsSelected.selected.flatMap(
+                (id) => listNodes.get(id) ?? [],
+              )}
+              groups={groups}
+              refresh={refresh}
+            />
+            {rowsSelected.selected.length > 0 && (
+              <DesignImplementationMenu
+                bulk="outline"
+                projectId={projectId}
+                ids={rowsSelected.selected}
+              />
             )}
-            groups={groups}
-            refresh={refresh}
-          />
+          </>
         ) : undefined
       }
     >
@@ -178,14 +193,23 @@ export function renderCatalogActionsView(
                 <div className="min-w-0 flex-1">{searchInput}</div>
                 <GridFilterPanel
                   count={
-                    [group, setId, namespace, state].filter(Boolean).length
+                    [group, setId, namespace, state, implementation].filter(
+                      Boolean,
+                    ).length
                   }
-                  value={{ group, set: setId, namespace, state }}
+                  value={{
+                    group,
+                    set: setId,
+                    namespace,
+                    state,
+                    implementation: implementation as string,
+                  }}
                   initial={{
                     group: "",
                     set: "",
                     namespace: "",
                     state: "",
+                    implementation: "",
                   }}
                   onChange={(filter) => {
                     resetListSelection();
@@ -272,6 +296,28 @@ export function renderCatalogActionsView(
                               {label}
                             </option>
                           ))}
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        実装状態
+                        <select
+                          className={selectClass}
+                          value={current.implementation}
+                          onChange={(event) =>
+                            update({
+                              ...current,
+                              implementation: event.target.value,
+                            })
+                          }
+                        >
+                          <option value="">すべて</option>
+                          {Object.entries(implementationFilterLabels).map(
+                            ([id, label]) => (
+                              <option key={id} value={id}>
+                                {label}
+                              </option>
+                            ),
+                          )}
                         </select>
                       </label>
                     </>
@@ -596,7 +642,7 @@ export function renderCatalogResultsView(
                   ? paste.single
                   : undefined;
               const titleCell = (
-                <div className="flex min-w-0 flex-wrap items-start gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
                   {!pastedTitle && (
                     <Link
                       href={detailHref(node.id)}
@@ -651,6 +697,11 @@ export function renderCatalogResultsView(
                   ),
                   groups: <ResultText value={groupLabel(node)} />,
                   status: <DesignStatusBadge status={node.status} />,
+                  implementation: (
+                    <DesignImplementationBadge
+                      status={node.implementation_status}
+                    />
+                  ),
                 };
                 return (
                   <Fragment key={node.id}>
@@ -708,6 +759,11 @@ export function renderCatalogResultsView(
                 foreignKeys: node.foreign_key_count ?? "—",
                 logical: node.logical_relation_count ?? "—",
                 status: <DesignStatusBadge status={node.status} />,
+                implementation: (
+                  <DesignImplementationBadge
+                    status={node.implementation_status}
+                  />
+                ),
                 updated: (
                   <time
                     className="block truncate text-xs text-muted-foreground"

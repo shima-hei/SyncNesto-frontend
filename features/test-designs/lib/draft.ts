@@ -64,6 +64,14 @@ export const removeDraft = (key: string) =>
     ? Promise.resolve(removeDemoDraft(key))
     : transaction((store) => store.delete(key));
 
+// 下書き・保存確認・名称変更の予約は、どれも利用者IDで始まる。
+const userRange = (userId: number) =>
+  IDBKeyRange.bound(`${userId}:`, `${userId}:\uffff`);
+export const countUserDrafts = (userId: number) =>
+  transaction((store) => store.count(userRange(userId)));
+export const removeUserDrafts = (userId: number) =>
+  transaction((store) => store.delete(userRange(userId)));
+
 export function removeSavedDraft(key: string, attempt: PendingDesignSave) {
   if (key.startsWith("demo:")) {
     const draft = readDemoDraft<DesignDraft>(key);

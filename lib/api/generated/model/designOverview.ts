@@ -14,13 +14,13 @@ import type { SpecificationListItem } from "./specificationListItem";
  */
 export interface DesignOverview {
   counts: DesignCount[];
-  recent: SpecificationListItem[];
-  pending: SpecificationListItem[];
-  unresolved_reviews?: SpecificationListItem[];
+  group_counts: DesignOverviewGroupCounts;
+  groups: CollectionRead[];
   impact_candidates?: SpecificationListItem[];
+  linked_requirements: number;
+  pending: SpecificationListItem[];
+  recent: SpecificationListItem[];
   undefined_operations?: SpecificationListItem[];
   unmapped_requirements?: SpecificationListItem[];
-  groups: CollectionRead[];
-  group_counts: DesignOverviewGroupCounts;
-  linked_requirements: number;
+  unresolved_reviews?: SpecificationListItem[];
 }

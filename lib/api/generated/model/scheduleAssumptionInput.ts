@@ -8,18 +8,18 @@ import type { ScheduleAssumptionInputState } from "./scheduleAssumptionInputStat
 import type { ScheduleSource } from "./scheduleSource";
 
 export interface ScheduleAssumptionInput {
-  /**
-   * @minLength 1
-   * @maxLength 240
-   */
-  title: string;
-  needed_on?: string | null;
   contact?: string | null;
+  needed_on?: string | null;
+  source?: ScheduleSource | null;
   state: ScheduleAssumptionInputState;
   /**
    * @maxItems 100
    * @items.exclusiveMinimum 0
    */
   task_ids?: number[];
-  source?: ScheduleSource | null;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  title: string;
 }

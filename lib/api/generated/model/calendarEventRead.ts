@@ -8,14 +8,14 @@ import type { CalendarEventReadKind } from "./calendarEventReadKind";
 
 export interface CalendarEventRead {
   event_date: string;
+  /** @exclusiveMinimum 0 */
+  id: number;
   kind: CalendarEventReadKind;
   /**
    * @minLength 1
    * @maxLength 160
    */
   title: string;
-  /** @exclusiveMinimum 0 */
-  id: number;
   /** @minimum 1 */
   version: number;
 }

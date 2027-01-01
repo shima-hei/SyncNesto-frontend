@@ -18,4 +18,5 @@ export const GuestActivityReadKind = {
   qa_answered: "qa_answered",
   qa_returned: "qa_returned",
   qa_resolved: "qa_resolved",
+  qa_due: "qa_due",
 } as const;

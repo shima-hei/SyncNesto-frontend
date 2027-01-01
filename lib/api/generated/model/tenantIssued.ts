@@ -11,6 +11,6 @@ import type { TenantRead } from "./tenantRead";
  * メール送信失敗でも作成結果を保持し、二重発行を避ける。
  */
 export interface TenantIssued {
-  tenant: TenantRead;
   email_delivery: TenantIssuedEmailDelivery;
+  tenant: TenantRead;
 }

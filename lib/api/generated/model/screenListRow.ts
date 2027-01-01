@@ -7,22 +7,24 @@
 import type { ScreenListGroup } from "./screenListGroup";
 import type { ScreenListMember } from "./screenListMember";
 import type { ScreenListReference } from "./screenListReference";
+import type { ScreenListRowImplementationStatus } from "./screenListRowImplementationStatus";
 import type { ScreenListRowScreenKind } from "./screenListRowScreenKind";
 import type { ScreenListRowStatus } from "./screenListRowStatus";
 
 export interface ScreenListRow {
-  id: number;
-  title: string;
-  route: string;
-  screen_kind: ScreenListRowScreenKind;
-  status: ScreenListRowStatus;
-  version: number;
-  updated_at: string;
+  assignee: ScreenListMember | null;
+  field_count?: number;
   groups: ScreenListGroup[];
+  id: number;
+  implementation_status?: ScreenListRowImplementationStatus;
+  pending_count?: number;
   related_apis: ScreenListReference[];
   related_requirements: ScreenListReference[];
   related_requirements_available?: boolean;
-  assignee: ScreenListMember | null;
-  field_count?: number;
-  pending_count?: number;
+  route: string;
+  screen_kind: ScreenListRowScreenKind;
+  status: ScreenListRowStatus;
+  title: string;
+  updated_at: string;
+  version: number;
 }

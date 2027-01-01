@@ -90,7 +90,15 @@ export const listSharedNotificationsSharedNotificationsGet = async (
 export const getListSharedNotificationsSharedNotificationsGetQueryKey = (
   params?: ListSharedNotificationsSharedNotificationsGetParams,
 ) => {
-  return [`/shared/notifications`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/shared/notifications`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListSharedNotificationsSharedNotificationsGetQueryOptions = <
@@ -131,7 +139,13 @@ export const getListSharedNotificationsSharedNotificationsGetQueryOptions = <
     Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListSharedNotificationsSharedNotificationsGetQueryResult =
@@ -178,7 +192,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -217,7 +235,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -244,7 +266,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -271,7 +297,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedNotificationsSharedNotificationsGetQueryOptions(
@@ -282,261 +312,13 @@ export function useListSharedNotificationsSharedNotificationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetUrl =
-  () => {
-    return `/shared/notifications/unread-count`;
-  };
-
-/**
- * 現在読める本人の未読数を取得する。
- * @summary Shared Notification Unread Count
- */
-export const sharedNotificationUnreadCountSharedNotificationsUnreadCountGet =
-  async (
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<NotificationUnreadCount> => {
-    return apiClient<NotificationUnreadCount>(
-      getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetUrl(),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryKey =
-  () => {
-    return [`/shared/notifications/unread-count`] as const;
-  };
-
-export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-          >
-        >,
-        TError,
-        TData
-      >
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+      TError
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryKey();
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-        >
-      >
-    > = ({ signal }) =>
-      sharedNotificationUnreadCountSharedNotificationsUnreadCountGet({
-        signal,
-        ...requestOptions,
-      });
-
-    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
   };
-
-export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-      >
-    >
-  >;
-export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在読める本人の未読数を取得する。
- * @summary Shared Notification Unread Count
- */
-export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在読める本人の未読数を取得する。
- * @summary Shared Notification Unread Count
- */
-export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在読める本人の未読数を取得する。
- * @summary Shared Notification Unread Count
- */
-export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在読める本人の未読数を取得する。
- * @summary Shared Notification Unread Count
- */
-export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions(
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -663,6 +445,321 @@ export const useMarkSharedNotificationsReadSharedNotificationsReadAllPost = <
     queryClient,
   );
 };
+export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetUrl =
+  () => {
+    return `/shared/notifications/unread-count`;
+  };
+
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
+export const sharedNotificationUnreadCountSharedNotificationsUnreadCountGet =
+  async (
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<NotificationUnreadCount> => {
+    return apiClient<NotificationUnreadCount>(
+      getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetUrl(),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryKey =
+  () => {
+    const queryKey = [`/shared/notifications/unread-count`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryKey();
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >
+    > = ({ signal }) =>
+      sharedNotificationUnreadCountSharedNotificationsUnreadCountGet({
+        signal,
+        ...requestOptions,
+      });
+
+    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >
+  >;
+export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
+export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
+export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
+export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
+export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions(
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getMarkSharedNotificationReadSharedNotificationsEventIdReadPostUrl =
   (eventId: string) => {
     return `/shared/notifications/${eventId}/read`;

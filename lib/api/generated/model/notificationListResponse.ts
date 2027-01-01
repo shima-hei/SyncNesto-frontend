@@ -11,7 +11,7 @@ import type { NotificationRead } from "./notificationRead";
  */
 export interface NotificationListResponse {
   items: NotificationRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

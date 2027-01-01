@@ -12,12 +12,12 @@ import type { SharedRequirementReviewThreadStatus } from "./sharedRequirementRev
  * 本人の指摘と、それに対する返信。
  */
 export interface SharedRequirementReviewThread {
-  id: string;
-  node_id: string;
-  kind: SharedRequirementReviewThreadKind;
-  body: string;
-  status: SharedRequirementReviewThreadStatus;
   available_actions: SharedRequirementReviewThreadAvailableActionsItem[];
-  version: number;
+  body: string;
   created_at: string;
+  id: string;
+  kind: SharedRequirementReviewThreadKind;
+  node_id: string;
+  status: SharedRequirementReviewThreadStatus;
+  version: number;
 }

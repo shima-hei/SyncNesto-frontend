@@ -14,6 +14,7 @@ const filters = [
   "namespace",
   "page",
   "state",
+  "implementation",
   "table",
   "dictionary",
   "columnQuery",

@@ -11,8 +11,8 @@ import type { TrashItem } from "./trashItem";
  */
 export interface TrashRead {
   items: TrashItem[];
-  total: number;
   page: number;
   page_size: number;
   retention_days: number;
+  total: number;
 }

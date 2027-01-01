@@ -7,19 +7,19 @@
 import type { TaskEstimateRevisionReadMethod } from "./taskEstimateRevisionReadMethod";
 
 export interface TaskEstimateRevisionRead {
-  quantity?: string | null;
-  unit_hours?: string | null;
-  reference_work?: string | null;
-  reference_minutes?: number | null;
+  actor_id?: number | null;
+  assumptions?: string | null;
+  change_reason?: string | null;
+  created_at?: string | null;
   factor?: string | null;
-  task_version: number;
+  likely_minutes?: number | null;
   method?: TaskEstimateRevisionReadMethod;
   minutes?: number | null;
   optimistic_minutes?: number | null;
-  likely_minutes?: number | null;
   pessimistic_minutes?: number | null;
-  assumptions?: string | null;
-  change_reason?: string | null;
-  actor_id?: number | null;
-  created_at?: string | null;
+  quantity?: string | null;
+  reference_minutes?: number | null;
+  reference_work?: string | null;
+  task_version: number;
+  unit_hours?: string | null;
 }

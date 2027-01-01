@@ -18,6 +18,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AuditLogFilterOptions,
   AuditLogListRead,
   HTTPValidationError,
   ListAuditLogsTenantsCurrentAuditLogsGetParams,
@@ -84,7 +85,15 @@ export const listAuditLogsTenantsCurrentAuditLogsGet = async (
 export const getListAuditLogsTenantsCurrentAuditLogsGetQueryKey = (
   params?: ListAuditLogsTenantsCurrentAuditLogsGetParams,
 ) => {
-  return [`/tenants/current/audit-logs`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/tenants/current/audit-logs`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions = <
@@ -121,7 +130,13 @@ export const getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions = <
     Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListAuditLogsTenantsCurrentAuditLogsGetQueryResult = NonNullable<
@@ -159,7 +174,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -190,7 +209,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -213,7 +236,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -236,7 +263,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions(
     params,
@@ -246,7 +277,328 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetUrl =
+  () => {
+    return `/tenants/current/audit-logs/filter-options`;
+  };
+
+/**
+ * 監査ログを名前で絞り込むための操作者と案件を返す。
+ * @summary Read Audit Log Filter Options
+ */
+export const readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet =
+  async (
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<AuditLogFilterOptions> => {
+    return apiClient<AuditLogFilterOptions>(
+      getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetUrl(),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryKey =
+  () => {
+    const queryKey = [`/tenants/current/audit-logs/filter-options`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryKey();
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+        >
+      >
+    > = ({ signal }) =>
+      readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet({
+        signal,
+        ...requestOptions,
+      });
+
+    return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >
+  >;
+export type ReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 監査ログを名前で絞り込むための操作者と案件を返す。
+ * @summary Read Audit Log Filter Options
+ */
+export function useReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 監査ログを名前で絞り込むための操作者と案件を返す。
+ * @summary Read Audit Log Filter Options
+ */
+export function useReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 監査ログを名前で絞り込むための操作者と案件を返す。
+ * @summary Read Audit Log Filter Options
+ */
+export function useReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 監査ログを名前で絞り込むための操作者と案件を返す。
+ * @summary Read Audit Log Filter Options
+ */
+export function useReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGetQueryOptions(
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readAuditLogFilterOptionsTenantsCurrentAuditLogsFilterOptionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

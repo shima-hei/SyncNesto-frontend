@@ -6,14 +6,14 @@
  */
 
 export interface ScreenDiagramCommentCreate {
-  /** @maxItems 4 */
-  image_ids?: string[];
-  /** @pattern ^[a-f0-9]{64}$ */
-  diagram_revision: string;
-  parent_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 5000
    */
   body: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  diagram_revision: string;
+  /** @maxItems 4 */
+  image_ids?: string[];
+  parent_id?: number | null;
 }

@@ -9,12 +9,12 @@
  * 社内の設定画面にだけ楽観的排他の版を返す。
  */
 export interface GuestProjectProfileSettings {
-  name?: string | null;
-  description?: string | null;
-  starts_on?: string | null;
-  ends_on?: string | null;
-  contact?: string | null;
   announcement?: string | null;
+  contact?: string | null;
+  description?: string | null;
+  ends_on?: string | null;
+  name?: string | null;
+  starts_on?: string | null;
   /** @minimum 0 */
   version: number;
 }

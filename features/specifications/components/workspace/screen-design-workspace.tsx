@@ -16,7 +16,10 @@ import type {
   RepresentativePreview,
   ScreenSpecification,
 } from "@/lib/api/generated/model";
-import { ScreenRepresentativePreview } from "./screen-representative-preview";
+import {
+  layoutKindLabels,
+  ScreenRepresentativePreview,
+} from "./screen-representative-preview";
 
 export type ScreenSelection =
   | { type: "basic" | "layout" | "states" }
@@ -390,11 +393,25 @@ export function ScreenDesignWorkspace({
                     )
                   }
                 >
-                  {layouts.map(({ preview, name }) => (
-                    <option key={preview.target_id} value={preview.target_id}>
-                      {name}
-                    </option>
-                  ))}
+                  {(["wireframe", "html", "image"] as const).map((kind) => {
+                    const items = layouts.filter(
+                      ({ preview }) => preview.kind === kind,
+                    );
+                    return (
+                      items.length > 0 && (
+                        <optgroup key={kind} label={layoutKindLabels[kind]}>
+                          {items.map(({ preview, name }) => (
+                            <option
+                              key={preview.target_id}
+                              value={preview.target_id}
+                            >
+                              {name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )
+                    );
+                  })}
                 </select>
                 {previewFirst && selected.preview.kind === "wireframe" && (
                   <Button

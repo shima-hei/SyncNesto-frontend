@@ -145,9 +145,7 @@ export function ArtifactReleasesPage({
         />
       ) : !allowed ? (
         <Alert>
-          <AlertTitle>
-            プロジェクト管理者・マネージャー向けの機能です
-          </AlertTitle>
+          <AlertTitle>案件管理者・マネージャー向けの機能です</AlertTitle>
           <AlertDescription>
             内部メンバーの権限を確認してください。
           </AlertDescription>
@@ -257,7 +255,7 @@ function ReleaseWorkspace({
   return (
     <>
       <Alert role="note">
-        <AlertTitle>プロジェクト内で参照できる版</AlertTitle>
+        <AlertTitle>案件内で参照できる版</AlertTitle>
         <AlertDescription>
           作成しただけでは顧客に公開されず、正式な承認にもなりません。添付は本文の固定後に選びます。
         </AlertDescription>

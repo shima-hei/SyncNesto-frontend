@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { quoteMarkdownSource } from "@/lib/comments/markdown-source-range";
 import { bodyImagePrefix } from "@/lib/markdown-body-images";
-import { PublicationImageScope } from "@/components/shared/forms/markdown-image";
+import { SharedImagePath } from "@/components/shared/forms/markdown-image";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import type { PublicationNodeRead } from "@/lib/api/generated/model";
 import type { Content } from "@/features/specifications/lib/specification";
@@ -25,6 +25,7 @@ import { PublicDesignDiagrams } from "./public-design-diagrams";
 import { PublicDesignPresentation } from "./public-design-presentation";
 import { readPublicationNodes } from "../lib/api";
 import { decodePublicationGraph } from "../lib/graph";
+import { publicationText, publicationValue } from "../lib/publication-values";
 import {
   publicationQuoteFields,
   publicationQuoteId,
@@ -41,6 +42,7 @@ const PublicTestDesign = dynamic(() =>
   import("./public-test-design").then((m) => m.PublicTestDesign),
 );
 const labels: Record<string, string> = {
+  title: "タイトル",
   requirement_code: "要件コード",
   requirement_type: "要件種別",
   category: "分類",
@@ -64,7 +66,12 @@ const labels: Record<string, string> = {
   status: "固定時の内部状態（顧客の承認状態とは別）",
   detail_type: "詳細の種類",
   detail_json: "種別別の詳細",
+  diagram_links: "図のつながり",
+  diagram_position: "図の位置",
 };
+
+const sharedImagePath = (publicationId: string, nodeId: string) =>
+  `/shared/publications/${publicationId}/nodes/${nodeId}/body-images`;
 
 function quoteLocation(node: PublicationNodeRead, field: string) {
   if (!publicationQuoteFields[node.node_kind]?.includes(field)) return {};
@@ -148,10 +155,10 @@ export function PublicNode({
     ([key, value]) => !body.includes(key) && value != null && value !== "",
   );
   return (
-    <PublicationImageScope.Provider
+    <SharedImagePath.Provider
       value={
         sharedPublicationId
-          ? { publicationId: sharedPublicationId, nodeId: node.id }
+          ? sharedImagePath(sharedPublicationId, node.id)
           : null
       }
     >
@@ -224,83 +231,93 @@ export function PublicNode({
           />
         )}
         <dl className="flex min-w-0 flex-col gap-3">
-          {displayed.map(([key, value]) => (
-            <div key={key} className="min-w-0">
-              <dt
-                className={
-                  reader
-                    ? "text-sm font-semibold"
-                    : "text-xs text-muted-foreground"
-                }
-              >
-                {labels[key] ?? key}
-              </dt>
-              <dd
-                {...quoteLocation(node, key)}
-                className="scroll-mt-20"
-                onMouseUp={
-                  onSelectText && typeof value === "string"
-                    ? (event) => {
-                        const anchor = quoteMarkdownSource(
-                          event.currentTarget,
-                          value,
-                          window.getSelection(),
-                        );
-                        if (anchor)
-                          onSelectText(key, anchor.quote, anchor.quote_start);
+          {displayed.map(([key, raw]) => {
+            const value = publicationValue(node.node_kind, key, raw);
+            return (
+              <div key={key} className="min-w-0">
+                <dt
+                  className={
+                    reader
+                      ? "text-sm font-semibold"
+                      : "text-xs text-muted-foreground"
+                  }
+                >
+                  {labels[key] ?? key}
+                </dt>
+                <dd
+                  {...quoteLocation(node, key)}
+                  className="scroll-mt-20"
+                  onMouseUp={
+                    onSelectText &&
+                    typeof raw === "string" &&
+                    typeof value === "string"
+                      ? (event) => {
+                          const anchor = quoteMarkdownSource(
+                            event.currentTarget,
+                            value,
+                            window.getSelection(),
+                          );
+                          if (anchor)
+                            onSelectText(key, anchor.quote, anchor.quote_start);
+                        }
+                      : undefined
+                  }
+                >
+                  {typeof raw === "string" && typeof value === "string" ? (
+                    <MarkdownPreview
+                      liveLinks={false}
+                      inert
+                      quoteSourcePositions={
+                        trackQuoteSource || Boolean(onSelectText)
                       }
-                    : undefined
-                }
-              >
-                {typeof value === "string" ? (
-                  <MarkdownPreview
-                    liveLinks={false}
-                    inert
-                    quoteSourcePositions={
-                      trackQuoteSource || Boolean(onSelectText)
-                    }
-                    className={
-                      reader
-                        ? "min-h-0 rounded-none border-0 bg-transparent px-0 py-2"
-                        : "min-h-0"
-                    }
-                    value={value}
-                    emptyMessage="記載なし"
-                  />
-                ) : (
-                  <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words text-sm">
-                    {value == null
-                      ? "記載なし"
-                      : JSON.stringify(value, null, 2)}
-                  </pre>
-                )}
-              </dd>
-              {quoteAction?.field === key && (
-                <dd>
-                  <AddQuote action={quoteAction} field={key} />
+                      className={
+                        reader
+                          ? "min-h-0 rounded-none border-0 bg-transparent px-0 py-2"
+                          : "min-h-0"
+                      }
+                      value={value}
+                      emptyMessage="記載なし"
+                    />
+                  ) : (
+                    <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words text-sm">
+                      {value == null
+                        ? "記載なし"
+                        : typeof value === "string"
+                          ? value
+                          : JSON.stringify(value, null, 2)}
+                    </pre>
+                  )}
                 </dd>
-              )}
-            </div>
-          ))}
+                {quoteAction?.field === key && (
+                  <dd>
+                    <AddQuote action={quoteAction} field={key} />
+                  </dd>
+                )}
+              </div>
+            );
+          })}
         </dl>
         {reader ? (
           metadata.length ? (
             <details className="text-sm text-muted-foreground">
               <summary className="cursor-pointer">固定版の属性</summary>
               <dl className="grid gap-2 pt-2 sm:grid-cols-2">
-                {metadata.map(([key, value]) => (
-                  <div
-                    key={key}
-                    className="min-w-0 text-xs [overflow-wrap:anywhere]"
-                  >
-                    <dt>{labels[key] ?? key}</dt>
-                    <dd className="text-foreground">
-                      {typeof value === "string"
-                        ? value
-                        : JSON.stringify(value)}
-                    </dd>
-                  </div>
-                ))}
+                {metadata.map(([key, raw]) => {
+                  const value = publicationValue(node.node_kind, key, raw);
+                  return (
+                    <div
+                      key={key}
+                      className="min-w-0 text-xs [overflow-wrap:anywhere]"
+                    >
+                      <dt>{labels[key] ?? key}</dt>
+                      <dd className="text-foreground">
+                        {typeof value === "string"
+                          ? value
+                          : JSON.stringify(value)}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
             </details>
           ) : null
@@ -308,12 +325,12 @@ export function PublicNode({
           <details className="text-sm">
             <summary>本文全体をテキストで確認</summary>
             <pre className="mt-2 max-w-full overflow-x-auto whitespace-pre-wrap break-words text-xs">
-              {JSON.stringify(node.payload, null, 2)}
+              {publicationText(node.node_kind, node.payload, labels)}
             </pre>
           </details>
         )}
       </article>
-    </PublicationImageScope.Provider>
+    </SharedImagePath.Provider>
   );
 }
 
@@ -536,10 +553,10 @@ export function PublicationBody({
               : undefined;
           return node.node_kind === "test_design" ? (
             <section key={node.id} id={`public-node-${node.id}`}>
-              <PublicationImageScope.Provider
+              <SharedImagePath.Provider
                 value={
                   sharedPublicationId
-                    ? { publicationId: sharedPublicationId, nodeId: node.id }
+                    ? sharedImagePath(sharedPublicationId, node.id)
                     : null
                 }
               >
@@ -559,7 +576,7 @@ export function PublicationBody({
                     </span>
                   }
                 />
-              </PublicationImageScope.Provider>
+              </SharedImagePath.Provider>
               <AddQuote action={action} field="title" />
             </section>
           ) : (

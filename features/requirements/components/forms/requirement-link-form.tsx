@@ -66,7 +66,7 @@ const REFERENCE_DESCRIPTIONS: Record<string, string> = {
   task: "この要件に関係するタスクコードやタスク名を入力します。",
   test_case: "この要件に関係するテストケース番号や名称を入力します。",
   document: "この要件に関係する資料名、章番号、URLなどを入力します。",
-  project: "この要件に関係するプロジェクト名を入力します。",
+  project: "この要件に関係する案件名を入力します。",
 };
 
 export function RequirementLinkForm({

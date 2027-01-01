@@ -8,9 +8,9 @@ import type { VerificationListState } from "./verificationListState";
 import type { VerificationSummary } from "./verificationSummary";
 
 export interface VerificationList {
-  enabled: boolean;
-  state: VerificationListState;
   can_prepare?: boolean;
+  enabled: boolean;
   items?: VerificationSummary[];
   next_cursor?: string | null;
+  state: VerificationListState;
 }

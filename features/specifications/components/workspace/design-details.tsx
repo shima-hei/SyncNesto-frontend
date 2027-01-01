@@ -92,6 +92,11 @@ const RepresentativePreview = dynamic(() =>
     (module) => module.ScreenRepresentativePreview,
   ),
 );
+const ScreenOperationGuide = dynamic(() =>
+  import("./screen-operation-guide").then(
+    (module) => module.ScreenOperationGuide,
+  ),
+);
 const select =
   "h-8 max-w-full min-w-0 rounded-md border bg-background px-2 text-sm";
 const uid = () => crypto.randomUUID();
@@ -778,8 +783,8 @@ function DesignDetailsBody({
           }}
         />
       );
-    if (tab === "events")
-      return (
+    if (tab === "events") {
+      const editor = (
         <ScreenEvents
           projectId={projectId}
           content={content}
@@ -792,6 +797,26 @@ function DesignDetailsBody({
           groupId={defaultGroup}
         />
       );
+      if (!readOnly || !content.actions?.length) return editor;
+      return (
+        <div className="min-w-0 space-y-3">
+          <ScreenOperationGuide projectId={projectId} content={content} />
+          <details
+            key={focusPath}
+            className="rounded-md border px-3 py-2"
+            open={
+              /^content\/(?:actions|transitions)\//.test(focusPath ?? "") ||
+              undefined
+            }
+          >
+            <summary className="cursor-pointer text-sm font-medium">
+              開発者向け：処理手順・API・画面遷移の定義
+            </summary>
+            <div className="pt-3">{editor}</div>
+          </details>
+        </div>
+      );
+    }
     if (tab === "states")
       return (
         <section className="space-y-3">

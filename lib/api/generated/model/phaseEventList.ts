@@ -11,7 +11,7 @@ import type { PhaseEventRead } from "./phaseEventRead";
  */
 export interface PhaseEventList {
   items: PhaseEventRead[];
-  total: number;
   page: number;
   page_size?: number;
+  total: number;
 }

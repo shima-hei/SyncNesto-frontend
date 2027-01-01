@@ -9,18 +9,18 @@ import type { DesignReviewReadStatus } from "./designReviewReadStatus";
 import type { DesignReviewTargetRead } from "./designReviewTargetRead";
 
 export interface DesignReviewRead {
-  id: string;
-  kind: DesignReviewReadKind;
-  status: DesignReviewReadStatus;
-  requester_id: number;
-  reviewer_id: number;
-  requester_name: string;
-  reviewer_name: string;
-  note: string;
-  decision_note: string | null;
-  created_at: string;
-  decided_at: string | null;
-  targets: DesignReviewTargetRead[];
   assigned_to_me: boolean;
   can_cancel: boolean;
+  created_at: string;
+  decided_at: string | null;
+  decision_note: string | null;
+  id: string;
+  kind: DesignReviewReadKind;
+  note: string;
+  requester_id: number;
+  requester_name: string;
+  reviewer_id: number;
+  reviewer_name: string;
+  status: DesignReviewReadStatus;
+  targets: DesignReviewTargetRead[];
 }

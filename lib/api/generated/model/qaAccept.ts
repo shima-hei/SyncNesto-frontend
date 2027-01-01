@@ -9,6 +9,6 @@
  * 了承する。質問者以外の代理解決では理由が必要。
  */
 export interface QaAccept {
-  version: number;
   reason?: string | null;
+  version: number;
 }

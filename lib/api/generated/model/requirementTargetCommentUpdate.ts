@@ -10,9 +10,9 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * 要件定義対象コメント更新リクエストで受け取るschema。
  */
 export interface RequirementTargetCommentUpdate {
+  body: string;
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
-  version: number;
-  body: string;
   reason?: string | null;
+  version: number;
 }

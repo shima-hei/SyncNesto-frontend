@@ -9,8 +9,8 @@
  * 版選択用の一覧。本文は個別取得する。
  */
 export interface DocumentRevisionSummary {
+  created_at: string;
   id: number;
   number: number;
   title: string;
-  created_at: string;
 }

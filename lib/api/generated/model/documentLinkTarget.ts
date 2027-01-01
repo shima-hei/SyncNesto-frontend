@@ -10,8 +10,8 @@ import type { DocumentTargetType } from "./documentTargetType";
  * 権限を確認して取得した参照先の表示情報。
  */
 export interface DocumentLinkTarget {
-  target_type: DocumentTargetType;
-  target_id: number;
-  title: string | null;
   requirement_document_id?: number | null;
+  target_id: number;
+  target_type: DocumentTargetType;
+  title: string | null;
 }

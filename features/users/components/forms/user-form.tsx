@@ -181,7 +181,7 @@ export function UserForm(props: ManagementFormProps<UserFormValues>) {
                   <FieldDescription>
                     {isGuest
                       ? "ゲストには付与できません。"
-                      : "サービス全体のユーザー・組織運営を許可します。業務内容の閲覧には組織・プロジェクトへの所属が必要です。"}
+                      : "サービス全体のユーザー・組織運営を許可します。業務内容の閲覧には組織・案件への所属が必要です。"}
                   </FieldDescription>
                 </FieldContent>
               </Field>

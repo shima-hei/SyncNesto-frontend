@@ -9,7 +9,7 @@
  * 保存されなかった行の理由。
  */
 export interface TaskBulkUpdateFailure {
-  id: number;
   code: string;
+  id: number;
   message: string;
 }

@@ -9,20 +9,20 @@
  * 版を固定した標準7章と文書を一度に作成する。
  */
 export interface StandardRequirementDocumentCreate {
+  approved_at?: string | null;
+  approver_id?: number | null;
+  author_id?: number | null;
+  client_name?: string | null;
+  document_code: string;
+  project_completion_criteria?: string | null;
   project_goal?: string | null;
   project_scope?: string | null;
-  project_completion_criteria?: string | null;
-  title: string;
-  document_code: string;
-  status?: string;
   purpose?: string | null;
-  target_system_name?: string | null;
-  client_name?: string | null;
-  vendor_name?: string | null;
-  author_id?: number | null;
-  reviewer_id?: number | null;
-  approver_id?: number | null;
-  approved_at?: string | null;
   request_key: string;
+  reviewer_id?: number | null;
+  status?: string;
+  target_system_name?: string | null;
   template_version?: "standard_v1";
+  title: string;
+  vendor_name?: string | null;
 }

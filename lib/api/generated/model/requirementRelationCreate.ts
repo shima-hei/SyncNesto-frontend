@@ -9,8 +9,8 @@
  * 要件関連作成リクエストで受け取るschema。
  */
 export interface RequirementRelationCreate {
-  target_type: string;
-  target_id: string;
-  relation_type: string;
   description?: string | null;
+  relation_type: string;
+  target_id: string;
+  target_type: string;
 }

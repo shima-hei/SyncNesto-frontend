@@ -10,7 +10,7 @@ import type { ApprovalNextActorKind } from "./approvalNextActorKind";
  * 工程を強制せず、今回の依頼で次に対応する人を示す。
  */
 export interface ApprovalNextActor {
+  is_you: boolean;
   kind: ApprovalNextActorKind;
   name: string | null;
-  is_you: boolean;
 }

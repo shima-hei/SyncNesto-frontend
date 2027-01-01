@@ -28,7 +28,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -42,11 +48,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -57,123 +65,6 @@ const getHeaders = (
   >;
 };
 
-export const getRequestPasswordResetAuthPasswordResetRequestPostUrl = () => {
-  return `/auth/password-reset/request`;
-};
-
-/**
- * 存在の有無に依存しない応答後、登録先メールへの案内を送信する。
- * @summary Request Password Reset
- */
-export const requestPasswordResetAuthPasswordResetRequestPost = async (
-  passwordResetRequest: PasswordResetRequest,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<AccountActionMessage> => {
-  return apiClient<AccountActionMessage>(
-    getRequestPasswordResetAuthPasswordResetRequestPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(passwordResetRequest),
-    },
-  );
-};
-
-export const getRequestPasswordResetAuthPasswordResetRequestPostMutationKey =
-  () => ["requestPasswordResetAuthPasswordResetRequestPost"] as const;
-
-export const getRequestPasswordResetAuthPasswordResetRequestPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
-      >,
-      TError,
-      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
-    >,
-    TError,
-    RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRequestPasswordResetAuthPasswordResetRequestPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
-      >,
-      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return requestPasswordResetAuthPasswordResetRequestPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type RequestPasswordResetAuthPasswordResetRequestPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>>
-  >;
-export type RequestPasswordResetAuthPasswordResetRequestPostMutationBody =
-  BodyType<PasswordResetRequest>;
-export type RequestPasswordResetAuthPasswordResetRequestPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type RequestPasswordResetAuthPasswordResetRequestPostMutationVariables =
-  { data: BodyType<PasswordResetRequest> };
-
-/**
- * 存在の有無に依存しない応答後、登録先メールへの案内を送信する。
- * @summary Request Password Reset
- */
-export const useRequestPasswordResetAuthPasswordResetRequestPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
-      >,
-      TError,
-      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>>,
-  TError,
-  RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getRequestPasswordResetAuthPasswordResetRequestPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getInspectAccountActionAuthAccountActionsInspectPostUrl = () => {
   return `/auth/account-actions/inspect`;
 };
@@ -292,239 +183,6 @@ export const useInspectAccountActionAuthAccountActionsInspectPost = <
     getInspectAccountActionAuthAccountActionsInspectPostMutationOptions(
       options,
     ),
-    queryClient,
-  );
-};
-export const getConfirmPasswordResetAuthPasswordResetConfirmPostUrl = () => {
-  return `/auth/password-reset/confirm`;
-};
-
-/**
- * 未ログインの本人が新しいパスワードを設定する。
- * @summary Confirm Password Reset
- */
-export const confirmPasswordResetAuthPasswordResetConfirmPost = async (
-  passwordResetConfirm: PasswordResetConfirm,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<AccountActionMessage> => {
-  return apiClient<AccountActionMessage>(
-    getConfirmPasswordResetAuthPasswordResetConfirmPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(passwordResetConfirm),
-    },
-  );
-};
-
-export const getConfirmPasswordResetAuthPasswordResetConfirmPostMutationKey =
-  () => ["confirmPasswordResetAuthPasswordResetConfirmPost"] as const;
-
-export const getConfirmPasswordResetAuthPasswordResetConfirmPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
-      >,
-      TError,
-      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
-    >,
-    TError,
-    ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getConfirmPasswordResetAuthPasswordResetConfirmPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
-      >,
-      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return confirmPasswordResetAuthPasswordResetConfirmPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>>
-  >;
-export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationBody =
-  BodyType<PasswordResetConfirm>;
-export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables =
-  { data: BodyType<PasswordResetConfirm> };
-
-/**
- * 未ログインの本人が新しいパスワードを設定する。
- * @summary Confirm Password Reset
- */
-export const useConfirmPasswordResetAuthPasswordResetConfirmPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
-      >,
-      TError,
-      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>>,
-  TError,
-  ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getConfirmPasswordResetAuthPasswordResetConfirmPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getRequestMyEmailChangeAuthEmailChangeRequestPostUrl = () => {
-  return `/auth/email-change/request`;
-};
-
-/**
- * 本人が現在のメールでの承認を申請する。
- * @summary Request My Email Change
- */
-export const requestMyEmailChangeAuthEmailChangeRequestPost = async (
-  emailChangeRequest: EmailChangeRequest,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<AccountActionMessage> => {
-  return apiClient<AccountActionMessage>(
-    getRequestMyEmailChangeAuthEmailChangeRequestPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(emailChangeRequest),
-    },
-  );
-};
-
-export const getRequestMyEmailChangeAuthEmailChangeRequestPostMutationKey =
-  () => ["requestMyEmailChangeAuthEmailChangeRequestPost"] as const;
-
-export const getRequestMyEmailChangeAuthEmailChangeRequestPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
-      >,
-      TError,
-      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>,
-    TError,
-    RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRequestMyEmailChangeAuthEmailChangeRequestPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
-      >,
-      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return requestMyEmailChangeAuthEmailChangeRequestPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>
-  >;
-export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationBody =
-  BodyType<EmailChangeRequest>;
-export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables = {
-  data: BodyType<EmailChangeRequest>;
-};
-
-/**
- * 本人が現在のメールでの承認を申請する。
- * @summary Request My Email Change
- */
-export const useRequestMyEmailChangeAuthEmailChangeRequestPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
-      >,
-      TError,
-      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>,
-  TError,
-  RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getRequestMyEmailChangeAuthEmailChangeRequestPostMutationOptions(options),
     queryClient,
   );
 };
@@ -743,6 +401,356 @@ export const useConfirmEmailChangeAuthEmailChangeConfirmPost = <
 > => {
   return useMutation(
     getConfirmEmailChangeAuthEmailChangeConfirmPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRequestMyEmailChangeAuthEmailChangeRequestPostUrl = () => {
+  return `/auth/email-change/request`;
+};
+
+/**
+ * 本人が現在のメールでの承認を申請する。
+ * @summary Request My Email Change
+ */
+export const requestMyEmailChangeAuthEmailChangeRequestPost = async (
+  emailChangeRequest: EmailChangeRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getRequestMyEmailChangeAuthEmailChangeRequestPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(emailChangeRequest),
+    },
+  );
+};
+
+export const getRequestMyEmailChangeAuthEmailChangeRequestPostMutationKey =
+  () => ["requestMyEmailChangeAuthEmailChangeRequestPost"] as const;
+
+export const getRequestMyEmailChangeAuthEmailChangeRequestPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
+      >,
+      TError,
+      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>,
+    TError,
+    RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRequestMyEmailChangeAuthEmailChangeRequestPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
+      >,
+      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return requestMyEmailChangeAuthEmailChangeRequestPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>
+  >;
+export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationBody =
+  BodyType<EmailChangeRequest>;
+export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables = {
+  data: BodyType<EmailChangeRequest>;
+};
+
+/**
+ * 本人が現在のメールでの承認を申請する。
+ * @summary Request My Email Change
+ */
+export const useRequestMyEmailChangeAuthEmailChangeRequestPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>
+      >,
+      TError,
+      RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof requestMyEmailChangeAuthEmailChangeRequestPost>>,
+  TError,
+  RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRequestMyEmailChangeAuthEmailChangeRequestPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getConfirmPasswordResetAuthPasswordResetConfirmPostUrl = () => {
+  return `/auth/password-reset/confirm`;
+};
+
+/**
+ * 未ログインの本人が新しいパスワードを設定する。
+ * @summary Confirm Password Reset
+ */
+export const confirmPasswordResetAuthPasswordResetConfirmPost = async (
+  passwordResetConfirm: PasswordResetConfirm,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getConfirmPasswordResetAuthPasswordResetConfirmPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(passwordResetConfirm),
+    },
+  );
+};
+
+export const getConfirmPasswordResetAuthPasswordResetConfirmPostMutationKey =
+  () => ["confirmPasswordResetAuthPasswordResetConfirmPost"] as const;
+
+export const getConfirmPasswordResetAuthPasswordResetConfirmPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
+      >,
+      TError,
+      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
+    >,
+    TError,
+    ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getConfirmPasswordResetAuthPasswordResetConfirmPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
+      >,
+      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return confirmPasswordResetAuthPasswordResetConfirmPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>>
+  >;
+export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationBody =
+  BodyType<PasswordResetConfirm>;
+export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables =
+  { data: BodyType<PasswordResetConfirm> };
+
+/**
+ * 未ログインの本人が新しいパスワードを設定する。
+ * @summary Confirm Password Reset
+ */
+export const useConfirmPasswordResetAuthPasswordResetConfirmPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>
+      >,
+      TError,
+      ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmPasswordResetAuthPasswordResetConfirmPost>>,
+  TError,
+  ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getConfirmPasswordResetAuthPasswordResetConfirmPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRequestPasswordResetAuthPasswordResetRequestPostUrl = () => {
+  return `/auth/password-reset/request`;
+};
+
+/**
+ * 存在の有無に依存しない応答後、登録先メールへの案内を送信する。
+ * @summary Request Password Reset
+ */
+export const requestPasswordResetAuthPasswordResetRequestPost = async (
+  passwordResetRequest: PasswordResetRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getRequestPasswordResetAuthPasswordResetRequestPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(passwordResetRequest),
+    },
+  );
+};
+
+export const getRequestPasswordResetAuthPasswordResetRequestPostMutationKey =
+  () => ["requestPasswordResetAuthPasswordResetRequestPost"] as const;
+
+export const getRequestPasswordResetAuthPasswordResetRequestPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
+      >,
+      TError,
+      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
+    >,
+    TError,
+    RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRequestPasswordResetAuthPasswordResetRequestPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
+      >,
+      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return requestPasswordResetAuthPasswordResetRequestPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RequestPasswordResetAuthPasswordResetRequestPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>>
+  >;
+export type RequestPasswordResetAuthPasswordResetRequestPostMutationBody =
+  BodyType<PasswordResetRequest>;
+export type RequestPasswordResetAuthPasswordResetRequestPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RequestPasswordResetAuthPasswordResetRequestPostMutationVariables =
+  { data: BodyType<PasswordResetRequest> };
+
+/**
+ * 存在の有無に依存しない応答後、登録先メールへの案内を送信する。
+ * @summary Request Password Reset
+ */
+export const useRequestPasswordResetAuthPasswordResetRequestPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>
+      >,
+      TError,
+      RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof requestPasswordResetAuthPasswordResetRequestPost>>,
+  TError,
+  RequestPasswordResetAuthPasswordResetRequestPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRequestPasswordResetAuthPasswordResetRequestPostMutationOptions(options),
     queryClient,
   );
 };

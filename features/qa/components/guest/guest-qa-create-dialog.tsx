@@ -92,7 +92,7 @@ export function GuestQaCreateDialog({
           <DialogHeader>
             <DialogTitle>質問する</DialogTitle>
             <DialogDescription>
-              プロジェクトの担当者へ質問を送ります。回答者は担当者側で決めます。
+              案件の担当者へ質問を送ります。回答者は担当者側で決めます。
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={missing ? true : undefined}>

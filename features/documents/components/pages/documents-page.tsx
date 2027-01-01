@@ -44,7 +44,7 @@ import { DocumentLoadError } from "../shared/document-feedback";
 type Column = "id" | "title" | "version" | "updated";
 const columns: GridColumns<Column> = {
   id: { label: "ID", width: 80, required: true },
-  title: { label: "ドキュメント", width: 344, required: true },
+  title: { label: "資料", width: 344, required: true },
   version: { label: "版", width: 72 },
   updated: { label: "更新日時", width: 160 },
 };
@@ -78,7 +78,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
     const result = await readDocument(projectId, id);
     checkTenant();
     if (result.id !== id || result.project_id !== projectId)
-      throw new TitleEditBlocked("対象のドキュメントを確認できませんでした。");
+      throw new TitleEditBlocked("対象の資料を確認できませんでした。");
     return result;
   }
   const code = (row: DocumentListItem) => "#" + row.id;
@@ -91,7 +91,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
     });
     if (current.version !== version)
       throw new TitleEditBlocked(
-        "ドキュメントが更新されています。最新の名前を確認してください。",
+        "資料が更新されています。最新の名前を確認してください。",
         true,
         {
           id: current.id,
@@ -144,14 +144,14 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title="ドキュメント"
+        title="資料"
         description="作業ガイドや議事録を、本文・添付・関連する業務とまとめて管理します。"
         actions={
           canCreateDocument(currentProjectRole) ? (
             <Button asChild>
               <Link href={createHref}>
                 <PlusIcon data-icon="inline-start" />
-                ドキュメント登録
+                資料登録
               </Link>
             </Button>
           ) : null
@@ -159,7 +159,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
       />
       <SearchFilterBar
         searchValue={search}
-        searchLabel="ドキュメントを検索"
+        searchLabel="資料を検索"
         applied={{
           query: q,
           clearQuery: () => {
@@ -176,11 +176,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           setQ(search.trim().slice(0, 200));
         }}
       />
-      <EntityListPastePreview
-        paste={paste}
-        unit="ドキュメント"
-        target="ドキュメント名"
-      />
+      <EntityListPastePreview paste={paste} unit="資料" target="資料名" />
       {query.error ? (
         <DocumentLoadError
           error={query.error}
@@ -196,7 +192,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
               projectId={projectId}
               preference="documents-list"
               onPaste={canUpdate ? paste.prepare : undefined}
-              label="ドキュメント一覧"
+              label="資料一覧"
               columns={columns}
               identifier="id"
               title="title"
@@ -224,9 +220,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                 }
               }}
               emptyMessage={
-                q
-                  ? "条件に一致するドキュメントがありません。"
-                  : "ドキュメントがありません。"
+                q ? "条件に一致する資料がありません。" : "資料がありません。"
               }
               renderCell={(document, column, moveByTab) => {
                 switch (column) {

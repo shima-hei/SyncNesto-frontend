@@ -9,19 +9,19 @@
  * 要件定義書更新リクエストで受け取るschema。
  */
 export interface RequirementDocumentUpdate {
+  approved_at?: string | null;
+  approver_id?: number | null;
+  author_id?: number | null;
+  client_name?: string | null;
+  document_code?: string | null;
+  project_completion_criteria?: string | null;
   project_goal?: string | null;
   project_scope?: string | null;
-  project_completion_criteria?: string | null;
-  version: number;
-  title?: string | null;
-  document_code?: string | null;
-  status?: string | null;
   purpose?: string | null;
-  target_system_name?: string | null;
-  client_name?: string | null;
-  vendor_name?: string | null;
-  author_id?: number | null;
   reviewer_id?: number | null;
-  approver_id?: number | null;
-  approved_at?: string | null;
+  status?: string | null;
+  target_system_name?: string | null;
+  title?: string | null;
+  vendor_name?: string | null;
+  version: number;
 }

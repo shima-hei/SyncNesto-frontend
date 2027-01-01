@@ -8,6 +8,6 @@ import type { SpecificationListItem } from "./specificationListItem";
 import type { SpecificationRead } from "./specificationRead";
 
 export interface RelatedDraftRead {
-  source: SpecificationRead;
   created: SpecificationListItem;
+  source: SpecificationRead;
 }

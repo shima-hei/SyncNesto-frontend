@@ -14,14 +14,7 @@ import type { DesignMapping } from "./designMapping";
  * 一つのテーブルに論理定義と物理定義を持たせる。
  */
 export interface DatabaseSpecification {
-  type?: "database";
   collection_id?: string | null;
-  /** @maxLength 63 */
-  namespace?: string;
-  /** @maxLength 63 */
-  physical_name?: string;
-  /** @maxLength 20000 */
-  notes?: string;
   /** @maxItems 250 */
   columns?: DatabaseColumn[];
   /** @maxItems 100 */
@@ -30,6 +23,13 @@ export interface DatabaseSpecification {
   indexes?: DatabaseIndex[];
   /** @maxItems 100 */
   mappings?: DesignMapping[];
+  /** @maxLength 63 */
+  namespace?: string;
+  /** @maxLength 20000 */
+  notes?: string;
+  /** @maxLength 63 */
+  physical_name?: string;
   /** @maxItems 100 */
   relationships?: DatabaseRelationship[];
+  type?: "database";
 }

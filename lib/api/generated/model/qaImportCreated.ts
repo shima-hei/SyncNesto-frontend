@@ -6,7 +6,7 @@
  */
 
 export interface QaImportCreated {
-  line: number;
   id: number;
+  line: number;
   qa_code: string;
 }

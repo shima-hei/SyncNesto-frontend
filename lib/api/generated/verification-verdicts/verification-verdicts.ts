@@ -45,7 +45,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -59,11 +65,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -91,6 +99,362 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl =
+  (
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["requirement_ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-verdicts?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-verdicts`;
+  };
+
+/**
+ * @summary List Requirement Verdicts
+ */
+export const listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet =
+  async (
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementVerdicts> => {
+    return apiClient<RequirementVerdicts>(
+      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-verdicts`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >
+  >;
+export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Requirement Verdicts */
+export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetUrl =
   (
@@ -138,10 +502,19 @@ export const getListVerificationRequestsProjectsProjectIdRequirementVerification
     projectId: number,
     params?: ListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryOptions =
@@ -205,7 +578,17 @@ export const getListVerificationRequestsProjectsProjectIdRequirementVerification
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryResult =
@@ -264,7 +647,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -309,7 +700,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -338,7 +737,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -367,7 +774,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryOptions(
@@ -379,7 +794,17 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -522,6 +947,328 @@ export const useCreateVerificationRequestProjectsProjectIdRequirementVerificatio
       queryClient,
     );
   };
+export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/requirement-verification-requests/candidates`;
+  };
+
+/**
+ * @summary List Verification Judges
+ */
+export const listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet =
+  async (
+    projectId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictCandidates> => {
+    return apiClient<VerdictCandidates>(
+      getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryKey =
+  (projectId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-verification-requests/candidates`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryKey(
+        projectId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >
+    > = ({ signal }) =>
+      listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet(
+        projectId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >
+  >;
+export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Verification Judges */
+export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Judges */
+export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Judges */
+export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Judges */
+export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl =
   (projectId: number) => {
     return `/projects/${projectId}/requirement-verification-requests/preview`;
@@ -660,267 +1407,6 @@ export const usePreviewVerificationRequestProjectsProjectIdRequirementVerificati
       queryClient,
     );
   };
-export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/requirement-verification-requests/candidates`;
-  };
-
-/**
- * @summary List Verification Judges
- */
-export const listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet =
-  async (
-    projectId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictCandidates> => {
-    return apiClient<VerdictCandidates>(
-      getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryKey =
-  (projectId: number) => {
-    return [
-      `/projects/${projectId}/requirement-verification-requests/candidates`,
-    ] as const;
-  };
-
-export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryKey(
-        projectId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-        >
-      >
-    > = ({ signal }) =>
-      listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet(
-        projectId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-      >
-    >
-  >;
-export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Verification Judges */
-export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Judges */
-export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Judges */
-export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Judges */
-export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions(
-      projectId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/requirement-verification-requests/${requestId}`;
@@ -949,9 +1435,18 @@ export const getVerificationRequestProjectsProjectIdRequirementVerificationReque
 
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryKey =
   (projectId: number, requestId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests/${requestId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryOptions =
@@ -1019,7 +1514,17 @@ export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryResult =
@@ -1076,7 +1581,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1121,7 +1634,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1150,7 +1671,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1179,7 +1708,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryOptions(
@@ -1191,7 +1728,668 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/cancel`;
+  };
+
+/**
+ * @summary Cancel Verification Request
+ */
+export const cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost =
+  async (
+    projectId: number,
+    requestId: string,
+    verdictOperation: VerdictOperation,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictDetail> => {
+    return apiClient<VerdictDetail>(
+      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl(
+        projectId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictOperation),
+      },
+    );
+  };
+
+export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationKey =
+  () =>
+    [
+      "cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost",
+    ] as const;
+
+export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+        >
+      >,
+      TError,
+      CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+      >
+    >,
+    TError,
+    CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+        >
+      >,
+      CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+      >
+    >
+  >;
+export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationBody =
+  BodyType<VerdictOperation>;
+export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
+
+/** @summary Cancel Verification Request */
+export const useCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+          >
+        >,
+        TError,
+        CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
+      >
+    >,
+    TError,
+    CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl =
+  (projectId: number, requestId: string) => {
+    return `/projects/${projectId}/requirement-verification-requests/${requestId}/decide`;
+  };
+
+/**
+ * @summary Decide Verification Request
+ */
+export const decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
+  async (
+    projectId: number,
+    requestId: string,
+    verdictDecision: VerdictDecision,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictDetail> => {
+    return apiClient<VerdictDetail>(
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl(
+        projectId,
+        requestId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(verdictDecision),
+      },
+    );
+  };
+
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey =
+  () =>
+    [
+      "decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost",
+    ] as const;
+
+export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+        >
+      >,
+      TError,
+      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+      >
+    >,
+    TError,
+    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+        >
+      >,
+      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables
+    > = (props) => {
+      const { projectId, requestId, data } = props ?? {};
+
+      return decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost(
+        projectId,
+        requestId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+      >
+    >
+  >;
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationBody =
+  BodyType<VerdictDecision>;
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables =
+  { projectId: number; requestId: string; data: BodyType<VerdictDecision> };
+
+/** @summary Decide Verification Request */
+export const useDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+          >
+        >,
+        TError,
+        DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
+      >
+    >,
+    TError,
+    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetUrl =
+  (
+    projectId: number,
+    requestId: string,
+    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-verification-requests/${requestId}/events?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-verification-requests/${requestId}/events`;
+  };
+
+/**
+ * @summary List Verification Events
+ */
+export const listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet =
+  async (
+    projectId: number,
+    requestId: string,
+    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerdictEvents> => {
+    return apiClient<VerdictEvents>(
+      getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetUrl(
+        projectId,
+        requestId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryKey =
+  (
+    projectId: number,
+    requestId: string,
+    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-verification-requests/${requestId}/events`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    requestId: string,
+    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryKey(
+        projectId,
+        requestId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >
+    > = ({ signal }) =>
+      listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet(
+        projectId,
+        requestId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requestId !== null &&
+        requestId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >
+  >;
+export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Verification Events */
+export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requestId: string,
+  params:
+    | undefined
+    | ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Events */
+export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requestId: string,
+  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Events */
+export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requestId: string,
+  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Verification Events */
+export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requestId: string,
+  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions(
+      projectId,
+      requestId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1478,288 +2676,6 @@ export const useAdvanceVerificationReviewProjectsProjectIdRequirementVerificatio
       queryClient,
     );
   };
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/decide`;
-  };
-
-/**
- * @summary Decide Verification Request
- */
-export const decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
-  async (
-    projectId: number,
-    requestId: string,
-    verdictDecision: VerdictDecision,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictDetail> => {
-    return apiClient<VerdictDetail>(
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictDecision),
-      },
-    );
-  };
-
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey =
-  () =>
-    [
-      "decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost",
-    ] as const;
-
-export const getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-        >
-      >,
-      TError,
-      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >,
-    TError,
-    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-        >
-      >,
-      DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >
-  >;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationBody =
-  BodyType<VerdictDecision>;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictDecision> };
-
-/** @summary Decide Verification Request */
-export const useDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-          >
-        >,
-        TError,
-        DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof decideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost
-      >
-    >,
-    TError,
-    DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl =
-  (projectId: number, requestId: string) => {
-    return `/projects/${projectId}/requirement-verification-requests/${requestId}/cancel`;
-  };
-
-/**
- * @summary Cancel Verification Request
- */
-export const cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost =
-  async (
-    projectId: number,
-    requestId: string,
-    verdictOperation: VerdictOperation,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictDetail> => {
-    return apiClient<VerdictDetail>(
-      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl(
-        projectId,
-        requestId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(verdictOperation),
-      },
-    );
-  };
-
-export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationKey =
-  () =>
-    [
-      "cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost",
-    ] as const;
-
-export const getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-        >
-      >,
-      TError,
-      CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-      >
-    >,
-    TError,
-    CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-        >
-      >,
-      CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables
-    > = (props) => {
-      const { projectId, requestId, data } = props ?? {};
-
-      return cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost(
-        projectId,
-        requestId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-      >
-    >
-  >;
-export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationBody =
-  BodyType<VerdictOperation>;
-export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables =
-  { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
-
-/** @summary Cancel Verification Request */
-export const useCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-          >
-        >,
-        TError,
-        CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof cancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost
-      >
-    >,
-    TError,
-    CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/requirement-verification-requests/${requestId}/withdraw`;
@@ -1901,605 +2817,3 @@ export const useWithdrawVerificationDecisionProjectsProjectIdRequirementVerifica
       queryClient,
     );
   };
-export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetUrl =
-  (
-    projectId: number,
-    requestId: string,
-    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-verification-requests/${requestId}/events?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-verification-requests/${requestId}/events`;
-  };
-
-/**
- * @summary List Verification Events
- */
-export const listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet =
-  async (
-    projectId: number,
-    requestId: string,
-    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<VerdictEvents> => {
-    return apiClient<VerdictEvents>(
-      getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetUrl(
-        projectId,
-        requestId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryKey =
-  (
-    projectId: number,
-    requestId: string,
-    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/requirement-verification-requests/${requestId}/events`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requestId: string,
-    params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryKey(
-        projectId,
-        requestId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-        >
-      >
-    > = ({ signal }) =>
-      listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet(
-        projectId,
-        requestId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requestId !== null &&
-        requestId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-      >
-    >
-  >;
-export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Verification Events */
-export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requestId: string,
-  params:
-    | undefined
-    | ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Events */
-export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requestId: string,
-  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Events */
-export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requestId: string,
-  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Verification Events */
-export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requestId: string,
-  params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions(
-      projectId,
-      requestId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl =
-  (
-    projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      const explodeParameters = ["requirement_ids"];
-
-      if (Array.isArray(value) && explodeParameters.includes(key)) {
-        value.forEach((v) => {
-          normalizedParams.append(key, v === null ? "null" : String(v));
-        });
-        return;
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-verdicts?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-verdicts`;
-  };
-
-/**
- * @summary List Requirement Verdicts
- */
-export const listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet =
-  async (
-    projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementVerdicts> => {
-    return apiClient<RequirementVerdicts>(
-      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey =
-  (
-    projectId: number,
-    params?: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/requirement-verdicts`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-      >
-    >
-  >;
-export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Requirement Verdicts */
-export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}

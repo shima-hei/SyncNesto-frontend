@@ -9,12 +9,12 @@
  * 理由付きで、未判断の依頼だけを取消す。
  */
 export interface ApprovalCancelInput {
-  /** @minimum 1 */
-  version: number;
   operation_id: string;
   /**
    * @minLength 1
    * @maxLength 2000
    */
   reason: string;
+  /** @minimum 1 */
+  version: number;
 }

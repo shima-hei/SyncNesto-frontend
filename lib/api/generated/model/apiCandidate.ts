@@ -7,14 +7,14 @@
 import type { ApiCandidateMaturity } from "./apiCandidateMaturity";
 
 export interface ApiCandidate {
-  id: number;
-  title: string;
-  summary: string;
-  method: string | null;
-  path: string;
-  operation_id: string;
-  group_ids: string[];
   collection_id: string | null;
+  group_ids: string[];
+  id: number;
   maturity: ApiCandidateMaturity;
+  method: string | null;
+  operation_id: string;
+  path: string;
   screen_count: number;
+  summary: string;
+  title: string;
 }

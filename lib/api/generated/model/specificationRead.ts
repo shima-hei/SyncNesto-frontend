@@ -7,6 +7,7 @@
 import type { ApiSpecification } from "./apiSpecification";
 import type { DatabaseSpecification } from "./databaseSpecification";
 import type { ScreenSpecification } from "./screenSpecification";
+import type { SpecificationReadImplementationStatus } from "./specificationReadImplementationStatus";
 import type { SpecificationReadKind } from "./specificationReadKind";
 import type { SpecificationReadStatus } from "./specificationReadStatus";
 
@@ -14,21 +15,22 @@ import type { SpecificationReadStatus } from "./specificationReadStatus";
  * 現在の設計書。
  */
 export interface SpecificationRead {
+  assignee_id?: number | null;
+  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
+  created_by: number;
+  id: number;
+  implementation_status?: SpecificationReadImplementationStatus;
+  kind: SpecificationReadKind;
+  project_id: number;
+  status: SpecificationReadStatus;
+  /** @maxLength 10000 */
+  summary?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 10000 */
-  summary?: string;
-  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
-  id: number;
-  project_id: number;
-  kind: SpecificationReadKind;
-  status: SpecificationReadStatus;
-  version: number;
-  created_by: number;
-  updated_by: number;
-  assignee_id?: number | null;
   updated_at: string;
+  updated_by: number;
+  version: number;
 }

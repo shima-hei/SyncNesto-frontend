@@ -76,7 +76,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -90,11 +96,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -182,10 +190,17 @@ export const getListRequirementApprovalsProjectsProjectIdApprovalsGetQueryKey =
     projectId: number,
     params?: ListRequirementApprovalsProjectsProjectIdApprovalsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/approvals`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListRequirementApprovalsProjectsProjectIdApprovalsGetQueryOptions =
@@ -242,7 +257,17 @@ export const getListRequirementApprovalsProjectsProjectIdApprovalsGetQueryOption
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementApprovalsProjectsProjectIdApprovalsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListRequirementApprovalsProjectsProjectIdApprovalsGetQueryResult =
@@ -313,7 +338,13 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義承認一覧を取得する。
@@ -373,7 +404,13 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義承認一覧を取得する。
@@ -417,7 +454,13 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義承認一覧を取得する。
@@ -461,7 +504,13 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListRequirementApprovalsProjectsProjectIdApprovalsGetQueryOptions(
@@ -473,7 +522,15 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -976,68 +1033,977 @@ export const useRejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdRej
       queryClient,
     );
   };
-export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/requirement-documents/standard`;
+export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetUrl = (
+  projectId: number,
+  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/change-logs?${stringifiedParams}`
+    : `/projects/${projectId}/change-logs`;
+};
+
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
+export const listRequirementChangeLogsProjectsProjectIdChangeLogsGet = async (
+  projectId: number,
+  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<RequirementChangeLogListResponse> => {
+  return apiClient<RequirementChangeLogListResponse>(
+    getListRequirementChangeLogsProjectsProjectIdChangeLogsGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/change-logs`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementChangeLogsProjectsProjectIdChangeLogsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >
+  >;
+export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
+export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    undefined | ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
+export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
+export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
+export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListTargetCommentsProjectsProjectIdCommentsGetUrl = (
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/comments?${stringifiedParams}`
+    : `/projects/${projectId}/comments`;
+};
+
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
+export const listTargetCommentsProjectsProjectIdCommentsGet = async (
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<RequirementTargetCommentRead[]> => {
+  return apiClient<RequirementTargetCommentRead[]>(
+    getListTargetCommentsProjectsProjectIdCommentsGetUrl(projectId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTargetCommentsProjectsProjectIdCommentsGetQueryKey = (
+  projectId: number,
+  params?: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/comments`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListTargetCommentsProjectsProjectIdCommentsGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListTargetCommentsProjectsProjectIdCommentsGetQueryKey(
+      projectId,
+      params,
+    );
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>
+  > = ({ signal }) =>
+    listTargetCommentsProjectsProjectIdCommentsGet(projectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+      >,
+      TError
+    >;
+  };
+};
+
+export type ListTargetCommentsProjectsProjectIdCommentsGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>
+  >;
+export type ListTargetCommentsProjectsProjectIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
+export function useListTargetCommentsProjectsProjectIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
+export function useListTargetCommentsProjectsProjectIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
+export function useListTargetCommentsProjectsProjectIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    TError
+  >;
+};
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
+export function useListTargetCommentsProjectsProjectIdCommentsGet<
+  TData = Awaited<
+    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTargetCommentsProjectsProjectIdCommentsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTargetCommentProjectsProjectIdCommentsPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/comments`;
+};
+
+/**
+ * 要件定義対象コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     comment_in: コメント作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件定義対象コメント。
+ * @summary Create Target Comment
+ */
+export const createTargetCommentProjectsProjectIdCommentsPost = async (
+  projectId: number,
+  requirementTargetCommentCreate: RequirementTargetCommentCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<RequirementTargetCommentRead> => {
+  return apiClient<RequirementTargetCommentRead>(
+    getCreateTargetCommentProjectsProjectIdCommentsPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(requirementTargetCommentCreate),
+    },
+  );
+};
+
+export const getCreateTargetCommentProjectsProjectIdCommentsPostMutationKey =
+  () => ["createTargetCommentProjectsProjectIdCommentsPost"] as const;
+
+export const getCreateTargetCommentProjectsProjectIdCommentsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
+      >,
+      TError,
+      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
+    >,
+    TError,
+    CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateTargetCommentProjectsProjectIdCommentsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
+      >,
+      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createTargetCommentProjectsProjectIdCommentsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateTargetCommentProjectsProjectIdCommentsPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>>
+  >;
+export type CreateTargetCommentProjectsProjectIdCommentsPostMutationBody =
+  BodyType<RequirementTargetCommentCreate>;
+export type CreateTargetCommentProjectsProjectIdCommentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables =
+  { projectId: number; data: BodyType<RequirementTargetCommentCreate> };
+
+/**
+ * 要件定義対象コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     comment_in: コメント作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件定義対象コメント。
+ * @summary Create Target Comment
+ */
+export const useCreateTargetCommentProjectsProjectIdCommentsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
+      >,
+      TError,
+      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>>,
+  TError,
+  CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateTargetCommentProjectsProjectIdCommentsPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteUrl =
+  (projectId: number, commentId: number) => {
+    return `/projects/${projectId}/comments/${commentId}`;
   };
 
 /**
- * 文書・標準7章・履歴を保存し、同じ送信の結果を再利用する。
- * @summary Create Standard Requirement Document
+ * 要件定義対象コメントを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     comment_id: 削除対象のコメントID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Target Comment
  */
-export const createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost =
+export const deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete =
   async (
     projectId: number,
-    standardRequirementDocumentCreate: StandardRequirementDocumentCreate,
+    commentId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<StandardRequirementDocumentResult> => {
-    return apiClient<StandardRequirementDocumentResult>(
-      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostUrl(
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteUrl(
         projectId,
+        commentId,
       ),
       {
         ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(standardRequirementDocumentCreate),
+        method: "DELETE",
       },
     );
   };
 
-export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationKey =
+export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationKey =
   () =>
-    [
-      "createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost",
-    ] as const;
+    ["deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete"] as const;
 
-export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationOptions =
+export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationOptions =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
     mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
         >
       >,
       TError,
-      CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   }): UseMutationOptions<
     Awaited<
       ReturnType<
-        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+        typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
       >
     >,
     TError,
-    CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+    DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
     TContext
   > => {
     const mutationKey =
-      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationKey();
+      getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationKey();
     const { mutation: mutationOptions, request: requestOptions } = options
       ? options.mutation &&
         "mutationKey" in options.mutation &&
@@ -1049,15 +2015,174 @@ export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDoc
     const mutationFn: MutationFunction<
       Awaited<
         ReturnType<
-          typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
         >
       >,
-      CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables
+      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables
     > = (props) => {
-      const { projectId, data } = props ?? {};
+      const { projectId, commentId } = props ?? {};
 
-      return createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost(
+      return deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete(
         projectId,
+        commentId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
+      >
+    >
+  >;
+
+export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables =
+  { projectId: number; commentId: number };
+
+/**
+ * 要件定義対象コメントを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     comment_id: 削除対象のコメントID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Target Comment
+ */
+export const useDeleteTargetCommentProjectsProjectIdCommentsCommentIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
+        >
+      >,
+      TError,
+      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
+    >
+  >,
+  TError,
+  DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchUrl =
+  (projectId: number, commentId: number) => {
+    return `/projects/${projectId}/comments/${commentId}`;
+  };
+
+/**
+ * 要件定義対象コメントを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     comment_in: コメント更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Update Target Comment
+ */
+export const updateTargetCommentProjectsProjectIdCommentsCommentIdPatch =
+  async (
+    projectId: number,
+    commentId: number,
+    requirementTargetCommentUpdate: RequirementTargetCommentUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTargetCommentRead> => {
+    return apiClient<RequirementTargetCommentRead>(
+      getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchUrl(
+        projectId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementTargetCommentUpdate),
+      },
+    );
+  };
+
+export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationKey =
+  () => ["updateTargetCommentProjectsProjectIdCommentsCommentIdPatch"] as const;
+
+export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
+        >
+      >,
+      TError,
+      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
+        >
+      >,
+      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, commentId, data } = props ?? {};
+
+      return updateTargetCommentProjectsProjectIdCommentsCommentIdPatch(
+        projectId,
+        commentId,
         data,
         requestOptions,
       );
@@ -1066,36 +2191,221 @@ export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDoc
     return { mutationFn, ...mutationOptions };
   };
 
-export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationResult =
+export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+        typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
       >
     >
   >;
-export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationBody =
-  BodyType<StandardRequirementDocumentCreate>;
-export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationError =
+export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationBody =
+  BodyType<RequirementTargetCommentUpdate>;
+export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationError =
   ErrorType<HTTPValidationError>;
-export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables =
-  { projectId: number; data: BodyType<StandardRequirementDocumentCreate> };
+export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables =
+  {
+    projectId: number;
+    commentId: number;
+    data: BodyType<RequirementTargetCommentUpdate>;
+  };
 
 /**
- * 文書・標準7章・履歴を保存し、同じ送信の結果を再利用する。
- * @summary Create Standard Requirement Document
+ * 要件定義対象コメントを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     comment_in: コメント更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Update Target Comment
  */
-export const useCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost =
+export const useUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
+        >
+      >,
+      TError,
+      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
+    >
+  >,
+  TError,
+  UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostUrl =
+  (projectId: number, commentId: number) => {
+    return `/projects/${projectId}/comments/${commentId}/reopen`;
+  };
+
+/**
+ * 要件定義対象コメントを未解決に戻す。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Reopen Target Comment
+ */
+export const reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
+  async (
+    projectId: number,
+    commentId: number,
+    requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTargetCommentRead> => {
+    return apiClient<RequirementTargetCommentRead>(
+      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostUrl(
+        projectId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementTargetCommentStateUpdate),
+      },
+    );
+  };
+
+export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationKey =
+  () =>
+    [
+      "reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost",
+    ] as const;
+
+export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
+        >
+      >,
+      TError,
+      ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
+      >
+    >,
+    TError,
+    ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
+        >
+      >,
+      ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables
+    > = (props) => {
+      const { projectId, commentId, data } = props ?? {};
+
+      return reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost(
+        projectId,
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
+      >
+    >
+  >;
+export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationBody =
+  BodyType<RequirementTargetCommentStateUpdate>;
+export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables =
+  {
+    projectId: number;
+    commentId: number;
+    data: BodyType<RequirementTargetCommentStateUpdate>;
+  };
+
+/**
+ * 要件定義対象コメントを未解決に戻す。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Reopen Target Comment
+ */
+export const useReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
       mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+            typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
           >
         >,
         TError,
-        CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+        ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
         TContext
       >;
       request?: SecondParameter<typeof apiClient>;
@@ -1104,20 +2414,615 @@ export const useCreateStandardRequirementDocumentProjectsProjectIdRequirementDoc
   ): UseMutationResult<
     Awaited<
       ReturnType<
-        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
       >
     >,
     TError,
-    CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+    ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
     TContext
   > => {
     return useMutation(
-      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationOptions(
+      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationOptions(
         options,
       ),
       queryClient,
     );
   };
+export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostUrl =
+  (projectId: number, commentId: number) => {
+    return `/projects/${projectId}/comments/${commentId}/resolve`;
+  };
+
+/**
+ * 要件定義対象コメントを解決済みにする。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Resolve Target Comment
+ */
+export const resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
+  async (
+    projectId: number,
+    commentId: number,
+    requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementTargetCommentRead> => {
+    return apiClient<RequirementTargetCommentRead>(
+      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostUrl(
+        projectId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementTargetCommentStateUpdate),
+      },
+    );
+  };
+
+export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationKey =
+  () =>
+    [
+      "resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost",
+    ] as const;
+
+export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+        >
+      >,
+      TError,
+      ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+      >
+    >,
+    TError,
+    ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+        >
+      >,
+      ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables
+    > = (props) => {
+      const { projectId, commentId, data } = props ?? {};
+
+      return resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost(
+        projectId,
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+      >
+    >
+  >;
+export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationBody =
+  BodyType<RequirementTargetCommentStateUpdate>;
+export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables =
+  {
+    projectId: number;
+    commentId: number;
+    data: BodyType<RequirementTargetCommentStateUpdate>;
+  };
+
+/**
+ * 要件定義対象コメントを解決済みにする。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
+ * @summary Resolve Target Comment
+ */
+export const useResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+          >
+        >,
+        TError,
+        ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
+      >
+    >,
+    TError,
+    ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetUrl =
+  (
+    projectId: number,
+    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/requirement-documents?${stringifiedParams}`
+      : `/projects/${projectId}/requirement-documents`;
+  };
+
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
+export const listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet =
+  async (
+    projectId: number,
+    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementDocumentListResponse> => {
+    return apiClient<RequirementDocumentListResponse>(
+      getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >
+  >;
+export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
+export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    | undefined
+    | ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
+export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
+export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
+export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateRequirementDocumentProjectsProjectIdRequirementDocumentsPostUrl =
   (projectId: number) => {
     return `/projects/${projectId}/requirement-documents`;
@@ -1278,371 +3183,297 @@ export const useCreateRequirementDocumentProjectsProjectIdRequirementDocumentsPo
       queryClient,
     );
   };
-export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetUrl =
-  (
-    projectId: number,
-    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/requirement-documents?${stringifiedParams}`
-      : `/projects/${projectId}/requirement-documents`;
+export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/requirement-documents/standard`;
   };
 
 /**
- * 要件定義書一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義書のページング済み一覧。
- * @summary List Requirement Documents
+ * 文書・標準7章・履歴を保存し、同じ送信の結果を再利用する。
+ * @summary Create Standard Requirement Document
  */
-export const listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet =
+export const createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost =
   async (
     projectId: number,
-    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
+    standardRequirementDocumentCreate: StandardRequirementDocumentCreate,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementDocumentListResponse> => {
-    return apiClient<RequirementDocumentListResponse>(
-      getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetUrl(
+  ): Promise<StandardRequirementDocumentResult> => {
+    return apiClient<StandardRequirementDocumentResult>(
+      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostUrl(
         projectId,
-        params,
       ),
       {
         ...options,
-        method: "GET",
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(standardRequirementDocumentCreate),
       },
     );
   };
 
-export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryKey =
-  (
-    projectId: number,
-    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/requirement-documents`,
-      ...(params ? [params] : []),
+export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationKey =
+  () =>
+    [
+      "createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost",
     ] as const;
-  };
 
-export const getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
+export const getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+          typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+      >
+    >,
+    TError,
+    CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
+        >
+      >,
+      CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryResult =
+export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
       >
     >
   >;
-export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryError =
+export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationBody =
+  BodyType<StandardRequirementDocumentCreate>;
+export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationError =
   ErrorType<HTTPValidationError>;
+export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables =
+  { projectId: number; data: BodyType<StandardRequirementDocumentCreate> };
 
 /**
- * 要件定義書一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義書のページング済み一覧。
- * @summary List Requirement Documents
+ * 文書・標準7章・履歴を保存し、同じ送信の結果を再利用する。
+ * @summary Create Standard Requirement Document
  */
-export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    | undefined
-    | ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const useCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
+            typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-            >
-          >
-        >,
-        "initialData"
+        CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義書一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義書のページング済み一覧。
- * @summary List Requirement Documents
- */
-export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義書一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義書のページング済み一覧。
- * @summary List Requirement Documents
- */
-export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義書一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義書のページング済み一覧。
- * @summary List Requirement Documents
- */
-export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryOptions(
-      projectId,
-      params,
-      options,
+    >,
+    TError,
+    CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostMutationOptions(
+        options,
+      ),
+      queryClient,
     );
+  };
+export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}`;
+  };
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 要件定義書を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     document_id: 削除対象の要件定義書ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Document
+ */
+export const deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
 
-  return withQueryKey(query, queryOptions.queryKey);
-}
+export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete",
+    ] as const;
 
+export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+        >
+      >,
+      TError,
+      DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+        >
+      >,
+      DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, documentId } = props ?? {};
+
+      return deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete(
+        projectId,
+        documentId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+      >
+    >
+  >;
+
+export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables =
+  { projectId: number; documentId: number };
+
+/**
+ * 要件定義書を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     document_id: 削除対象の要件定義書ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Document
+ */
+export const useDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+          >
+        >,
+        TError,
+        DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/requirement-documents/${documentId}`;
@@ -1681,9 +3512,18 @@ export const readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumen
 
 export const getReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetQueryKey =
   (projectId: number, documentId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-documents/${documentId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetQueryOptions =
@@ -1751,7 +3591,17 @@ export const getReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetQueryResult =
@@ -1820,7 +3670,15 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義書を取得する。
@@ -1877,7 +3735,15 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義書を取得する。
@@ -1918,7 +3784,15 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件定義書を取得する。
@@ -1959,7 +3833,15 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetQueryOptions(
@@ -1971,7 +3853,17 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2140,155 +4032,6 @@ export const useUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDo
   > => {
     return useMutation(
       getUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}`;
-  };
-
-/**
- * 要件定義書を論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     document_id: 削除対象の要件定義書ID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Document
- */
-export const deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete",
-    ] as const;
-
-export const getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-        >
-      >,
-      DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, documentId } = props ?? {};
-
-      return deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete(
-        projectId,
-        documentId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables =
-  { projectId: number; documentId: number };
-
-/**
- * 要件定義書を論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     document_id: 削除対象の要件定義書ID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Document
- */
-export const useDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDeleteMutationOptions(
         options,
       ),
       queryClient,
@@ -2463,6 +4206,749 @@ export const useExportRequirementDocumentProjectsProjectIdRequirementDocumentsDo
       queryClient,
     );
   };
+export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/item-counts`;
+  };
+
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
+export const readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementItemCounts> => {
+    return apiClient<RequirementItemCounts>(
+      getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents/${documentId}/item-counts`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >
+  >;
+export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
+export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
+export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
+export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
+export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryOptions(
+      projectId,
+      documentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetUrl =
+  (projectId: number, documentId: number) => {
+    return `/projects/${projectId}/requirement-documents/${documentId}/sections`;
+  };
+
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
+export const listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet =
+  async (
+    projectId: number,
+    documentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementSectionRead[]> => {
+    return apiClient<RequirementSectionRead[]>(
+      getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetUrl(
+        projectId,
+        documentId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryKey =
+  (projectId: number, documentId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-documents/${documentId}/sections`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    documentId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryKey(
+        projectId,
+        documentId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet(
+        projectId,
+        documentId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        documentId !== null &&
+        documentId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >
+  >;
+export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
+export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
+export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
+export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
+export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  documentId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryOptions(
+      projectId,
+      documentId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateRequirementSectionProjectsProjectIdRequirementDocumentsDocumentIdSectionsPostUrl =
   (projectId: number, documentId: number) => {
     return `/projects/${projectId}/requirement-documents/${documentId}/sections`;
@@ -2627,990 +5113,6 @@ export const useCreateRequirementSectionProjectsProjectIdRequirementDocumentsDoc
   > => {
     return useMutation(
       getCreateRequirementSectionProjectsProjectIdRequirementDocumentsDocumentIdSectionsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/sections`;
-  };
-
-/**
- * 要件定義セクション一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     document_id: 取得対象の要件定義書ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義セクション一覧。
- * @summary List Requirement Sections
- */
-export const listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet =
-  async (
-    projectId: number,
-    documentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementSectionRead[]> => {
-    return apiClient<RequirementSectionRead[]>(
-      getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetUrl(
-        projectId,
-        documentId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryKey =
-  (projectId: number, documentId: number) => {
-    return [
-      `/projects/${projectId}/requirement-documents/${documentId}/sections`,
-    ] as const;
-  };
-
-export const getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-      >
-    >
-  >;
-export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件定義セクション一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     document_id: 取得対象の要件定義書ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義セクション一覧。
- * @summary List Requirement Sections
- */
-export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクション一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     document_id: 取得対象の要件定義書ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義セクション一覧。
- * @summary List Requirement Sections
- */
-export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクション一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     document_id: 取得対象の要件定義書ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義セクション一覧。
- * @summary List Requirement Sections
- */
-export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクション一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     document_id: 取得対象の要件定義書ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義セクション一覧。
- * @summary List Requirement Sections
- */
-export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryOptions(
-      projectId,
-      documentId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetUrl =
-  (projectId: number, sectionId: number) => {
-    return `/projects/${projectId}/requirement-sections/${sectionId}`;
-  };
-
-/**
- * 要件定義セクションを取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     section_id: 取得対象の要件定義セクションID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     取得した要件定義セクション。
- * @summary Read Requirement Section
- */
-export const readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet =
-  async (
-    projectId: number,
-    sectionId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementSectionRead> => {
-    return apiClient<RequirementSectionRead>(
-      getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetUrl(
-        projectId,
-        sectionId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryKey =
-  (projectId: number, sectionId: number) => {
-    return [
-      `/projects/${projectId}/requirement-sections/${sectionId}`,
-    ] as const;
-  };
-
-export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    sectionId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryKey(
-        projectId,
-        sectionId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet(
-        projectId,
-        sectionId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        sectionId !== null &&
-        sectionId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-      >
-    >
-  >;
-export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件定義セクションを取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     section_id: 取得対象の要件定義セクションID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     取得した要件定義セクション。
- * @summary Read Requirement Section
- */
-export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  sectionId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクションを取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     section_id: 取得対象の要件定義セクションID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     取得した要件定義セクション。
- * @summary Read Requirement Section
- */
-export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  sectionId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクションを取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     section_id: 取得対象の要件定義セクションID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     取得した要件定義セクション。
- * @summary Read Requirement Section
- */
-export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  sectionId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義セクションを取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     section_id: 取得対象の要件定義セクションID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     取得した要件定義セクション。
- * @summary Read Requirement Section
- */
-export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  sectionId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryOptions(
-      projectId,
-      sectionId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchUrl =
-  (projectId: number, sectionId: number) => {
-    return `/projects/${projectId}/requirement-sections/${sectionId}`;
-  };
-
-/**
- * 要件定義セクションを更新する。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     section_id: 更新対象の要件定義セクションID。
- *     section_in: セクション更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義セクション。
- * @summary Update Requirement Section
- */
-export const updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch =
-  async (
-    projectId: number,
-    sectionId: number,
-    requirementSectionUpdate: RequirementSectionUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementSectionRead> => {
-    return apiClient<RequirementSectionRead>(
-      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchUrl(
-        projectId,
-        sectionId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementSectionUpdate),
-      },
-    );
-  };
-
-export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationKey =
-  () =>
-    [
-      "updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch",
-    ] as const;
-
-export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-        >
-      >,
-      TError,
-      UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-      >
-    >,
-    TError,
-    UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-        >
-      >,
-      UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, sectionId, data } = props ?? {};
-
-      return updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch(
-        projectId,
-        sectionId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-      >
-    >
-  >;
-export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationBody =
-  BodyType<RequirementSectionUpdate>;
-export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables =
-  {
-    projectId: number;
-    sectionId: number;
-    data: BodyType<RequirementSectionUpdate>;
-  };
-
-/**
- * 要件定義セクションを更新する。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     section_id: 更新対象の要件定義セクションID。
- *     section_in: セクション更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義セクション。
- * @summary Update Requirement Section
- */
-export const useUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-          >
-        >,
-        TError,
-        UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
-      >
-    >,
-    TError,
-    UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteUrl =
-  (projectId: number, sectionId: number) => {
-    return `/projects/${projectId}/requirement-sections/${sectionId}`;
-  };
-
-/**
- * 要件定義セクションを論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     section_id: 削除対象の要件定義セクションID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Section
- */
-export const deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete =
-  async (
-    projectId: number,
-    sectionId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteUrl(
-        projectId,
-        sectionId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete",
-    ] as const;
-
-export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-        >
-      >,
-      DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, sectionId } = props ?? {};
-
-      return deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete(
-        projectId,
-        sectionId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables =
-  { projectId: number; sectionId: number };
-
-/**
- * 要件定義セクションを論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     section_id: 削除対象の要件定義セクションID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Section
- */
-export const useDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationOptions(
         options,
       ),
       queryClient,
@@ -3785,6 +5287,1127 @@ export const useUpdateRequirementSectionSortOrderProjectsProjectIdRequirementDoc
       queryClient,
     );
   };
+export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteUrl =
+  (projectId: number, sectionId: number) => {
+    return `/projects/${projectId}/requirement-sections/${sectionId}`;
+  };
+
+/**
+ * 要件定義セクションを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     section_id: 削除対象の要件定義セクションID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Section
+ */
+export const deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete =
+  async (
+    projectId: number,
+    sectionId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteUrl(
+        projectId,
+        sectionId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete",
+    ] as const;
+
+export const getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+        >
+      >,
+      TError,
+      DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+        >
+      >,
+      DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, sectionId } = props ?? {};
+
+      return deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete(
+        projectId,
+        sectionId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+      >
+    >
+  >;
+
+export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables =
+  { projectId: number; sectionId: number };
+
+/**
+ * 要件定義セクションを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     section_id: 削除対象の要件定義セクションID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Section
+ */
+export const useDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+          >
+        >,
+        TError,
+        DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetUrl =
+  (projectId: number, sectionId: number) => {
+    return `/projects/${projectId}/requirement-sections/${sectionId}`;
+  };
+
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
+export const readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet =
+  async (
+    projectId: number,
+    sectionId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementSectionRead> => {
+    return apiClient<RequirementSectionRead>(
+      getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetUrl(
+        projectId,
+        sectionId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryKey =
+  (projectId: number, sectionId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirement-sections/${sectionId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    sectionId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryKey(
+        projectId,
+        sectionId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet(
+        projectId,
+        sectionId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        sectionId !== null &&
+        sectionId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >
+  >;
+export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
+export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  sectionId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
+export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  sectionId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
+export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  sectionId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
+export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  sectionId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryOptions(
+      projectId,
+      sectionId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchUrl =
+  (projectId: number, sectionId: number) => {
+    return `/projects/${projectId}/requirement-sections/${sectionId}`;
+  };
+
+/**
+ * 要件定義セクションを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     section_id: 更新対象の要件定義セクションID。
+ *     section_in: セクション更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義セクション。
+ * @summary Update Requirement Section
+ */
+export const updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch =
+  async (
+    projectId: number,
+    sectionId: number,
+    requirementSectionUpdate: RequirementSectionUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementSectionRead> => {
+    return apiClient<RequirementSectionRead>(
+      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchUrl(
+        projectId,
+        sectionId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementSectionUpdate),
+      },
+    );
+  };
+
+export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationKey =
+  () =>
+    [
+      "updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch",
+    ] as const;
+
+export const getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+        >
+      >,
+      TError,
+      UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+      >
+    >,
+    TError,
+    UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+        >
+      >,
+      UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, sectionId, data } = props ?? {};
+
+      return updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch(
+        projectId,
+        sectionId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+      >
+    >
+  >;
+export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationBody =
+  BodyType<RequirementSectionUpdate>;
+export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables =
+  {
+    projectId: number;
+    sectionId: number;
+    data: BodyType<RequirementSectionUpdate>;
+  };
+
+/**
+ * 要件定義セクションを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     section_id: 更新対象の要件定義セクションID。
+ *     section_in: セクション更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義セクション。
+ * @summary Update Requirement Section
+ */
+export const useUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+          >
+        >,
+        TError,
+        UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch
+      >
+    >,
+    TError,
+    UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementsProjectsProjectIdRequirementsGetUrl = (
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/requirements?${stringifiedParams}`
+    : `/projects/${projectId}/requirements`;
+};
+
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
+export const listRequirementsProjectsProjectIdRequirementsGet = async (
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<RequirementListResponse> => {
+  return apiClient<RequirementListResponse>(
+    getListRequirementsProjectsProjectIdRequirementsGetUrl(projectId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListRequirementsProjectsProjectIdRequirementsGetQueryKey = (
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/requirements`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListRequirementsProjectsProjectIdRequirementsGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListRequirementsProjectsProjectIdRequirementsGetQueryKey(
+      projectId,
+      params,
+    );
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>>
+  > = ({ signal }) =>
+    listRequirementsProjectsProjectIdRequirementsGet(projectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+      >,
+      TError
+    >;
+  };
+};
+
+export type ListRequirementsProjectsProjectIdRequirementsGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>>
+  >;
+export type ListRequirementsProjectsProjectIdRequirementsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
+export function useListRequirementsProjectsProjectIdRequirementsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: undefined | ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
+export function useListRequirementsProjectsProjectIdRequirementsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
+export function useListRequirementsProjectsProjectIdRequirementsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
+export function useListRequirementsProjectsProjectIdRequirementsGet<
+  TData = Awaited<
+    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementsProjectsProjectIdRequirementsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateRequirementProjectsProjectIdRequirementsPostUrl = (
   projectId: number,
 ) => {
@@ -3930,656 +6553,155 @@ export const useCreateRequirementProjectsProjectIdRequirementsPost = <
     queryClient,
   );
 };
-export const getListRequirementsProjectsProjectIdRequirementsGetUrl = (
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/requirements?${stringifiedParams}`
-    : `/projects/${projectId}/requirements`;
-};
-
-/**
- * 要件一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     requirement_type: 絞り込み対象の要件種別。
- *     priority: 絞り込み対象の優先度。
- *     owner_id: 絞り込み対象のオーナーID。
- *     sort: ソート指定。
- *     sort_by: ソート対象フィールド。
- *     sort_order: ソート順。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件のページング済み一覧。
- * @summary List Requirements
- */
-export const listRequirementsProjectsProjectIdRequirementsGet = async (
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<RequirementListResponse> => {
-  return apiClient<RequirementListResponse>(
-    getListRequirementsProjectsProjectIdRequirementsGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListRequirementsProjectsProjectIdRequirementsGetQueryKey = (
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-) => {
-  return [
-    `/projects/${projectId}/requirements`,
-    ...(params ? [params] : []),
-  ] as const;
-};
-
-export const getListRequirementsProjectsProjectIdRequirementsGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListRequirementsProjectsProjectIdRequirementsGetQueryKey(
-      projectId,
-      params,
-    );
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>>
-  > = ({ signal }) =>
-    listRequirementsProjectsProjectIdRequirementsGet(projectId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<
-      ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-    >,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListRequirementsProjectsProjectIdRequirementsGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>>
-  >;
-export type ListRequirementsProjectsProjectIdRequirementsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     requirement_type: 絞り込み対象の要件種別。
- *     priority: 絞り込み対象の優先度。
- *     owner_id: 絞り込み対象のオーナーID。
- *     sort: ソート指定。
- *     sort_by: ソート対象フィールド。
- *     sort_order: ソート順。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件のページング済み一覧。
- * @summary List Requirements
- */
-export function useListRequirementsProjectsProjectIdRequirementsGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: undefined | ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     requirement_type: 絞り込み対象の要件種別。
- *     priority: 絞り込み対象の優先度。
- *     owner_id: 絞り込み対象のオーナーID。
- *     sort: ソート指定。
- *     sort_by: ソート対象フィールド。
- *     sort_order: ソート順。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件のページング済み一覧。
- * @summary List Requirements
- */
-export function useListRequirementsProjectsProjectIdRequirementsGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     requirement_type: 絞り込み対象の要件種別。
- *     priority: 絞り込み対象の優先度。
- *     owner_id: 絞り込み対象のオーナーID。
- *     sort: ソート指定。
- *     sort_by: ソート対象フィールド。
- *     sort_order: ソート順。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件のページング済み一覧。
- * @summary List Requirements
- */
-export function useListRequirementsProjectsProjectIdRequirementsGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
- *     q: 検索キーワード。
- *     status: 絞り込み対象のステータス。
- *     requirement_type: 絞り込み対象の要件種別。
- *     priority: 絞り込み対象の優先度。
- *     owner_id: 絞り込み対象のオーナーID。
- *     sort: ソート指定。
- *     sort_by: ソート対象フィールド。
- *     sort_order: ソート順。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件のページング済み一覧。
- * @summary List Requirements
- */
-export function useListRequirementsProjectsProjectIdRequirementsGet<
-  TData = Awaited<
-    ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListRequirementsProjectsProjectIdRequirementsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementsProjectsProjectIdRequirementsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetUrl =
-  (projectId: number, documentId: number) => {
-    return `/projects/${projectId}/requirement-documents/${documentId}/item-counts`;
+export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}`;
   };
 
 /**
- * 定義書の章別・未分類の要件件数を取得する。
- * @summary Read Requirement Item Counts
+ * 要件を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement
  */
-export const readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet =
+export const deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete =
   async (
     projectId: number,
-    documentId: number,
+    requirementId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementItemCounts> => {
-    return apiClient<RequirementItemCounts>(
-      getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetUrl(
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteUrl(
         projectId,
-        documentId,
+        requirementId,
       ),
       {
         ...options,
-        method: "GET",
+        method: "DELETE",
       },
     );
   };
 
-export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryKey =
-  (projectId: number, documentId: number) => {
-    return [
-      `/projects/${projectId}/requirement-documents/${documentId}/item-counts`,
+export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete",
     ] as const;
-  };
 
-export const getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    documentId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryKey(
-        projectId,
-        documentId,
-      );
-
-    const queryFn: QueryFunction<
+export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-        >
-      >
-    > = ({ signal }) =>
-      readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet(
-        projectId,
-        documentId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        documentId !== null &&
-        documentId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+          typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
+        >
+      >,
+      DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, requirementId } = props ?? {};
+
+      return deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete(
+        projectId,
+        requirementId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryResult =
+export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
       >
     >
   >;
-export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryError =
+
+export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
+export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables =
+  { projectId: number; requirementId: number };
 
 /**
- * 定義書の章別・未分類の要件件数を取得する。
- * @summary Read Requirement Item Counts
+ * 要件を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement
  */
-export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const useDeleteRequirementProjectsProjectIdRequirementsRequirementIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
+            typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-            >
-          >
-        >,
-        "initialData"
+        DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 定義書の章別・未分類の要件件数を取得する。
- * @summary Read Requirement Item Counts
- */
-export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 定義書の章別・未分類の要件件数を取得する。
- * @summary Read Requirement Item Counts
- */
-export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 定義書の章別・未分類の要件件数を取得する。
- * @summary Read Requirement Item Counts
- */
-export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  documentId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryOptions(
-      projectId,
-      documentId,
-      options,
+    >,
+    TError,
+    DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+  };
 export const getReadRequirementProjectsProjectIdRequirementsRequirementIdGetUrl =
   (projectId: number, requirementId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}`;
@@ -4618,7 +6740,18 @@ export const readRequirementProjectsProjectIdRequirementsRequirementIdGet =
 
 export const getReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryKey =
   (projectId: number, requirementId: number) => {
-    return [`/projects/${projectId}/requirements/${requirementId}`] as const;
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryOptions =
@@ -4686,7 +6819,17 @@ export const getReadRequirementProjectsProjectIdRequirementsRequirementIdGetQuer
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryResult =
@@ -4755,7 +6898,15 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件を取得する。
@@ -4812,7 +6963,15 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件を取得する。
@@ -4853,7 +7012,15 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件を取得する。
@@ -4894,7 +7061,15 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryOptions(
@@ -4906,7 +7081,17 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementProjectsProjectIdRequirementsRequirementIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5080,162 +7265,13 @@ export const useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch
       queryClient,
     );
   };
-export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteUrl =
+export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetUrl =
   (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}`;
+    return `/projects/${projectId}/requirements/${requirementId}/comments`;
   };
 
 /**
- * 要件を論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement
- */
-export const deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete =
-  async (
-    projectId: number,
-    requirementId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteUrl(
-        projectId,
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete",
-    ] as const;
-
-export const getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-        >
-      >,
-      DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, requirementId } = props ?? {};
-
-      return deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete(
-        projectId,
-        requirementId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables =
-  { projectId: number; requirementId: number };
-
-/**
- * 要件を論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement
- */
-export const useDeleteRequirementProjectsProjectIdRequirementsRequirementIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementProjectsProjectIdRequirementsRequirementIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/summary`;
-  };
-
-/**
- * 要件詳細画面用の集約情報を取得する。
+ * 要件コメント一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -5244,17 +7280,17 @@ export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementId
  *     db: DBセッション。
  *
  * Returns:
- *     要件詳細画面用の集約情報。
- * @summary Read Requirement Summary
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
  */
-export const readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet =
+export const listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet =
   async (
     projectId: number,
     requirementId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementSummaryRead> => {
-    return apiClient<RequirementSummaryRead>(
-      getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetUrl(
+  ): Promise<RequirementCommentRead[]> => {
+    return apiClient<RequirementCommentRead[]>(
+      getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetUrl(
         projectId,
         requirementId,
       ),
@@ -5265,18 +7301,27 @@ export const readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSum
     );
   };
 
-export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryKey =
+export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryKey =
   (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/summary`,
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/comments`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryOptions =
+export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
@@ -5288,7 +7333,7 @@ export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementId
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
             >
           >,
           TError,
@@ -5302,7 +7347,7 @@ export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementId
 
     const queryKey =
       queryOptions?.queryKey ??
-      getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryKey(
+      getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryKey(
         projectId,
         requirementId,
       );
@@ -5310,11 +7355,11 @@ export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementId
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
         >
       >
     > = ({ signal }) =>
-      readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet(
+      listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet(
         projectId,
         requirementId,
         { signal, ...requestOptions },
@@ -5332,27 +7377,37 @@ export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementId
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryResult =
+export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
       >
     >
   >;
-export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryError =
+export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 要件詳細画面用の集約情報を取得する。
+ * 要件コメント一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -5361,13 +7416,13 @@ export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSumm
  *     db: DBセッション。
  *
  * Returns:
- *     要件詳細画面用の集約情報。
- * @summary Read Requirement Summary
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
  */
-export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5379,7 +7434,7 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
           >
         >,
         TError,
@@ -5390,13 +7445,13 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
             >
           >
         >,
@@ -5406,10 +7461,18 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件詳細画面用の集約情報を取得する。
+ * 要件コメント一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -5418,13 +7481,13 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
  *     db: DBセッション。
  *
  * Returns:
- *     要件詳細画面用の集約情報。
- * @summary Read Requirement Summary
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
  */
-export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5436,7 +7499,7 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
           >
         >,
         TError,
@@ -5447,13 +7510,13 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
             >
           >
         >,
@@ -5463,10 +7526,18 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件詳細画面用の集約情報を取得する。
+ * 要件コメント一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -5475,13 +7546,13 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
  *     db: DBセッション。
  *
  * Returns:
- *     要件詳細画面用の集約情報。
- * @summary Read Requirement Summary
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
  */
-export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5493,7 +7564,7 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
           >
         >,
         TError,
@@ -5504,10 +7575,18 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件詳細画面用の集約情報を取得する。
+ * 要件コメント一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -5516,13 +7595,13 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
  *     db: DBセッション。
  *
  * Returns:
- *     要件詳細画面用の集約情報。
- * @summary Read Requirement Summary
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
  */
-export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
-      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5534,7 +7613,7 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
           >
         >,
         TError,
@@ -5545,10 +7624,18 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryOptions(
+    getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryOptions(
       projectId,
       requirementId,
       options,
@@ -5557,37 +7644,370 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetUrl =
+export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostUrl =
   (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/revisions`;
+    return `/projects/${projectId}/requirements/${requirementId}/comments`;
   };
 
 /**
- * 要件の改訂履歴一覧を取得する。
+ * 要件コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     comment_in: 要件コメントの作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件コメント。
+ * @summary Create Requirement Comment
+ */
+export const createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost =
+  async (
+    projectId: number,
+    requirementId: number,
+    requirementCommentCreate: RequirementCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementCommentRead> => {
+    return apiClient<RequirementCommentRead>(
+      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostUrl(
+        projectId,
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementCommentCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationKey =
+  () =>
+    [
+      "createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost",
+    ] as const;
+
+export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+        >
+      >,
+      TError,
+      CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+      >
+    >,
+    TError,
+    CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+        >
+      >,
+      CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables
+    > = (props) => {
+      const { projectId, requirementId, data } = props ?? {};
+
+      return createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost(
+        projectId,
+        requirementId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+      >
+    >
+  >;
+export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationBody =
+  BodyType<RequirementCommentCreate>;
+export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables =
+  {
+    projectId: number;
+    requirementId: number;
+    data: BodyType<RequirementCommentCreate>;
+  };
+
+/**
+ * 要件コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     comment_in: 要件コメントの作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件コメント。
+ * @summary Create Requirement Comment
+ */
+export const useCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+          >
+        >,
+        TError,
+        CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
+      >
+    >,
+    TError,
+    CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteUrl =
+  (projectId: number, requirementId: number, commentId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/comments/${commentId}`;
+  };
+
+/**
+ * 要件コメントを物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     comment_id: 削除対象の要件コメントID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Comment
+ */
+export const deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete =
+  async (
+    projectId: number,
+    requirementId: number,
+    commentId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteUrl(
+        projectId,
+        requirementId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete",
+    ] as const;
+
+export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+        >
+      >,
+      TError,
+      DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+        >
+      >,
+      DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, requirementId, commentId } = props ?? {};
+
+      return deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete(
+        projectId,
+        requirementId,
+        commentId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+      >
+    >
+  >;
+
+export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables =
+  { projectId: number; requirementId: number; commentId: number };
+
+/**
+ * 要件コメントを物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     comment_id: 削除対象の要件コメントID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ * @summary Delete Requirement Comment
+ */
+export const useDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+          >
+        >,
+        TError,
+        DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/details`;
+  };
+
+/**
+ * 要件詳細一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 改訂履歴を取得する要件ID。
+ *     requirement_id: 取得対象の要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件の改訂履歴一覧。
- * @summary List Requirement Revisions
+ *     要件詳細一覧。
+ * @summary List Requirement Details
  */
-export const listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet =
+export const listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet =
   async (
     projectId: number,
     requirementId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementRevisionRead[]> => {
-    return apiClient<RequirementRevisionRead[]>(
-      getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetUrl(
+  ): Promise<RequirementDetailRead[]> => {
+    return apiClient<RequirementDetailRead[]>(
+      getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetUrl(
         projectId,
         requirementId,
       ),
@@ -5598,18 +8018,27 @@ export const listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdR
     );
   };
 
-export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryKey =
+export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryKey =
   (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/revisions`,
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/details`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryOptions =
+export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
@@ -5621,7 +8050,7 @@ export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirement
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
             >
           >,
           TError,
@@ -5635,7 +8064,7 @@ export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirement
 
     const queryKey =
       queryOptions?.queryKey ??
-      getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryKey(
+      getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryKey(
         projectId,
         requirementId,
       );
@@ -5643,11 +8072,11 @@ export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirement
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
         >
       >
     > = ({ signal }) =>
-      listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet(
+      listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet(
         projectId,
         requirementId,
         { signal, ...requestOptions },
@@ -5665,42 +8094,52 @@ export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirement
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryResult =
+export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
       >
     >
   >;
-export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryError =
+export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 要件の改訂履歴一覧を取得する。
+ * 要件詳細一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 改訂履歴を取得する要件ID。
+ *     requirement_id: 取得対象の要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件の改訂履歴一覧。
- * @summary List Requirement Revisions
+ *     要件詳細一覧。
+ * @summary List Requirement Details
  */
-export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
+export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5712,7 +8151,7 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
           >
         >,
         TError,
@@ -5723,13 +8162,13 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
             >
           >
         >,
@@ -5739,25 +8178,33 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件の改訂履歴一覧を取得する。
+ * 要件詳細一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 改訂履歴を取得する要件ID。
+ *     requirement_id: 取得対象の要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件の改訂履歴一覧。
- * @summary List Requirement Revisions
+ *     要件詳細一覧。
+ * @summary List Requirement Details
  */
-export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
+export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5769,7 +8216,7 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
           >
         >,
         TError,
@@ -5780,13 +8227,13 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
             >
           >
         >,
@@ -5796,25 +8243,33 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件の改訂履歴一覧を取得する。
+ * 要件詳細一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 改訂履歴を取得する要件ID。
+ *     requirement_id: 取得対象の要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件の改訂履歴一覧。
- * @summary List Requirement Revisions
+ *     要件詳細一覧。
+ * @summary List Requirement Details
  */
-export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
+export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5826,7 +8281,7 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
           >
         >,
         TError,
@@ -5837,25 +8292,33 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件の改訂履歴一覧を取得する。
+ * 要件詳細一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 改訂履歴を取得する要件ID。
+ *     requirement_id: 取得対象の要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件の改訂履歴一覧。
- * @summary List Requirement Revisions
+ *     要件詳細一覧。
+ * @summary List Requirement Details
  */
-export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
+export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -5867,7 +8330,7 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
           >
         >,
         TError,
@@ -5878,10 +8341,18 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryOptions(
+    getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryOptions(
       projectId,
       requirementId,
       options,
@@ -5890,1110 +8361,21 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getCreateTargetCommentProjectsProjectIdCommentsPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/comments`;
-};
-
-/**
- * 要件定義対象コメントを作成する。
- *
- * Args:
- *     project_id: 作成対象のプロジェクトID。
- *     comment_in: コメント作成入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成された要件定義対象コメント。
- * @summary Create Target Comment
- */
-export const createTargetCommentProjectsProjectIdCommentsPost = async (
-  projectId: number,
-  requirementTargetCommentCreate: RequirementTargetCommentCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<RequirementTargetCommentRead> => {
-  return apiClient<RequirementTargetCommentRead>(
-    getCreateTargetCommentProjectsProjectIdCommentsPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(requirementTargetCommentCreate),
-    },
-  );
-};
-
-export const getCreateTargetCommentProjectsProjectIdCommentsPostMutationKey =
-  () => ["createTargetCommentProjectsProjectIdCommentsPost"] as const;
-
-export const getCreateTargetCommentProjectsProjectIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
-      >,
-      TError,
-      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
-    >,
-    TError,
-    CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateTargetCommentProjectsProjectIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
-      >,
-      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createTargetCommentProjectsProjectIdCommentsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateTargetCommentProjectsProjectIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>>
-  >;
-export type CreateTargetCommentProjectsProjectIdCommentsPostMutationBody =
-  BodyType<RequirementTargetCommentCreate>;
-export type CreateTargetCommentProjectsProjectIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables =
-  { projectId: number; data: BodyType<RequirementTargetCommentCreate> };
-
-/**
- * 要件定義対象コメントを作成する。
- *
- * Args:
- *     project_id: 作成対象のプロジェクトID。
- *     comment_in: コメント作成入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成された要件定義対象コメント。
- * @summary Create Target Comment
- */
-export const useCreateTargetCommentProjectsProjectIdCommentsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>
-      >,
-      TError,
-      CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createTargetCommentProjectsProjectIdCommentsPost>>,
-  TError,
-  CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateTargetCommentProjectsProjectIdCommentsPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getListTargetCommentsProjectsProjectIdCommentsGetUrl = (
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/comments?${stringifiedParams}`
-    : `/projects/${projectId}/comments`;
-};
-
-/**
- * 要件定義対象コメント一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     target_type: コメント対象種別。
- *     target_id: コメント対象ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義対象コメント一覧。
- * @summary List Target Comments
- */
-export const listTargetCommentsProjectsProjectIdCommentsGet = async (
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<RequirementTargetCommentRead[]> => {
-  return apiClient<RequirementTargetCommentRead[]>(
-    getListTargetCommentsProjectsProjectIdCommentsGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListTargetCommentsProjectsProjectIdCommentsGetQueryKey = (
-  projectId: number,
-  params?: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-) => {
-  return [
-    `/projects/${projectId}/comments`,
-    ...(params ? [params] : []),
-  ] as const;
-};
-
-export const getListTargetCommentsProjectsProjectIdCommentsGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListTargetCommentsProjectsProjectIdCommentsGetQueryKey(
-      projectId,
-      params,
-    );
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>
-  > = ({ signal }) =>
-    listTargetCommentsProjectsProjectIdCommentsGet(projectId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListTargetCommentsProjectsProjectIdCommentsGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>>
-  >;
-export type ListTargetCommentsProjectsProjectIdCommentsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件定義対象コメント一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     target_type: コメント対象種別。
- *     target_id: コメント対象ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義対象コメント一覧。
- * @summary List Target Comments
- */
-export function useListTargetCommentsProjectsProjectIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義対象コメント一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     target_type: コメント対象種別。
- *     target_id: コメント対象ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義対象コメント一覧。
- * @summary List Target Comments
- */
-export function useListTargetCommentsProjectsProjectIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義対象コメント一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     target_type: コメント対象種別。
- *     target_id: コメント対象ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義対象コメント一覧。
- * @summary List Target Comments
- */
-export function useListTargetCommentsProjectsProjectIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件定義対象コメント一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     target_type: コメント対象種別。
- *     target_id: コメント対象ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件定義対象コメント一覧。
- * @summary List Target Comments
- */
-export function useListTargetCommentsProjectsProjectIdCommentsGet<
-  TData = Awaited<
-    ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTargetCommentsProjectsProjectIdCommentsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListTargetCommentsProjectsProjectIdCommentsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchUrl =
-  (projectId: number, commentId: number) => {
-    return `/projects/${projectId}/comments/${commentId}`;
-  };
-
-/**
- * 要件定義対象コメントを更新する。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     comment_in: コメント更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Update Target Comment
- */
-export const updateTargetCommentProjectsProjectIdCommentsCommentIdPatch =
-  async (
-    projectId: number,
-    commentId: number,
-    requirementTargetCommentUpdate: RequirementTargetCommentUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTargetCommentRead> => {
-    return apiClient<RequirementTargetCommentRead>(
-      getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchUrl(
-        projectId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementTargetCommentUpdate),
-      },
-    );
-  };
-
-export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationKey =
-  () => ["updateTargetCommentProjectsProjectIdCommentsCommentIdPatch"] as const;
-
-export const getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-        >
-      >,
-      TError,
-      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-      >
-    >,
-    TError,
-    UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-        >
-      >,
-      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, commentId, data } = props ?? {};
-
-      return updateTargetCommentProjectsProjectIdCommentsCommentIdPatch(
-        projectId,
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-      >
-    >
-  >;
-export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationBody =
-  BodyType<RequirementTargetCommentUpdate>;
-export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables =
-  {
-    projectId: number;
-    commentId: number;
-    data: BodyType<RequirementTargetCommentUpdate>;
-  };
-
-/**
- * 要件定義対象コメントを更新する。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     comment_in: コメント更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Update Target Comment
- */
-export const useUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-        >
-      >,
-      TError,
-      UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof updateTargetCommentProjectsProjectIdCommentsCommentIdPatch
-    >
-  >,
-  TError,
-  UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteUrl =
-  (projectId: number, commentId: number) => {
-    return `/projects/${projectId}/comments/${commentId}`;
-  };
-
-/**
- * 要件定義対象コメントを論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     comment_id: 削除対象のコメントID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Target Comment
- */
-export const deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete =
-  async (
-    projectId: number,
-    commentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteUrl(
-        projectId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationKey =
-  () =>
-    ["deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete"] as const;
-
-export const getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-        >
-      >,
-      TError,
-      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-        >
-      >,
-      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, commentId } = props ?? {};
-
-      return deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete(
-        projectId,
-        commentId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-      >
-    >
-  >;
-
-export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables =
-  { projectId: number; commentId: number };
-
-/**
- * 要件定義対象コメントを論理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     comment_id: 削除対象のコメントID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Target Comment
- */
-export const useDeleteTargetCommentProjectsProjectIdCommentsCommentIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-        >
-      >,
-      TError,
-      DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof deleteTargetCommentProjectsProjectIdCommentsCommentIdDelete
-    >
-  >,
-  TError,
-  DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostUrl =
-  (projectId: number, commentId: number) => {
-    return `/projects/${projectId}/comments/${commentId}/resolve`;
-  };
-
-/**
- * 要件定義対象コメントを解決済みにする。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     state_in: 状態更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Resolve Target Comment
- */
-export const resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
-  async (
-    projectId: number,
-    commentId: number,
-    requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTargetCommentRead> => {
-    return apiClient<RequirementTargetCommentRead>(
-      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostUrl(
-        projectId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementTargetCommentStateUpdate),
-      },
-    );
-  };
-
-export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationKey =
-  () =>
-    [
-      "resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost",
-    ] as const;
-
-export const getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-        >
-      >,
-      TError,
-      ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-      >
-    >,
-    TError,
-    ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-        >
-      >,
-      ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables
-    > = (props) => {
-      const { projectId, commentId, data } = props ?? {};
-
-      return resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost(
-        projectId,
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-      >
-    >
-  >;
-export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationBody =
-  BodyType<RequirementTargetCommentStateUpdate>;
-export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables =
-  {
-    projectId: number;
-    commentId: number;
-    data: BodyType<RequirementTargetCommentStateUpdate>;
-  };
-
-/**
- * 要件定義対象コメントを解決済みにする。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     state_in: 状態更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Resolve Target Comment
- */
-export const useResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-          >
-        >,
-        TError,
-        ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost
-      >
-    >,
-    TError,
-    ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostUrl =
-  (projectId: number, commentId: number) => {
-    return `/projects/${projectId}/comments/${commentId}/reopen`;
-  };
-
-/**
- * 要件定義対象コメントを未解決に戻す。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     state_in: 状態更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Reopen Target Comment
- */
-export const reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
-  async (
-    projectId: number,
-    commentId: number,
-    requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementTargetCommentRead> => {
-    return apiClient<RequirementTargetCommentRead>(
-      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostUrl(
-        projectId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementTargetCommentStateUpdate),
-      },
-    );
-  };
-
-export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationKey =
-  () =>
-    [
-      "reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost",
-    ] as const;
-
-export const getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-        >
-      >,
-      TError,
-      ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-      >
-    >,
-    TError,
-    ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-        >
-      >,
-      ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables
-    > = (props) => {
-      const { projectId, commentId, data } = props ?? {};
-
-      return reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost(
-        projectId,
-        commentId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-      >
-    >
-  >;
-export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationBody =
-  BodyType<RequirementTargetCommentStateUpdate>;
-export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables =
-  {
-    projectId: number;
-    commentId: number;
-    data: BodyType<RequirementTargetCommentStateUpdate>;
-  };
-
-/**
- * 要件定義対象コメントを未解決に戻す。
- *
- * Args:
- *     project_id: 更新対象のプロジェクトID。
- *     comment_id: 更新対象のコメントID。
- *     state_in: 状態更新入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された要件定義対象コメント。
- * @summary Reopen Target Comment
- */
-export const useReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-          >
-        >,
-        TError,
-        ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost
-      >
-    >,
-    TError,
-    ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getCreateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsPostUrl =
   (projectId: number, requirementId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/details`;
@@ -7163,339 +8545,160 @@ export const useCreateRequirementDetailProjectsProjectIdRequirementsRequirementI
       queryClient,
     );
   };
-export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/details`;
+export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteUrl =
+  (projectId: number, requirementId: number, detailId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/details/${detailId}`;
   };
 
 /**
- * 要件詳細一覧を取得する。
+ * 要件詳細を物理削除する。
  *
  * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     detail_id: 削除対象の要件詳細ID。
+ *     current_user: 認証済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     要件詳細一覧。
- * @summary List Requirement Details
+ * @summary Delete Requirement Detail
  */
-export const listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet =
+export const deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete =
   async (
     projectId: number,
     requirementId: number,
+    detailId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementDetailRead[]> => {
-    return apiClient<RequirementDetailRead[]>(
-      getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetUrl(
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteUrl(
         projectId,
         requirementId,
+        detailId,
       ),
       {
         ...options,
-        method: "GET",
+        method: "DELETE",
       },
     );
   };
 
-export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryKey =
-  (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/details`,
+export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete",
     ] as const;
-  };
 
-export const getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryKey(
-        projectId,
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
+export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet(
-        projectId,
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requirementId !== null &&
-        requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+          typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
+        >
+      >,
+      DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, requirementId, detailId } = props ?? {};
+
+      return deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete(
+        projectId,
+        requirementId,
+        detailId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryResult =
+export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
       >
     >
   >;
-export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryError =
+
+export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
+export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables =
+  { projectId: number; requirementId: number; detailId: number };
 
 /**
- * 要件詳細一覧を取得する。
+ * 要件詳細を物理削除する。
  *
  * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     detail_id: 削除対象の要件詳細ID。
+ *     current_user: 認証済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     要件詳細一覧。
- * @summary List Requirement Details
+ * @summary Delete Requirement Detail
  */
-export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const useDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
+            typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-            >
-          >
-        >,
-        "initialData"
+        DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件詳細一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件詳細一覧。
- * @summary List Requirement Details
- */
-export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件詳細一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件詳細一覧。
- * @summary List Requirement Details
- */
-export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件詳細一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件詳細一覧。
- * @summary List Requirement Details
- */
-export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryOptions(
-      projectId,
-      requirementId,
-      options,
+    >,
+    TError,
+    DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+  };
 export const getUpdateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdPatchUrl =
   (projectId: number, requirementId: number, detailId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/details/${detailId}`;
@@ -7671,160 +8874,400 @@ export const useUpdateRequirementDetailProjectsProjectIdRequirementsRequirementI
       queryClient,
     );
   };
-export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteUrl =
-  (projectId: number, requirementId: number, detailId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/details/${detailId}`;
+export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/links`;
   };
 
 /**
- * 要件詳細を物理削除する。
+ * 要件リンク一覧を取得する。
  *
  * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     detail_id: 削除対象の要件詳細ID。
- *     current_user: 認証済みユーザー。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
  *     db: DBセッション。
- * @summary Delete Requirement Detail
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
  */
-export const deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete =
+export const listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet =
   async (
     projectId: number,
     requirementId: number,
-    detailId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteUrl(
+  ): Promise<RequirementLinkRead[]> => {
+    return apiClient<RequirementLinkRead[]>(
+      getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetUrl(
         projectId,
         requirementId,
-        detailId,
       ),
       {
         ...options,
-        method: "DELETE",
+        method: "GET",
       },
     );
   };
 
-export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete",
+export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryKey =
+  (projectId: number, requirementId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/links`,
     ] as const;
-
-export const getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
         ReturnType<
-          typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
+          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
         >
       >,
-      TError,
-      DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
-      TContext
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
-        >
-      >,
-      DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, requirementId, detailId } = props ?? {};
-
-      return deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete(
-        projectId,
-        requirementId,
-        detailId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
   };
 
-export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
+export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryOptions =
+  <
+    TData = Awaited<
       ReturnType<
-        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
       >
-    >
-  >;
-
-export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables =
-  { projectId: number; requirementId: number; detailId: number };
-
-/**
- * 要件詳細を物理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     detail_id: 削除対象の要件詳細ID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Detail
- */
-export const useDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    requirementId: number,
     options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
-        TContext
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+            >
+          >,
+          TError,
+          TData
+        >
       >;
       request?: SecondParameter<typeof apiClient>;
     },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryKey(
+        projectId,
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet(
+        projectId,
+        requirementId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requirementId !== null &&
+        requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryResult =
+  NonNullable<
     Awaited<
       ReturnType<
-        typeof deleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+      >
+    >
+  >;
+export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
+export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
       >
     >,
-    TError,
-    DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
+    TError
+  >;
+};
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
+export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
+export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
+export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryOptions(
+      projectId,
+      requirementId,
+      options,
     );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
+        >
+      >,
+      TError
+    >;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksPostUrl =
   (projectId: number, requirementId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/links`;
@@ -7994,492 +9437,6 @@ export const useCreateRequirementLinkProjectsProjectIdRequirementsRequirementIdL
       queryClient,
     );
   };
-export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/links`;
-  };
-
-/**
- * 要件リンク一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件リンク一覧。
- * @summary List Requirement Links
- */
-export const listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet =
-  async (
-    projectId: number,
-    requirementId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementLinkRead[]> => {
-    return apiClient<RequirementLinkRead[]>(
-      getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetUrl(
-        projectId,
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryKey =
-  (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/links`,
-    ] as const;
-  };
-
-export const getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryKey(
-        projectId,
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet(
-        projectId,
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requirementId !== null &&
-        requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-      >
-    >
-  >;
-export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件リンク一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件リンク一覧。
- * @summary List Requirement Links
- */
-export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件リンク一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件リンク一覧。
- * @summary List Requirement Links
- */
-export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件リンク一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件リンク一覧。
- * @summary List Requirement Links
- */
-export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件リンク一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件リンク一覧。
- * @summary List Requirement Links
- */
-export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryOptions(
-      projectId,
-      requirementId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchUrl =
-  (projectId: number, requirementId: number, linkId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/links/${linkId}`;
-  };
-
-/**
- * 要件リンクを更新する。
- * @summary Update Requirement Link
- */
-export const updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch =
-  async (
-    projectId: number,
-    requirementId: number,
-    linkId: number,
-    requirementLinkUpdate: RequirementLinkUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementLinkRead> => {
-    return apiClient<RequirementLinkRead>(
-      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchUrl(
-        projectId,
-        requirementId,
-        linkId,
-      ),
-      {
-        ...options,
-        method: "PATCH",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementLinkUpdate),
-      },
-    );
-  };
-
-export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationKey =
-  () =>
-    [
-      "updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch",
-    ] as const;
-
-export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-        >
-      >,
-      TError,
-      UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-      >
-    >,
-    TError,
-    UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-        >
-      >,
-      UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables
-    > = (props) => {
-      const { projectId, requirementId, linkId, data } = props ?? {};
-
-      return updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch(
-        projectId,
-        requirementId,
-        linkId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-      >
-    >
-  >;
-export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationBody =
-  BodyType<RequirementLinkUpdate>;
-export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables =
-  {
-    projectId: number;
-    requirementId: number;
-    linkId: number;
-    data: BodyType<RequirementLinkUpdate>;
-  };
-
-/**
- * 要件リンクを更新する。
- * @summary Update Requirement Link
- */
-export const useUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-          >
-        >,
-        TError,
-        UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
-      >
-    >,
-    TError,
-    UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getDeleteRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdDeleteUrl =
   (projectId: number, requirementId: number, linkId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/links/${linkId}`;
@@ -8634,6 +9591,553 @@ export const useDeleteRequirementLinkProjectsProjectIdRequirementsRequirementIdL
       queryClient,
     );
   };
+export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchUrl =
+  (projectId: number, requirementId: number, linkId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/links/${linkId}`;
+  };
+
+/**
+ * 要件リンクを更新する。
+ * @summary Update Requirement Link
+ */
+export const updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch =
+  async (
+    projectId: number,
+    requirementId: number,
+    linkId: number,
+    requirementLinkUpdate: RequirementLinkUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementLinkRead> => {
+    return apiClient<RequirementLinkRead>(
+      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchUrl(
+        projectId,
+        requirementId,
+        linkId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(requirementLinkUpdate),
+      },
+    );
+  };
+
+export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationKey =
+  () =>
+    [
+      "updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch",
+    ] as const;
+
+export const getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+        >
+      >,
+      TError,
+      UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+      >
+    >,
+    TError,
+    UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+        >
+      >,
+      UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, requirementId, linkId, data } = props ?? {};
+
+      return updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch(
+        projectId,
+        requirementId,
+        linkId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+      >
+    >
+  >;
+export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationBody =
+  BodyType<RequirementLinkUpdate>;
+export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables =
+  {
+    projectId: number;
+    requirementId: number;
+    linkId: number;
+    data: BodyType<RequirementLinkUpdate>;
+  };
+
+/**
+ * 要件リンクを更新する。
+ * @summary Update Requirement Link
+ */
+export const useUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+          >
+        >,
+        TError,
+        UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch
+      >
+    >,
+    TError,
+    UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/relations`;
+  };
+
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
+export const listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet =
+  async (
+    projectId: number,
+    requirementId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementRelationRead[]> => {
+    return apiClient<RequirementRelationRead[]>(
+      getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetUrl(
+        projectId,
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryKey =
+  (projectId: number, requirementId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/relations`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    requirementId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryKey(
+        projectId,
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+        >
+      >
+    > = ({ signal }) =>
+      listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet(
+        projectId,
+        requirementId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requirementId !== null &&
+        requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >
+  >;
+export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
+export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
+export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
+export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
+export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryOptions(
+      projectId,
+      requirementId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateRequirementRelationProjectsProjectIdRequirementsRequirementIdRelationsPostUrl =
   (projectId: number, requirementId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/relations`;
@@ -8803,339 +10307,6 @@ export const useCreateRequirementRelationProjectsProjectIdRequirementsRequiremen
       queryClient,
     );
   };
-export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/relations`;
-  };
-
-/**
- * 要件関連一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件関連一覧。
- * @summary List Requirement Relations
- */
-export const listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet =
-  async (
-    projectId: number,
-    requirementId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementRelationRead[]> => {
-    return apiClient<RequirementRelationRead[]>(
-      getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetUrl(
-        projectId,
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryKey =
-  (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/relations`,
-    ] as const;
-  };
-
-export const getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryKey(
-        projectId,
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet(
-        projectId,
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requirementId !== null &&
-        requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-      >
-    >
-  >;
-export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 要件関連一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件関連一覧。
- * @summary List Requirement Relations
- */
-export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件関連一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件関連一覧。
- * @summary List Requirement Relations
- */
-export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件関連一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件関連一覧。
- * @summary List Requirement Relations
- */
-export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件関連一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件関連一覧。
- * @summary List Requirement Relations
- */
-export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryOptions(
-      projectId,
-      requirementId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getDeleteRequirementRelationProjectsProjectIdRequirementsRequirementIdRelationsRelationIdDeleteUrl =
   (projectId: number, requirementId: number, relationId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/relations/${relationId}`;
@@ -9290,182 +10461,13 @@ export const useDeleteRequirementRelationProjectsProjectIdRequirementsRequiremen
       queryClient,
     );
   };
-export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostUrl =
+export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetUrl =
   (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/comments`;
+    return `/projects/${projectId}/requirements/${requirementId}/reviews`;
   };
 
 /**
- * 要件コメントを作成する。
- *
- * Args:
- *     project_id: 作成対象のプロジェクトID。
- *     requirement_id: 作成対象の要件ID。
- *     comment_in: 要件コメントの作成入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成された要件コメント。
- * @summary Create Requirement Comment
- */
-export const createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost =
-  async (
-    projectId: number,
-    requirementId: number,
-    requirementCommentCreate: RequirementCommentCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementCommentRead> => {
-    return apiClient<RequirementCommentRead>(
-      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostUrl(
-        projectId,
-        requirementId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(requirementCommentCreate),
-      },
-    );
-  };
-
-export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationKey =
-  () =>
-    [
-      "createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost",
-    ] as const;
-
-export const getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-        >
-      >,
-      TError,
-      CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-      >
-    >,
-    TError,
-    CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-        >
-      >,
-      CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables
-    > = (props) => {
-      const { projectId, requirementId, data } = props ?? {};
-
-      return createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost(
-        projectId,
-        requirementId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-      >
-    >
-  >;
-export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationBody =
-  BodyType<RequirementCommentCreate>;
-export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables =
-  {
-    projectId: number;
-    requirementId: number;
-    data: BodyType<RequirementCommentCreate>;
-  };
-
-/**
- * 要件コメントを作成する。
- *
- * Args:
- *     project_id: 作成対象のプロジェクトID。
- *     requirement_id: 作成対象の要件ID。
- *     comment_in: 要件コメントの作成入力値。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     作成された要件コメント。
- * @summary Create Requirement Comment
- */
-export const useCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-          >
-        >,
-        TError,
-        CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost
-      >
-    >,
-    TError,
-    CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/comments`;
-  };
-
-/**
- * 要件コメント一覧を取得する。
+ * 要件レビュー一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -9474,17 +10476,17 @@ export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementI
  *     db: DBセッション。
  *
  * Returns:
- *     要件コメント一覧。
- * @summary List Requirement Comments
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
  */
-export const listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet =
+export const listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet =
   async (
     projectId: number,
     requirementId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementCommentRead[]> => {
-    return apiClient<RequirementCommentRead[]>(
-      getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetUrl(
+  ): Promise<RequirementReviewRead[]> => {
+    return apiClient<RequirementReviewRead[]>(
+      getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetUrl(
         projectId,
         requirementId,
       ),
@@ -9495,18 +10497,27 @@ export const listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCo
     );
   };
 
-export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryKey =
+export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryKey =
   (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/comments`,
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/reviews`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryOptions =
+export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
@@ -9518,7 +10529,7 @@ export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementI
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
             >
           >,
           TError,
@@ -9532,7 +10543,7 @@ export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementI
 
     const queryKey =
       queryOptions?.queryKey ??
-      getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryKey(
+      getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryKey(
         projectId,
         requirementId,
       );
@@ -9540,11 +10551,11 @@ export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementI
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
         >
       >
     > = ({ signal }) =>
-      listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet(
+      listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet(
         projectId,
         requirementId,
         { signal, ...requestOptions },
@@ -9562,27 +10573,37 @@ export const getListRequirementCommentsProjectsProjectIdRequirementsRequirementI
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryResult =
+export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
       >
     >
   >;
-export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryError =
+export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 要件コメント一覧を取得する。
+ * 要件レビュー一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -9591,13 +10612,13 @@ export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCom
  *     db: DBセッション。
  *
  * Returns:
- *     要件コメント一覧。
- * @summary List Requirement Comments
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
  */
-export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
+export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -9609,7 +10630,7 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
           >
         >,
         TError,
@@ -9620,13 +10641,13 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
             >
           >
         >,
@@ -9636,10 +10657,18 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件コメント一覧を取得する。
+ * 要件レビュー一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -9648,13 +10677,13 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
  *     db: DBセッション。
  *
  * Returns:
- *     要件コメント一覧。
- * @summary List Requirement Comments
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
  */
-export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
+export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -9666,7 +10695,7 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
           >
         >,
         TError,
@@ -9677,13 +10706,13 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
             >
           >
         >,
@@ -9693,10 +10722,18 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件コメント一覧を取得する。
+ * 要件レビュー一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -9705,13 +10742,13 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
  *     db: DBセッション。
  *
  * Returns:
- *     要件コメント一覧。
- * @summary List Requirement Comments
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
  */
-export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
+export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -9723,7 +10760,7 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
           >
         >,
         TError,
@@ -9734,10 +10771,18 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件コメント一覧を取得する。
+ * 要件レビュー一覧を取得する。
  *
  * Args:
  *     project_id: 取得対象のプロジェクトID。
@@ -9746,13 +10791,13 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
  *     db: DBセッション。
  *
  * Returns:
- *     要件コメント一覧。
- * @summary List Requirement Comments
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
  */
-export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
+export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
-      typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
@@ -9764,7 +10809,7 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet
+            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
           >
         >,
         TError,
@@ -9775,10 +10820,18 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryOptions(
+    getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryOptions(
       projectId,
       requirementId,
       options,
@@ -9787,165 +10840,21 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteUrl =
-  (projectId: number, requirementId: number, commentId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/comments/${commentId}`;
-  };
-
-/**
- * 要件コメントを物理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     comment_id: 削除対象の要件コメントID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Comment
- */
-export const deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete =
-  async (
-    projectId: number,
-    requirementId: number,
-    commentId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteUrl(
-        projectId,
-        requirementId,
-        commentId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete",
-    ] as const;
-
-export const getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-        >
-      >,
-      DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, requirementId, commentId } = props ?? {};
-
-      return deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete(
-        projectId,
-        requirementId,
-        commentId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables =
-  { projectId: number; requirementId: number; commentId: number };
-
-/**
- * 要件コメントを物理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     comment_id: 削除対象の要件コメントID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Comment
- */
-export const useDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getCreateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsPostUrl =
   (projectId: number, requirementId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/reviews`;
@@ -10115,339 +11024,160 @@ export const useCreateRequirementReviewProjectsProjectIdRequirementsRequirementI
       queryClient,
     );
   };
-export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetUrl =
-  (projectId: number, requirementId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/reviews`;
+export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteUrl =
+  (projectId: number, requirementId: number, reviewId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/reviews/${reviewId}`;
   };
 
 /**
- * 要件レビュー一覧を取得する。
+ * 要件レビューを物理削除する。
  *
  * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     review_id: 削除対象の要件レビューID。
+ *     current_user: 認証済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     要件レビュー一覧。
- * @summary List Requirement Reviews
+ * @summary Delete Requirement Review
  */
-export const listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet =
+export const deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete =
   async (
     projectId: number,
     requirementId: number,
+    reviewId: number,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<RequirementReviewRead[]> => {
-    return apiClient<RequirementReviewRead[]>(
-      getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetUrl(
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteUrl(
         projectId,
         requirementId,
+        reviewId,
       ),
       {
         ...options,
-        method: "GET",
+        method: "DELETE",
       },
     );
   };
 
-export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryKey =
-  (projectId: number, requirementId: number) => {
-    return [
-      `/projects/${projectId}/requirements/${requirementId}/reviews`,
+export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationKey =
+  () =>
+    [
+      "deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete",
     ] as const;
-  };
 
-export const getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    requirementId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryKey(
-        projectId,
-        requirementId,
-      );
-
-    const queryFn: QueryFunction<
+export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-        >
-      >
-    > = ({ signal }) =>
-      listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet(
-        projectId,
-        requirementId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        requirementId !== null &&
-        requirementId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+          typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
+      >
+    >,
+    TError,
+    DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
+        >
+      >,
+      DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, requirementId, reviewId } = props ?? {};
+
+      return deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete(
+        projectId,
+        requirementId,
+        reviewId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryResult =
+export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
       >
     >
   >;
-export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryError =
+
+export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationError =
   ErrorType<HTTPValidationError>;
+export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables =
+  { projectId: number; requirementId: number; reviewId: number };
 
 /**
- * 要件レビュー一覧を取得する。
+ * 要件レビューを物理削除する。
  *
  * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     review_id: 削除対象の要件レビューID。
+ *     current_user: 認証済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     要件レビュー一覧。
- * @summary List Requirement Reviews
+ * @summary Delete Requirement Review
  */
-export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const useDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
+            typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-            >
-          >
-        >,
-        "initialData"
+        DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件レビュー一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件レビュー一覧。
- * @summary List Requirement Reviews
- */
-export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件レビュー一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件レビュー一覧。
- * @summary List Requirement Reviews
- */
-export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 要件レビュー一覧を取得する。
- *
- * Args:
- *     project_id: 取得対象のプロジェクトID。
- *     requirement_id: 取得対象の要件ID。
- *     _: 認可済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     要件レビュー一覧。
- * @summary List Requirement Reviews
- */
-export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  requirementId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryOptions(
-      projectId,
-      requirementId,
-      options,
+    >,
+    TError,
+    DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+  };
 export const getUpdateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdPatchUrl =
   (projectId: number, requirementId: number, reviewId: number) => {
     return `/projects/${projectId}/requirements/${requirementId}/reviews/${reviewId}`;
@@ -10623,243 +11353,75 @@ export const useUpdateRequirementReviewProjectsProjectIdRequirementsRequirementI
       queryClient,
     );
   };
-export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteUrl =
-  (projectId: number, requirementId: number, reviewId: number) => {
-    return `/projects/${projectId}/requirements/${requirementId}/reviews/${reviewId}`;
+export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/revisions`;
   };
 
 /**
- * 要件レビューを物理削除する。
+ * 要件の改訂履歴一覧を取得する。
  *
  * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     review_id: 削除対象の要件レビューID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Review
- */
-export const deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete =
-  async (
-    projectId: number,
-    requirementId: number,
-    reviewId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteUrl(
-        projectId,
-        requirementId,
-        reviewId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationKey =
-  () =>
-    [
-      "deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete",
-    ] as const;
-
-export const getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-        >
-      >,
-      TError,
-      DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-        >
-      >,
-      DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, requirementId, reviewId } = props ?? {};
-
-      return deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete(
-        projectId,
-        requirementId,
-        reviewId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-      >
-    >
-  >;
-
-export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables =
-  { projectId: number; requirementId: number; reviewId: number };
-
-/**
- * 要件レビューを物理削除する。
- *
- * Args:
- *     project_id: 削除対象のプロジェクトID。
- *     requirement_id: 削除対象の要件ID。
- *     review_id: 削除対象の要件レビューID。
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- * @summary Delete Requirement Review
- */
-export const useDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-          >
-        >,
-        TError,
-        DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete
-      >
-    >,
-    TError,
-    DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDeleteMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetUrl = (
-  projectId: number,
-  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/change-logs?${stringifiedParams}`
-    : `/projects/${projectId}/change-logs`;
-};
-
-/**
- * 要件定義変更履歴一覧を取得する。
- *
- * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     target_type: 絞り込み対象の変更対象種別。
- *     target_id: 絞り込み対象の変更対象ID。
- *     action: 絞り込み対象の操作種別。
- *     changed_by: 絞り込み対象の変更ユーザーID。
- *     changed_at_from: 変更日時の開始日時。
- *     changed_at_to: 変更日時の終了日時。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件定義変更履歴のページング済み一覧。
- * @summary List Requirement Change Logs
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
  */
-export const listRequirementChangeLogsProjectsProjectIdChangeLogsGet = async (
-  projectId: number,
-  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<RequirementChangeLogListResponse> => {
-  return apiClient<RequirementChangeLogListResponse>(
-    getListRequirementChangeLogsProjectsProjectIdChangeLogsGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryKey =
-  (
+export const listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet =
+  async (
     projectId: number,
-    params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/change-logs`,
-      ...(params ? [params] : []),
-    ] as const;
+    requirementId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementRevisionRead[]> => {
+    return apiClient<RequirementRevisionRead[]>(
+      getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetUrl(
+        projectId,
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
   };
 
-export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryOptions =
+export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryKey =
+  (projectId: number, requirementId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/revisions`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryOptions =
   <
     TData = Awaited<
-      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     projectId: number,
-    params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+    requirementId: number,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
             >
           >,
           TError,
@@ -10873,85 +11435,94 @@ export const getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryOpti
 
     const queryKey =
       queryOptions?.queryKey ??
-      getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryKey(
+      getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryKey(
         projectId,
-        params,
+        requirementId,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
         >
       >
     > = ({ signal }) =>
-      listRequirementChangeLogsProjectsProjectIdChangeLogsGet(
+      listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet(
         projectId,
-        params,
+        requirementId,
         { signal, ...requestOptions },
       );
 
     return {
       queryKey,
       queryFn,
-      enabled: projectId !== null && projectId !== undefined,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requirementId !== null &&
+        requirementId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryResult =
+export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryResult =
   NonNullable<
     Awaited<
-      ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
     >
   >;
-export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryError =
+export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 要件定義変更履歴一覧を取得する。
+ * 要件の改訂履歴一覧を取得する。
  *
  * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     target_type: 絞り込み対象の変更対象種別。
- *     target_id: 絞り込み対象の変更対象ID。
- *     action: 絞り込み対象の操作種別。
- *     changed_by: 絞り込み対象の変更ユーザーID。
- *     changed_at_from: 変更日時の開始日時。
- *     changed_at_to: 変更日時の終了日時。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件定義変更履歴のページング済み一覧。
- * @summary List Requirement Change Logs
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
  */
-export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
-    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    ReturnType<
+      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+    >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params:
-    undefined | ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  requirementId: number,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
           >
         >,
         TError,
@@ -10962,13 +11533,13 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
             >
           >
         >,
@@ -10978,43 +11549,45 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件定義変更履歴一覧を取得する。
+ * 要件の改訂履歴一覧を取得する。
  *
  * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     target_type: 絞り込み対象の変更対象種別。
- *     target_id: 絞り込み対象の変更対象ID。
- *     action: 絞り込み対象の操作種別。
- *     changed_by: 絞り込み対象の変更ユーザーID。
- *     changed_at_from: 変更日時の開始日時。
- *     changed_at_to: 変更日時の終了日時。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件定義変更履歴のページング済み一覧。
- * @summary List Requirement Change Logs
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
  */
-export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
-    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    ReturnType<
+      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+    >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
           >
         >,
         TError,
@@ -11025,13 +11598,13 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+              typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
             >
           >
         >,
@@ -11041,43 +11614,45 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件定義変更履歴一覧を取得する。
+ * 要件の改訂履歴一覧を取得する。
  *
  * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     target_type: 絞り込み対象の変更対象種別。
- *     target_id: 絞り込み対象の変更対象ID。
- *     action: 絞り込み対象の操作種別。
- *     changed_by: 絞り込み対象の変更ユーザーID。
- *     changed_at_from: 変更日時の開始日時。
- *     changed_at_to: 変更日時の終了日時。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件定義変更履歴のページング済み一覧。
- * @summary List Requirement Change Logs
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
  */
-export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
-    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    ReturnType<
+      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+    >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
           >
         >,
         TError,
@@ -11088,43 +11663,45 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 要件定義変更履歴一覧を取得する。
+ * 要件の改訂履歴一覧を取得する。
  *
  * Args:
- *     project_id: 一覧取得対象のプロジェクトID。
- *     page: 取得ページ番号。
- *     page_size: 1ページあたりの取得件数。
- *     document_id: 絞り込み対象の要件定義書ID。
- *     target_type: 絞り込み対象の変更対象種別。
- *     target_id: 絞り込み対象の変更対象ID。
- *     action: 絞り込み対象の操作種別。
- *     changed_by: 絞り込み対象の変更ユーザーID。
- *     changed_at_from: 変更日時の開始日時。
- *     changed_at_to: 変更日時の終了日時。
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
  *     _: 認可済みユーザー。
  *     db: DBセッション。
  *
  * Returns:
- *     要件定義変更履歴のページング済み一覧。
- * @summary List Requirement Change Logs
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
  */
-export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
+export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
-    ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
+    ReturnType<
+      typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+    >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  params?: ListRequirementChangeLogsProjectsProjectIdChangeLogsGetParams,
+  requirementId: number,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet
+            typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
           >
         >,
         TError,
@@ -11135,19 +11712,431 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryOptions(
+    getListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryOptions(
       projectId,
-      params,
+      requirementId,
       options,
     );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirements/${requirementId}/summary`;
+  };
+
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
+export const readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet =
+  async (
+    projectId: number,
+    requirementId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RequirementSummaryRead> => {
+    return apiClient<RequirementSummaryRead>(
+      getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetUrl(
+        projectId,
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryKey =
+  (projectId: number, requirementId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/requirements/${requirementId}/summary`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    requirementId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryKey(
+        projectId,
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        >
+      >
+    > = ({ signal }) =>
+      readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet(
+        projectId,
+        requirementId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requirementId !== null &&
+        requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >
+  >;
+export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
+export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
+export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
+export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
+export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryOptions(
+      projectId,
+      requirementId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

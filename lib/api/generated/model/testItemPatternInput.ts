@@ -10,8 +10,8 @@
  */
 export interface TestItemPatternInput {
   id: string;
-  /** @minimum 0 */
-  position?: number;
   item_id: string;
   pattern_id: string;
+  /** @minimum 0 */
+  position?: number;
 }

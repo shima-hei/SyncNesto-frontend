@@ -9,8 +9,8 @@
  * 顧客公開の質問の回答者にできる、有効な参加中の招待ゲスト。
  */
 export interface QaGuestAnswererRead {
-  id: number;
-  name: string;
   display_label: string;
   expires_at: string;
+  id: number;
+  name: string;
 }

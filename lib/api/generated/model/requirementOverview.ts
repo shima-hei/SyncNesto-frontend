@@ -6,7 +6,7 @@
  */
 
 export interface RequirementOverview {
-  total: number;
   covered: number;
+  total: number;
   uncovered: number;
 }

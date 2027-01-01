@@ -14,28 +14,28 @@ import type { RequirementWorkflowReadStatus } from "./requirementWorkflowReadSta
  * 固定した対象と現在の依頼状況。
  */
 export interface RequirementWorkflowRead {
-  id: string;
-  project_id: number;
+  approval_basis?: RequirementFormalApprovalBasis | null;
+  created_at: string;
   document_id: number;
-  release_id: string;
-  target_node_id: string;
   document_version: number;
-  version_label: string;
-  title: string;
-  target_title: string;
-  scope_kind: RequirementWorkflowReadScopeKind;
-  scope_id: number;
+  due_on: string | null;
+  external_approval?: boolean;
+  external_review?: boolean;
+  finalized_at: string | null;
+  id: string;
   kind: RequirementWorkflowReadKind;
-  status: RequirementWorkflowReadStatus;
+  note: string | null;
+  participants: RequirementWorkflowParticipantRead[];
+  project_id: number;
+  release_id: string;
   requester_id: number;
   requester_name: string | null;
-  note: string | null;
-  due_on: string | null;
+  scope_id: number;
+  scope_kind: RequirementWorkflowReadScopeKind;
+  status: RequirementWorkflowReadStatus;
+  target_node_id: string;
+  target_title: string;
+  title: string;
   version: number;
-  created_at: string;
-  finalized_at: string | null;
-  participants: RequirementWorkflowParticipantRead[];
-  approval_basis?: RequirementFormalApprovalBasis | null;
-  external_review?: boolean;
-  external_approval?: boolean;
+  version_label: string;
 }

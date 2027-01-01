@@ -7,17 +7,17 @@
 import type { ScreenListImportRowScreenKind } from "./screenListImportRowScreenKind";
 
 export interface ScreenListImportRow {
+  assignee_id?: number | null;
+  /** @maxItems 40 */
+  group_ids?: string[];
+  /** @maxLength 1000 */
+  route?: string;
+  screen_kind?: ScreenListImportRowScreenKind;
+  /** @maxLength 10000 */
+  summary?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 1000 */
-  route?: string;
-  /** @maxLength 10000 */
-  summary?: string;
-  screen_kind?: ScreenListImportRowScreenKind;
-  assignee_id?: number | null;
-  /** @maxItems 40 */
-  group_ids?: string[];
 }

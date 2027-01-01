@@ -32,7 +32,7 @@ type Column = "name" | "status" | "owners" | "members";
 const columns: GridColumns<Column> = {
   name: { label: "組織", width: 260, required: true },
   status: { label: "状態", width: 112 },
-  owners: { label: "Owner", width: 246 },
+  owners: { label: "所有者", width: 246 },
   members: { label: "所属ユーザー", width: 146 },
 };
 
@@ -48,7 +48,7 @@ function tenantText(tenant: SystemTenantRead, column: Column) {
     case "owners":
       return (
         tenant.owners.map((owner) => owner.display_name).join("、") ||
-        "有効なOwnerなし"
+        "有効な所有者なし"
       );
     case "members":
       return `${tenant.member_count}人 有効 ${tenant.active_member_count}人`;
@@ -94,7 +94,7 @@ function tenantCell(
           </div>
         ))
       ) : (
-        <span className="text-muted-foreground">有効なOwnerなし</span>
+        <span className="text-muted-foreground">有効な所有者なし</span>
       );
     case "members":
       return (

@@ -8,12 +8,12 @@ import type { DesignReviewCreateKind } from "./designReviewCreateKind";
 import type { DesignReviewReference } from "./designReviewReference";
 
 export interface DesignReviewCreate {
-  request_id: string;
   kind: DesignReviewCreateKind;
-  /** @exclusiveMinimum 0 */
-  reviewer_id: number;
   /** @maxLength 2000 */
   note?: string;
+  request_id: string;
+  /** @exclusiveMinimum 0 */
+  reviewer_id: number;
   /**
    * @minItems 1
    * @maxItems 30

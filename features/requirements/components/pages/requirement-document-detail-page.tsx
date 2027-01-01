@@ -189,7 +189,7 @@ function RequirementDocumentDetailContent({
           : management?.formal_approval?.status === "approved"
             ? "承認済み版あり"
             : document.status === "draft"
-              ? "編集中"
+              ? "下書き"
               : document.status &&
                 getRequirementDocumentStatusLabel(document.status);
   return (

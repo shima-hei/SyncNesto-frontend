@@ -8,7 +8,7 @@ import type { GuestParticipationDecisionRead } from "./guestParticipationDecisio
 
 export interface GuestParticipationDecisionList {
   items: GuestParticipationDecisionRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

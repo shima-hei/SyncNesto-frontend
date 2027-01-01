@@ -9,17 +9,17 @@
  * 要件定義承認読み取り時に返すschema。
  */
 export interface RequirementApprovalRead {
-  id: number;
-  document_id: number;
-  target_type: string;
-  target_id: number;
-  status: string;
-  approver_id: number;
-  requested_by: number;
-  requested_at: string;
   approved_at?: string | null;
-  rejected_at?: string | null;
+  approver_id: number;
   comment?: string | null;
   created_at: string;
+  document_id: number;
+  id: number;
+  rejected_at?: string | null;
+  requested_at: string;
+  requested_by: number;
+  status: string;
+  target_id: number;
+  target_type: string;
   updated_at: string;
 }

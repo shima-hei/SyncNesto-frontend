@@ -10,14 +10,14 @@ import type { ArtifactNodeReadPayload } from "./artifactNodeReadPayload";
  * 固定本文の一部分。
  */
 export interface ArtifactNodeRead {
+  content_digest: string;
   id: string;
-  release_id: string;
-  parent_id: string | null;
-  ordinal: number;
-  position: number;
   node_kind: string;
+  ordinal: number;
+  parent_id: string | null;
+  payload: ArtifactNodeReadPayload;
+  position: number;
+  release_id: string;
   source_id: number;
   source_version: number | null;
-  payload: ArtifactNodeReadPayload;
-  content_digest: string;
 }

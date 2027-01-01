@@ -9,13 +9,13 @@
  * 同じ有効な参加世代の期限を明示的に変更する。
  */
 export interface GuestParticipationExpiry {
-  request_id: string;
-  /** @minimum 1 */
-  version: number;
+  expires_at: string;
   /**
    * @minLength 1
    * @maxLength 1000
    */
   reason: string;
-  expires_at: string;
+  request_id: string;
+  /** @minimum 1 */
+  version: number;
 }

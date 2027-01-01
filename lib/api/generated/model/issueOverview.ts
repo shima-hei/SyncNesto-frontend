@@ -6,6 +6,6 @@
  */
 
 export interface IssueOverview {
-  total: number;
   open: number;
+  total: number;
 }

@@ -11,6 +11,6 @@ import type { SharedPublicationSummary } from "./sharedPublicationSummary";
  */
 export interface SharedPublicationList {
   items: SharedPublicationSummary[];
-  total: number;
   next_cursor: string | null;
+  total: number;
 }

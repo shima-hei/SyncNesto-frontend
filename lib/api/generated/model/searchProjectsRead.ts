@@ -11,6 +11,6 @@ import type { SearchProject } from "./searchProject";
  */
 export interface SearchProjectsRead {
   items: SearchProject[];
-  total: number;
   selected: SearchProject | null;
+  total: number;
 }

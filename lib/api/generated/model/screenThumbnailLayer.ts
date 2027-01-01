@@ -6,9 +6,9 @@
  */
 
 export interface ScreenThumbnailLayer {
-  x: number;
-  y: number;
-  width: number;
   height: number;
   kind: string;
+  width: number;
+  x: number;
+  y: number;
 }

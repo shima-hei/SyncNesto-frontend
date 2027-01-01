@@ -559,13 +559,13 @@ export function EvidenceComposer({
                 {kind !== "execution" && c.documentAllowed ? (
                   <Field>
                     <FieldLabel htmlFor="evidence-document">
-                      添付を選ぶ文書（任意）
+                      添付を選ぶ資料（任意）
                     </FieldLabel>
                     {docs.isError ? (
                       <DataLoadError
                         error={docs.error}
                         isRetrying={docs.isFetching}
-                        resourceName="文書"
+                        resourceName="資料"
                         onRetry={() => void docs.refetch()}
                       />
                     ) : (
@@ -578,7 +578,7 @@ export function EvidenceComposer({
                           }}
                         >
                           <SelectTrigger id="evidence-document">
-                            <SelectValue placeholder="既存の文書を選択" />
+                            <SelectValue placeholder="既存の資料を選択" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectGroup>
@@ -597,7 +597,7 @@ export function EvidenceComposer({
                             disabled={documentPage === 1}
                             onClick={() => setDocumentPage((p) => p - 1)}
                           >
-                            前の文書
+                            前の資料
                           </Button>
                           <Button
                             variant="outline"
@@ -607,7 +607,7 @@ export function EvidenceComposer({
                             }
                             onClick={() => setDocumentPage((p) => p + 1)}
                           >
-                            次の文書
+                            次の資料
                           </Button>
                         </div>
                       </>
@@ -616,7 +616,7 @@ export function EvidenceComposer({
                 ) : null}
                 {!c.documentAllowed && kind !== "execution" ? (
                   <p className="text-sm text-muted-foreground">
-                    文書添付の選択には文書の閲覧権限が必要です。文章による提出はできます。
+                    資料添付の選択には資料の閲覧権限が必要です。文章による提出はできます。
                   </p>
                 ) : null}
                 {attachments.isFetching ? (
@@ -632,7 +632,7 @@ export function EvidenceComposer({
                   <FieldSet>
                     <FieldLegend>明示的に保全するファイル（任意）</FieldLegend>
                     <FieldDescription>
-                      アップロードは既存の文書・テスト実行画面で行います。1件20MiB、合計100MiB・20件まで。
+                      アップロードは既存の資料・テスト実行画面で行います。1件20MiB、合計100MiB・20件まで。
                     </FieldDescription>
                     {attachments.data.map((f) => (
                       <Field key={f.id} orientation="horizontal">

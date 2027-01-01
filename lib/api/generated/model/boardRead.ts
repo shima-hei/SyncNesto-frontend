@@ -9,14 +9,14 @@
  * ボード読み取り時に返すschema。
  */
 export interface BoardRead {
-  name: string;
-  description?: string | null;
   board_type?: string;
-  id: number;
-  project_id: number;
-  version: number;
-  created_by?: number | null;
-  updated_by?: number | null;
   created_at: string;
+  created_by?: number | null;
+  description?: string | null;
+  id: number;
+  name: string;
+  project_id: number;
   updated_at: string;
+  updated_by?: number | null;
+  version: number;
 }

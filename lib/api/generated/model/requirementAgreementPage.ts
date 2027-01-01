@@ -12,7 +12,7 @@ import type { RequirementAgreementRow } from "./requirementAgreementRow";
  */
 export interface RequirementAgreementPage {
   enabled: boolean;
-  state: RequirementAgreementPageState;
   evaluated_at: string;
   items?: RequirementAgreementRow[];
+  state: RequirementAgreementPageState;
 }

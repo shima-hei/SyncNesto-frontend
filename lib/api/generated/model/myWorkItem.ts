@@ -11,19 +11,19 @@ import type { MyWorkItemType } from "./myWorkItemType";
  * 一覧と予定に必要な項目と、その場で操作するための版。
  */
 export interface MyWorkItem {
-  type: MyWorkItemType;
-  kind: MyWorkItemKind;
+  can_update: boolean;
+  code: string | null;
+  due_date: string | null;
   id: string;
+  kind: MyWorkItemKind;
+  node_id: string | null;
+  person_name: string | null;
   project_id: number;
   project_name: string;
-  code: string | null;
-  title: string;
-  status: string | null;
-  start_date: string | null;
-  due_date: string | null;
-  person_name: string | null;
-  version: number | null;
-  can_update: boolean;
   request_id: string | null;
-  node_id: string | null;
+  start_date: string | null;
+  status: string | null;
+  title: string;
+  type: MyWorkItemType;
+  version: number | null;
 }

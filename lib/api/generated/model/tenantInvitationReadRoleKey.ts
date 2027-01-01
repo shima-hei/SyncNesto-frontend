@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type TenantMemberAddRoleKey =
-  (typeof TenantMemberAddRoleKey)[keyof typeof TenantMemberAddRoleKey];
+export type TenantInvitationReadRoleKey =
+  (typeof TenantInvitationReadRoleKey)[keyof typeof TenantInvitationReadRoleKey];
 
-export const TenantMemberAddRoleKey = {
+export const TenantInvitationReadRoleKey = {
   tenant_owner: "tenant_owner",
   tenant_admin: "tenant_admin",
   tenant_member: "tenant_member",

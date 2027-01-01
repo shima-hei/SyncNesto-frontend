@@ -63,7 +63,12 @@ export const readRootGet = async (
 };
 
 export const getReadRootGetQueryKey = () => {
-  return [`/`] as const;
+  const queryKey = [`/`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readRootGet>>,
+    ErrorType<unknown>
+  >;
 };
 
 export const getReadRootGetQueryOptions = <
@@ -87,7 +92,13 @@ export const getReadRootGetQueryOptions = <
     Awaited<ReturnType<typeof readRootGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readRootGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadRootGetQueryResult = NonNullable<
@@ -122,7 +133,7 @@ export function useReadRootGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readRootGet>>, TError>;
 };
 /**
  * ヘルスチェック結果を返す。
@@ -151,7 +162,7 @@ export function useReadRootGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readRootGet>>, TError>;
 };
 /**
  * ヘルスチェック結果を返す。
@@ -172,7 +183,7 @@ export function useReadRootGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readRootGet>>, TError>;
 };
 /**
  * ヘルスチェック結果を返す。
@@ -193,14 +204,20 @@ export function useReadRootGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readRootGet>>, TError>;
 } {
   const queryOptions = getReadRootGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readRootGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -11,7 +11,7 @@ import type { AuditLogRead } from "./auditLogRead";
  */
 export interface AuditLogListRead {
   items: AuditLogRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

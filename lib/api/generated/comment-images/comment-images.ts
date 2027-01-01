@@ -35,7 +35,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -49,11 +55,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -82,462 +90,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostUrl =
-  (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-  ) => {
-    return `/projects/${projectId}/comment-images/${kind}/upload-plan`;
-  };
-
-/**
- * 許可のある案件のコメント種別にアップロードを予約する。
- * @summary Plan Comment Image
- */
-export const planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost =
-  async (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-    fileUploadRequest: FileUploadRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<FileUploadPlan> => {
-    return apiClient<FileUploadPlan>(
-      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostUrl(
-        projectId,
-        kind,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadRequest),
-      },
-    );
-  };
-
-export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationKey =
-  () =>
-    [
-      "planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost",
-    ] as const;
-
-export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-        >
-      >,
-      TError,
-      PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-      >
-    >,
-    TError,
-    PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-        >
-      >,
-      PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables
-    > = (props) => {
-      const { projectId, kind, data } = props ?? {};
-
-      return planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost(
-        projectId,
-        kind,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-      >
-    >
-  >;
-export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables =
-  {
-    projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
-    data: BodyType<FileUploadRequest>;
-  };
-
-/**
- * 許可のある案件のコメント種別にアップロードを予約する。
- * @summary Plan Comment Image
- */
-export const usePlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-          >
-        >,
-        TError,
-        PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
-      >
-    >,
-    TError,
-    PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostUrl =
-  (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-  ) => {
-    return `/projects/${projectId}/comment-images/${kind}/upload-complete`;
-  };
-
-/**
- * 署名の本人と用途を確認し投稿前の画像として登録する。
- * @summary Complete Comment Image
- */
-export const completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost =
-  async (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-    fileUploadComplete: FileUploadComplete,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<CommentImageRead> => {
-    return apiClient<CommentImageRead>(
-      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostUrl(
-        projectId,
-        kind,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(fileUploadComplete),
-      },
-    );
-  };
-
-export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationKey =
-  () =>
-    [
-      "completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost",
-    ] as const;
-
-export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-        >
-      >,
-      TError,
-      CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-        >
-      >,
-      CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables
-    > = (props) => {
-      const { projectId, kind, data } = props ?? {};
-
-      return completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost(
-        projectId,
-        kind,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-      >
-    >
-  >;
-export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationBody =
-  BodyType<FileUploadComplete>;
-export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables =
-  {
-    projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
-    data: BodyType<FileUploadComplete>;
-  };
-
-/**
- * 署名の本人と用途を確認し投稿前の画像として登録する。
- * @summary Complete Comment Image
- */
-export const useCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-          >
-        >,
-        TError,
-        CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
-      >
-    >,
-    TError,
-    CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUrl =
-  (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-  ) => {
-    return `/projects/${projectId}/comment-images/${kind}/upload`;
-  };
-
-/**
- * 直接送信を使わない環境のアップロード。
- * @summary Upload Comment Image
- */
-export const uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost =
-  async (
-    projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
-    bodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost: BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<CommentImageRead> => {
-    const formData = new FormData();
-    formData.append(
-      `file`,
-      bodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost.file,
-    );
-
-    return apiClient<CommentImageRead>(
-      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUrl(
-        projectId,
-        kind,
-      ),
-      {
-        ...options,
-        method: "POST",
-        body: formData,
-      },
-    );
-  };
-
-export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationKey =
-  () =>
-    ["uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost"] as const;
-
-export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-        >
-      >,
-      TError,
-      UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-      >
-    >,
-    TError,
-    UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-        >
-      >,
-      UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables
-    > = (props) => {
-      const { projectId, kind, data } = props ?? {};
-
-      return uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost(
-        projectId,
-        kind,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-      >
-    >
-  >;
-export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationBody =
-  BodyType<BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost>;
-export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables =
-  {
-    projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
-    data: BodyType<BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost>;
-  };
-
-/**
- * 直接送信を使わない環境のアップロード。
- * @summary Upload Comment Image
- */
-export const useUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-          >
-        >,
-        TError,
-        UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
-      >
-    >,
-    TError,
-    UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getDiscardCommentImageProjectsProjectIdCommentImagesImageIdDeleteUrl =
   (projectId: number, imageId: string) => {
     return `/projects/${projectId}/comment-images/${imageId}`;
@@ -703,7 +255,18 @@ export const viewCommentImageProjectsProjectIdCommentImagesImageIdGet = async (
 
 export const getViewCommentImageProjectsProjectIdCommentImagesImageIdGetQueryKey =
   (projectId: number, imageId: string) => {
-    return [`/projects/${projectId}/comment-images/${imageId}`] as const;
+    const queryKey = [
+      `/projects/${projectId}/comment-images/${imageId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getViewCommentImageProjectsProjectIdCommentImagesImageIdGetQueryOptions =
@@ -771,7 +334,17 @@ export const getViewCommentImageProjectsProjectIdCommentImagesImageIdGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ViewCommentImageProjectsProjectIdCommentImagesImageIdGetQueryResult =
@@ -829,7 +402,15 @@ export function useViewCommentImageProjectsProjectIdCommentImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画像ごとに認可し、ブラウザへ共有可能な保存先URLを発行しない。
@@ -875,7 +456,15 @@ export function useViewCommentImageProjectsProjectIdCommentImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画像ごとに認可し、ブラウザへ共有可能な保存先URLを発行しない。
@@ -905,7 +494,15 @@ export function useViewCommentImageProjectsProjectIdCommentImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画像ごとに認可し、ブラウザへ共有可能な保存先URLを発行しない。
@@ -935,7 +532,15 @@ export function useViewCommentImageProjectsProjectIdCommentImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getViewCommentImageProjectsProjectIdCommentImagesImageIdGetQueryOptions(
@@ -947,7 +552,474 @@ export function useViewCommentImageProjectsProjectIdCommentImagesImageIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof viewCommentImageProjectsProjectIdCommentImagesImageIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUrl =
+  (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+  ) => {
+    return `/projects/${projectId}/comment-images/${kind}/upload`;
+  };
+
+/**
+ * 直接送信を使わない環境のアップロード。
+ * @summary Upload Comment Image
+ */
+export const uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost =
+  async (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+    bodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost: BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<CommentImageRead> => {
+    const formData = new FormData();
+    formData.append(
+      `file`,
+      bodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost.file,
+    );
+
+    return apiClient<CommentImageRead>(
+      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUrl(
+        projectId,
+        kind,
+      ),
+      {
+        ...options,
+        method: "POST",
+        body: formData,
+      },
+    );
+  };
+
+export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationKey =
+  () =>
+    ["uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost"] as const;
+
+export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+        >
+      >,
+      TError,
+      UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+      >
+    >,
+    TError,
+    UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+        >
+      >,
+      UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables
+    > = (props) => {
+      const { projectId, kind, data } = props ?? {};
+
+      return uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost(
+        projectId,
+        kind,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+      >
+    >
+  >;
+export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationBody =
+  BodyType<BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost>;
+export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables =
+  {
+    projectId: number;
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
+    data: BodyType<BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost>;
+  };
+
+/**
+ * 直接送信を使わない環境のアップロード。
+ * @summary Upload Comment Image
+ */
+export const useUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+          >
+        >,
+        TError,
+        UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost
+      >
+    >,
+    TError,
+    UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostUrl =
+  (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+  ) => {
+    return `/projects/${projectId}/comment-images/${kind}/upload-complete`;
+  };
+
+/**
+ * 署名の本人と用途を確認し投稿前の画像として登録する。
+ * @summary Complete Comment Image
+ */
+export const completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost =
+  async (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+    fileUploadComplete: FileUploadComplete,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<CommentImageRead> => {
+    return apiClient<CommentImageRead>(
+      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostUrl(
+        projectId,
+        kind,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadComplete),
+      },
+    );
+  };
+
+export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationKey =
+  () =>
+    [
+      "completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost",
+    ] as const;
+
+export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+        >
+      >,
+      TError,
+      CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+        >
+      >,
+      CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables
+    > = (props) => {
+      const { projectId, kind, data } = props ?? {};
+
+      return completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost(
+        projectId,
+        kind,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+      >
+    >
+  >;
+export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationBody =
+  BodyType<FileUploadComplete>;
+export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables =
+  {
+    projectId: number;
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
+    data: BodyType<FileUploadComplete>;
+  };
+
+/**
+ * 署名の本人と用途を確認し投稿前の画像として登録する。
+ * @summary Complete Comment Image
+ */
+export const useCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+          >
+        >,
+        TError,
+        CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost
+      >
+    >,
+    TError,
+    CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostUrl =
+  (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+  ) => {
+    return `/projects/${projectId}/comment-images/${kind}/upload-plan`;
+  };
+
+/**
+ * 許可のある案件のコメント種別にアップロードを予約する。
+ * @summary Plan Comment Image
+ */
+export const planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost =
+  async (
+    projectId: number,
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
+    fileUploadRequest: FileUploadRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FileUploadPlan> => {
+    return apiClient<FileUploadPlan>(
+      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostUrl(
+        projectId,
+        kind,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(fileUploadRequest),
+      },
+    );
+  };
+
+export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationKey =
+  () =>
+    [
+      "planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost",
+    ] as const;
+
+export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+        >
+      >,
+      TError,
+      PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+      >
+    >,
+    TError,
+    PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+        >
+      >,
+      PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables
+    > = (props) => {
+      const { projectId, kind, data } = props ?? {};
+
+      return planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost(
+        projectId,
+        kind,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+      >
+    >
+  >;
+export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables =
+  {
+    projectId: number;
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
+    data: BodyType<FileUploadRequest>;
+  };
+
+/**
+ * 許可のある案件のコメント種別にアップロードを予約する。
+ * @summary Plan Comment Image
+ */
+export const usePlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+          >
+        >,
+        TError,
+        PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
+      >
+    >,
+    TError,
+    PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };

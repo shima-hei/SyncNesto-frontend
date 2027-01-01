@@ -8,24 +8,24 @@ import type { ScheduleAssumptionReadState } from "./scheduleAssumptionReadState"
 import type { ScheduleSource } from "./scheduleSource";
 
 export interface ScheduleAssumptionRead {
-  /**
-   * @minLength 1
-   * @maxLength 240
-   */
-  title: string;
-  needed_on?: string | null;
   contact?: string | null;
+  /** @exclusiveMinimum 0 */
+  id: number;
+  needed_on?: string | null;
+  source?: ScheduleSource | null;
+  source_document_id?: number | null;
+  source_unavailable?: boolean;
   state: ScheduleAssumptionReadState;
   /**
    * @maxItems 100
    * @items.exclusiveMinimum 0
    */
   task_ids?: number[];
-  source?: ScheduleSource | null;
-  /** @exclusiveMinimum 0 */
-  id: number;
+  /**
+   * @minLength 1
+   * @maxLength 240
+   */
+  title: string;
   /** @minimum 1 */
   version: number;
-  source_unavailable?: boolean;
-  source_document_id?: number | null;
 }

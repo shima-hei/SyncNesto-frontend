@@ -159,7 +159,7 @@ export function EvidenceSubmissions({
             {page?.document_access_limited ? (
               <Alert>
                 <AlertDescription>
-                  文書の閲覧権限により、表示対象が制限されています。
+                  資料の閲覧権限により、表示対象が制限されています。
                 </AlertDescription>
               </Alert>
             ) : null}

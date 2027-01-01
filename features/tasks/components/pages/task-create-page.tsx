@@ -94,7 +94,7 @@ export function TaskCreatePage({ projectId }: { projectId: number }) {
         <LoadingState message="起票に必要な情報を読み込んでいます。" />
       ) : !allowed ? (
         <p role="alert" className="text-sm text-muted-foreground">
-          このプロジェクトでタスクを作成する権限がありません。
+          この案件でタスクを作成する権限がありません。
         </p>
       ) : missingContext ? (
         <p role="alert" className="text-sm text-destructive">

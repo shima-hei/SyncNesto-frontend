@@ -10,14 +10,14 @@ import type { PhaseReadColor } from "./phaseReadColor";
  * アーカイブ分を含む工程読取。
  */
 export interface PhaseRead {
-  id: number;
-  project_id: number;
-  name: string;
-  sort_order: number;
-  version: number;
   archived_at: string | null;
   color?: PhaseReadColor;
   description?: string | null;
+  id: number;
+  name: string;
+  project_id: number;
   reserve_minutes?: number | null;
+  sort_order: number;
   task_count?: number;
+  version: number;
 }

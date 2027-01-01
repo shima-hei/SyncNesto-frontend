@@ -11,17 +11,17 @@ import type { TestDesignCommentCreateTargetType } from "./testDesignCommentCreat
  * 対象を指定した設計コメント投稿。
  */
 export interface TestDesignCommentCreate {
-  /** @maxItems 4 */
-  image_ids?: string[];
-  /** @maxItems 100 */
-  mentions?: CommentMentionOccurrence[];
-  target_type: TestDesignCommentCreateTargetType;
-  target_id?: string | null;
-  field?: string | null;
-  parent_comment_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   body: string;
+  field?: string | null;
+  /** @maxItems 4 */
+  image_ids?: string[];
+  /** @maxItems 100 */
+  mentions?: CommentMentionOccurrence[];
+  parent_comment_id?: number | null;
+  target_id?: string | null;
+  target_type: TestDesignCommentCreateTargetType;
 }
