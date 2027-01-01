@@ -28,7 +28,7 @@ test("one versioned row combines name and priority without shifting across an em
     [
       cell(5, "title", " 新名称 "),
       cell(5, "type", ""),
-      cell(5, "priority", "Should"),
+      cell(5, "priority", "推奨"),
     ],
     [row],
   );
@@ -40,7 +40,7 @@ test("one versioned row combines name and priority without shifting across an em
     plan.rows.map((r) => [r.before, r.after]),
     [
       ["現行", "新名称"],
-      ["Must", "Should"],
+      ["必須", "推奨"],
     ],
   );
 });

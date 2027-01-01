@@ -298,7 +298,9 @@ export function EvidenceSetDetails({
                         ) : null}
                         {f.sha256 ? (
                           <details className="w-full break-all text-xs text-muted-foreground">
-                            <summary>保全時のファイルhash</summary>
+                            <summary>
+                              保全時のファイルの照合値（SHA-256）
+                            </summary>
                             {text(f.sha256)}
                           </details>
                         ) : null}
@@ -308,7 +310,7 @@ export function EvidenceSetDetails({
                     <p>添付なしの文章による記録です。</p>
                   )}
                   <p className="text-sm text-muted-foreground">
-                    hashは保全時のbytesの同一性です。実行当時のbytesを遡って証明しません。
+                    この値は、ファイルが保全した時点から変わっていないことを確かめるためのものです。テストを実行した時点の内容までは証明しません。
                   </p>
                 </section>
                 {entryId ? (

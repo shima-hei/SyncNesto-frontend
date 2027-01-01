@@ -40,7 +40,7 @@ export function SystemTenantsPage() {
       formRef.current?.reset();
       resend.reset();
       if (result.email_delivery === "sent")
-        toast.success("組織を発行し、Ownerへ案内メールを送信しました");
+        toast.success("組織を発行し、所有者へ案内メールを送信しました");
       else
         toast.error(
           "組織は発行済みですが、メールを送信できませんでした。送信設定を確認して再送してください。",
@@ -65,7 +65,7 @@ export function SystemTenantsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="全体の組織管理"
-        description="全組織の状態とOwnerを確認し、組織ごとの所属ユーザーを管理します。"
+        description="全組織の状態と所有者を確認し、組織ごとの所属ユーザーを管理します。"
       />
       <SystemTenantsList
         disabled={resend.isPending || create.isPending}
@@ -84,7 +84,7 @@ export function SystemTenantsPage() {
         </summary>
         <section className="mt-4 flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            新しいOwnerには7日間有効の初回パスワードをメールで送ります。登録済みのメールアドレスの場合は既存アカウントを使い、パスワードは変更しません。
+            新しい所有者には7日間有効の初回パスワードをメールで送ります。登録済みのメールアドレスの場合は既存アカウントを使い、パスワードは変更しません。
           </p>
           <form
             ref={formRef}
@@ -106,13 +106,13 @@ export function SystemTenantsPage() {
               />
               <TextField
                 name="owner_email"
-                label="初期Ownerのメールアドレス"
+                label="初期所有者のメールアドレス"
                 type="email"
                 required
               />
               <TextField
                 name="owner_name"
-                label="初期Ownerの氏名（新規登録時に使用）"
+                label="初期所有者の氏名（新規登録時に使用）"
                 required
                 maxLength={255}
               />
@@ -139,7 +139,7 @@ export function SystemTenantsPage() {
               {create.data.tenant.name}は発行済みです。
               {create.data.email_delivery === "failed"
                 ? "案内メールは未送信です。以下から再送してください。"
-                : "Ownerへ案内メールを送信しました。"}
+                : "所有者へ案内メールを送信しました。"}
             </p>
           )}
         </section>
@@ -153,7 +153,7 @@ export function SystemTenantsPage() {
             {mailTarget.name}の案内メール
           </h2>
           <p className="text-sm text-muted-foreground">
-            送信先は、この組織の有効なOwnerに限ります。初回設定前の場合はパスワードを再発行し、以前の初回パスワードとログインを無効にします。設定済みの場合はログイン先の案内だけを送ります。
+            送信先は、この組織の有効な所有者に限ります。初回設定前の場合はパスワードを再発行し、以前の初回パスワードとログインを無効にします。設定済みの場合はログイン先の案内だけを送ります。
           </p>
           <form
             onSubmit={(event) => {
@@ -165,7 +165,7 @@ export function SystemTenantsPage() {
           >
             <TextField
               name="owner_email"
-              label="Ownerのメールアドレス"
+              label="所有者のメールアドレス"
               type="email"
               required
               defaultValue={mailTarget.email}
