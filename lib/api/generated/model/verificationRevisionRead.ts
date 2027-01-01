@@ -7,9 +7,9 @@
 import type { VerificationSavedChecklist } from "./verificationSavedChecklist";
 
 export interface VerificationRevisionRead {
-  version: number;
+  actor_name: string;
   checklist: VerificationSavedChecklist;
   checklist_digest: string;
-  actor_name: string;
   created_at: string;
+  version: number;
 }

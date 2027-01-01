@@ -9,14 +9,14 @@
  * 設計コメントの投稿後の操作。長文と削除済み本文は一覧に含めない。
  */
 export interface TestDesignCommentActivityRead {
-  id: number;
-  comment_id: number;
-  current_comment_version: number;
-  actor_name: string | null;
   action: string;
+  actor_name: string | null;
+  comment_id: number;
   created_at: string;
-  previous_body: string | null;
+  current_comment_version: number;
+  id: number;
   next_body: string | null;
-  previous_resolved: boolean | null;
   next_resolved: boolean | null;
+  previous_body: string | null;
+  previous_resolved: boolean | null;
 }

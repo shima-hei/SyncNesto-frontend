@@ -14,14 +14,14 @@ import type { TaskOverview } from "./taskOverview";
 import type { TestOverview } from "./testOverview";
 
 export interface ProjectOverviewRead {
+  activities: ProjectActivity[];
+  attention: OverviewAttention[];
+  attention_groups: OverviewAttentionGroup[];
+  issues?: IssueOverview | null;
+  qa?: QaOverview | null;
   requirements?: RequirementOverview | null;
   tasks?: TaskOverview | null;
   tests?: TestOverview | null;
-  issues?: IssueOverview | null;
-  qa?: QaOverview | null;
   /** 期限の判定に使った暦日 */
   today: string;
-  attention: OverviewAttention[];
-  attention_groups: OverviewAttentionGroup[];
-  activities: ProjectActivity[];
 }

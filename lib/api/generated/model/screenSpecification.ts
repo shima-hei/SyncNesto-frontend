@@ -21,34 +21,34 @@ import type { WireframeArtboard } from "./wireframeArtboard";
  * 画面項目、振る舞い、遷移、例外時の表示。
  */
 export interface ScreenSpecification {
-  type?: "screen";
-  screen_kind?: ScreenSpecificationScreenKind;
+  /** @maxItems 100 */
+  actions?: ScreenEvent[];
   /** @maxItems 150 */
-  transitions?: ScreenTransition[];
+  annotations?: LayoutAnnotation[];
   /** @maxItems 20 */
   artboards?: WireframeArtboard[];
+  /** @maxLength 5000 */
+  audience?: string;
+  /** @maxItems 200 */
+  fields?: SpecificationField[];
+  /** @maxItems 15 */
+  layout_images?: ScreenLayoutImage[];
   /** @maxItems 100 */
   mappings?: DesignMapping[];
   /** @maxItems 15 */
   mockups?: HtmlMockup[];
-  /** @maxItems 15 */
-  layout_images?: ScreenLayoutImage[];
-  /** @maxItems 150 */
-  annotations?: LayoutAnnotation[];
-  /** @maxItems 15 */
-  shared_layouts?: SharedLayoutAssignment[];
+  /** @maxLength 20000 */
+  notes?: string;
+  reference_url?: string | null;
   representative_preview?: RepresentativePreview | null;
   /** @maxLength 1000 */
   route?: string;
-  /** @maxLength 5000 */
-  audience?: string;
-  reference_url?: string | null;
-  /** @maxItems 200 */
-  fields?: SpecificationField[];
-  /** @maxItems 100 */
-  actions?: ScreenEvent[];
+  screen_kind?: ScreenSpecificationScreenKind;
+  /** @maxItems 15 */
+  shared_layouts?: SharedLayoutAssignment[];
   /** @maxItems 100 */
   states?: ScreenState[];
-  /** @maxLength 20000 */
-  notes?: string;
+  /** @maxItems 150 */
+  transitions?: ScreenTransition[];
+  type?: "screen";
 }

@@ -39,7 +39,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -53,11 +59,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -127,10 +135,17 @@ export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryKey = (
   projectId: number,
   params?: InvitationListProjectsProjectIdGuestInvitationsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/guest-invitations`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions =
@@ -187,7 +202,15 @@ export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions =
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type InvitationListProjectsProjectIdGuestInvitationsGetQueryResult =
@@ -241,7 +264,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -285,7 +314,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -313,7 +348,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -341,7 +382,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions(
@@ -353,7 +400,15 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -485,6 +540,388 @@ export const useInvitationCreateProjectsProjectIdGuestInvitationsPost = <
     queryClient,
   );
 };
+export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetUrl =
+  (
+    projectId: number,
+    invitationId: string,
+    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/guest-invitations/${invitationId}/events?${stringifiedParams}`
+      : `/projects/${projectId}/guest-invitations/${invitationId}/events`;
+  };
+
+/**
+ * 送信受付と受諾を混同しない履歴を返す。
+ * @summary Invitation Events
+ */
+export const invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet =
+  async (
+    projectId: number,
+    invitationId: string,
+    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<InvitationEvents> => {
+    return apiClient<InvitationEvents>(
+      getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetUrl(
+        projectId,
+        invitationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryKey =
+  (
+    projectId: number,
+    invitationId: string,
+    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/guest-invitations/${invitationId}/events`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    invitationId: string,
+    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryKey(
+        projectId,
+        invitationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >
+    > = ({ signal }) =>
+      invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet(
+        projectId,
+        invitationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        invitationId !== null &&
+        invitationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >
+  >;
+export type InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 送信受付と受諾を混同しない履歴を返す。
+ * @summary Invitation Events
+ */
+export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  invitationId: string,
+  params:
+    | undefined
+    | InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 送信受付と受諾を混同しない履歴を返す。
+ * @summary Invitation Events
+ */
+export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  invitationId: string,
+  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 送信受付と受諾を混同しない履歴を返す。
+ * @summary Invitation Events
+ */
+export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  invitationId: string,
+  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 送信受付と受諾を混同しない履歴を返す。
+ * @summary Invitation Events
+ */
+export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  invitationId: string,
+  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions(
+      projectId,
+      invitationId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getInvitationResendProjectsProjectIdGuestInvitationsInvitationIdResendPostUrl =
   (projectId: number, invitationId: string) => {
     return `/projects/${projectId}/guest-invitations/${invitationId}/resend`;
@@ -779,323 +1216,3 @@ export const useInvitationRevokeProjectsProjectIdGuestInvitationsInvitationIdRev
       queryClient,
     );
   };
-export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetUrl =
-  (
-    projectId: number,
-    invitationId: string,
-    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/guest-invitations/${invitationId}/events?${stringifiedParams}`
-      : `/projects/${projectId}/guest-invitations/${invitationId}/events`;
-  };
-
-/**
- * 送信受付と受諾を混同しない履歴を返す。
- * @summary Invitation Events
- */
-export const invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet =
-  async (
-    projectId: number,
-    invitationId: string,
-    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<InvitationEvents> => {
-    return apiClient<InvitationEvents>(
-      getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetUrl(
-        projectId,
-        invitationId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryKey =
-  (
-    projectId: number,
-    invitationId: string,
-    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/guest-invitations/${invitationId}/events`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    invitationId: string,
-    params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryKey(
-        projectId,
-        invitationId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-        >
-      >
-    > = ({ signal }) =>
-      invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet(
-        projectId,
-        invitationId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        invitationId !== null &&
-        invitationId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-      >
-    >
-  >;
-export type InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 送信受付と受諾を混同しない履歴を返す。
- * @summary Invitation Events
- */
-export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  invitationId: string,
-  params:
-    | undefined
-    | InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 送信受付と受諾を混同しない履歴を返す。
- * @summary Invitation Events
- */
-export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  invitationId: string,
-  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 送信受付と受諾を混同しない履歴を返す。
- * @summary Invitation Events
- */
-export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  invitationId: string,
-  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 送信受付と受諾を混同しない履歴を返す。
- * @summary Invitation Events
- */
-export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  invitationId: string,
-  params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions(
-      projectId,
-      invitationId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}

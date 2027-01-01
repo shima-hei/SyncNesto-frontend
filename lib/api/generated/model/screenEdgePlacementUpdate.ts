@@ -7,12 +7,12 @@
 import type { ScreenEdgeRoute } from "./screenEdgeRoute";
 
 export interface ScreenEdgePlacementUpdate {
+  group_id?: string | null;
   route: ScreenEdgeRoute | null;
-  /** @minimum 0 */
-  version: number;
+  screen_id?: number | null;
   /** @minimum 1 */
   source_id: number;
   transition_id: string;
-  group_id?: string | null;
-  screen_id?: number | null;
+  /** @minimum 0 */
+  version: number;
 }

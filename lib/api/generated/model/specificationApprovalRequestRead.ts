@@ -9,9 +9,9 @@
  * 設計に残っている承認依頼と、代理の記録になるかどうか。
  */
 export interface SpecificationApprovalRequestRead {
+  created_at: string;
   requester_name: string;
+  requires_proxy_reason: boolean;
   reviewer_name: string;
   version: number;
-  created_at: string;
-  requires_proxy_reason: boolean;
 }

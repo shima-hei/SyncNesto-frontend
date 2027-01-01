@@ -12,9 +12,9 @@ import type { HomeTaskSummary } from "./homeTaskSummary";
  * 今日の基準日、集計、件数を制限した作業一覧。
  */
 export interface HomeTasksRead {
-  today: string;
-  timezone: string;
-  summary: HomeTaskSummary;
   due_counts: HomeDueCounts;
   items: HomeTaskRead[];
+  summary: HomeTaskSummary;
+  timezone: string;
+  today: string;
 }

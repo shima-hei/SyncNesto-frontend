@@ -7,10 +7,10 @@
 import type { SpecificationStatusUpdateStatus } from "./specificationStatusUpdateStatus";
 
 export interface SpecificationStatusUpdate {
-  /** @minimum 1 */
-  version: number;
-  status: SpecificationStatusUpdateStatus;
   pending_api_acknowledged?: boolean;
   /** 承認依頼の依頼先以外が承認を記録する場合に必須。それ以外では使わない */
   proxy_reason?: string | null;
+  status: SpecificationStatusUpdateStatus;
+  /** @minimum 1 */
+  version: number;
 }

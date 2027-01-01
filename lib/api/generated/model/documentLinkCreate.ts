@@ -10,7 +10,7 @@ import type { DocumentTargetType } from "./documentTargetType";
  * 対象の型と同一Project内のID。
  */
 export interface DocumentLinkCreate {
-  target_type: DocumentTargetType;
   /** @minimum 1 */
   target_id: number;
+  target_type: DocumentTargetType;
 }

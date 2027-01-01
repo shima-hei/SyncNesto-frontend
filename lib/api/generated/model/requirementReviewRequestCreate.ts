@@ -13,19 +13,19 @@ import type { RequirementReviewRequestCreateScopeKind } from "./requirementRevie
 export interface RequirementReviewRequestCreate {
   /** @exclusiveMinimum 0 */
   document_version: number;
-  scope_kind?: RequirementReviewRequestCreateScopeKind;
-  scope_id?: number | null;
+  due_on?: string | null;
+  /** @pattern ^[0-9a-f]{64}$ */
+  expected_digest: string;
+  /** @maxItems 20 */
+  included_sources?: ArtifactSource[];
+  note?: string | null;
   /**
    * @minItems 1
    * @maxItems 25
    * @items.exclusiveMinimum 0
    */
   participant_ids: number[];
-  due_on?: string | null;
-  note?: string | null;
-  /** @maxItems 20 */
-  included_sources?: ArtifactSource[];
   request_key: string;
-  /** @pattern ^[0-9a-f]{64}$ */
-  expected_digest: string;
+  scope_id?: number | null;
+  scope_kind?: RequirementReviewRequestCreateScopeKind;
 }

@@ -11,8 +11,8 @@ import type { FormatExportDocument } from "./formatExportDocument";
  */
 export interface FormatExport {
   document?: FormatExportDocument;
+  prerequisites?: string[];
   sql?: string;
   table_count?: number | null;
-  prerequisites?: string[];
   warnings?: string[];
 }

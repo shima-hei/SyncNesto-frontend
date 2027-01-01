@@ -10,9 +10,9 @@ import type { EffortMetric } from "./effortMetric";
  * 一意Task集合から求めた見積と実績。
  */
 export interface EffortTotals {
-  task_count?: number;
-  estimated?: EffortMetric;
   actual?: EffortMetric;
+  estimated?: EffortMetric;
   planned?: EffortMetric;
   remaining?: EffortMetric;
+  task_count?: number;
 }

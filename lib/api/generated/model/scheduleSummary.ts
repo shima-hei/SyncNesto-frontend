@@ -9,8 +9,8 @@
  * 表示行とは別のフィルタ全体の一意Task件数。
  */
 export interface ScheduleSummary {
-  total: number;
-  planned: number;
-  unplanned: number;
   overdue: number;
+  planned: number;
+  total: number;
+  unplanned: number;
 }

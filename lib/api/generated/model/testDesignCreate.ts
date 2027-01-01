@@ -9,11 +9,11 @@
  * 設計書作成。
  */
 export interface TestDesignCreate {
+  /** @maxLength 20000 */
+  description?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
-  /** @maxLength 20000 */
-  description?: string;
 }

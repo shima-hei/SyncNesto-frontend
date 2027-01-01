@@ -9,11 +9,11 @@
  * レスポンス、画面操作・遷移、状態を説明する行。
  */
 export interface SpecificationRule {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
   /** @maxLength 5000 */
   description?: string;
   /** @maxLength 1000 */
   destination?: string;
+  id?: string;
+  /** @maxLength 200 */
+  name?: string;
 }

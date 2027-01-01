@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -85,6 +93,437 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListReleasesProjectsProjectIdArtifactReleasesGetUrl = (
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/artifact-releases?${stringifiedParams}`
+    : `/projects/${projectId}/artifact-releases`;
+};
+
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
+export const listReleasesProjectsProjectIdArtifactReleasesGet = async (
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<ArtifactReleaseList> => {
+  return apiClient<ArtifactReleaseList>(
+    getListReleasesProjectsProjectIdArtifactReleasesGetUrl(projectId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListReleasesProjectsProjectIdArtifactReleasesGetQueryKey = (
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/artifact-releases`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListReleasesProjectsProjectIdArtifactReleasesGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListReleasesProjectsProjectIdArtifactReleasesGetQueryKey(
+      projectId,
+      params,
+    );
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>>
+  > = ({ signal }) =>
+    listReleasesProjectsProjectIdArtifactReleasesGet(projectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+      >,
+      TError
+    >;
+  };
+};
+
+export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>>
+  >;
+export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
+export function useListReleasesProjectsProjectIdArtifactReleasesGet<
+  TData = Awaited<
+    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: undefined | ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
+export function useListReleasesProjectsProjectIdArtifactReleasesGet<
+  TData = Awaited<
+    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
+export function useListReleasesProjectsProjectIdArtifactReleasesGet<
+  TData = Awaited<
+    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
+export function useListReleasesProjectsProjectIdArtifactReleasesGet<
+  TData = Awaited<
+    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListReleasesProjectsProjectIdArtifactReleasesGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateReleaseProjectsProjectIdArtifactReleasesPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/artifact-releases`;
+};
+
+/**
+ * 確認済みの対象を固定し、同じ操作の再送には元の結果を返す。
+ * @summary Create Release
+ */
+export const createReleaseProjectsProjectIdArtifactReleasesPost = async (
+  projectId: number,
+  artifactCreateRequest: ArtifactCreateRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<ArtifactReleaseMetadata> => {
+  return apiClient<ArtifactReleaseMetadata>(
+    getCreateReleaseProjectsProjectIdArtifactReleasesPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(artifactCreateRequest),
+    },
+  );
+};
+
+export const getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationKey =
+  () => ["createReleaseProjectsProjectIdArtifactReleasesPost"] as const;
+
+export const getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+      >,
+      TError,
+      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+    >,
+    TError,
+    CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+      >,
+      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createReleaseProjectsProjectIdArtifactReleasesPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+    >
+  >;
+export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationBody =
+  BodyType<ArtifactCreateRequest>;
+export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables =
+  { projectId: number; data: BodyType<ArtifactCreateRequest> };
+
+/**
+ * 確認済みの対象を固定し、同じ操作の再送には元の結果を返す。
+ * @summary Create Release
+ */
+export const useCreateReleaseProjectsProjectIdArtifactReleasesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+      >,
+      TError,
+      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
+  >,
+  TError,
+  CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getPreviewReleaseProjectsProjectIdArtifactReleasesPreviewPostUrl =
   (projectId: number) => {
     return `/projects/${projectId}/artifact-releases/preview`;
@@ -226,390 +665,6 @@ export const usePreviewReleaseProjectsProjectIdArtifactReleasesPreviewPost = <
     queryClient,
   );
 };
-export const getCreateReleaseProjectsProjectIdArtifactReleasesPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/artifact-releases`;
-};
-
-/**
- * 確認済みの対象を固定し、同じ操作の再送には元の結果を返す。
- * @summary Create Release
- */
-export const createReleaseProjectsProjectIdArtifactReleasesPost = async (
-  projectId: number,
-  artifactCreateRequest: ArtifactCreateRequest,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ArtifactReleaseMetadata> => {
-  return apiClient<ArtifactReleaseMetadata>(
-    getCreateReleaseProjectsProjectIdArtifactReleasesPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(artifactCreateRequest),
-    },
-  );
-};
-
-export const getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationKey =
-  () => ["createReleaseProjectsProjectIdArtifactReleasesPost"] as const;
-
-export const getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-      >,
-      TError,
-      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-    >,
-    TError,
-    CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-      >,
-      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createReleaseProjectsProjectIdArtifactReleasesPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-    >
-  >;
-export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationBody =
-  BodyType<ArtifactCreateRequest>;
-export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables =
-  { projectId: number; data: BodyType<ArtifactCreateRequest> };
-
-/**
- * 確認済みの対象を固定し、同じ操作の再送には元の結果を返す。
- * @summary Create Release
- */
-export const useCreateReleaseProjectsProjectIdArtifactReleasesPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-      >,
-      TError,
-      CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createReleaseProjectsProjectIdArtifactReleasesPost>
-  >,
-  TError,
-  CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateReleaseProjectsProjectIdArtifactReleasesPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListReleasesProjectsProjectIdArtifactReleasesGetUrl = (
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/artifact-releases?${stringifiedParams}`
-    : `/projects/${projectId}/artifact-releases`;
-};
-
-/**
- * 現在の許可範囲で固定版を一覧する。
- * @summary List Releases
- */
-export const listReleasesProjectsProjectIdArtifactReleasesGet = async (
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ArtifactReleaseList> => {
-  return apiClient<ArtifactReleaseList>(
-    getListReleasesProjectsProjectIdArtifactReleasesGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListReleasesProjectsProjectIdArtifactReleasesGetQueryKey = (
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-) => {
-  return [
-    `/projects/${projectId}/artifact-releases`,
-    ...(params ? [params] : []),
-  ] as const;
-};
-
-export const getListReleasesProjectsProjectIdArtifactReleasesGetQueryOptions = <
-  TData = Awaited<
-    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListReleasesProjectsProjectIdArtifactReleasesGetQueryKey(
-      projectId,
-      params,
-    );
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>>
-  > = ({ signal }) =>
-    listReleasesProjectsProjectIdArtifactReleasesGet(projectId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<
-      ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-    >,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryResult =
-  NonNullable<
-    Awaited<ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>>
-  >;
-export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在の許可範囲で固定版を一覧する。
- * @summary List Releases
- */
-export function useListReleasesProjectsProjectIdArtifactReleasesGet<
-  TData = Awaited<
-    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: undefined | ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲で固定版を一覧する。
- * @summary List Releases
- */
-export function useListReleasesProjectsProjectIdArtifactReleasesGet<
-  TData = Awaited<
-    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-          >,
-          TError,
-          Awaited<
-            ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲で固定版を一覧する。
- * @summary List Releases
- */
-export function useListReleasesProjectsProjectIdArtifactReleasesGet<
-  TData = Awaited<
-    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲で固定版を一覧する。
- * @summary List Releases
- */
-export function useListReleasesProjectsProjectIdArtifactReleasesGet<
-  TData = Awaited<
-    ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListReleasesProjectsProjectIdArtifactReleasesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListReleasesProjectsProjectIdArtifactReleasesGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetUrl = (
   projectId: number,
   releaseId: string,
@@ -640,7 +695,18 @@ export const readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet = async (
 
 export const getReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryKey =
   (projectId: number, releaseId: string) => {
-    return [`/projects/${projectId}/artifact-releases/${releaseId}`] as const;
+    const queryKey = [
+      `/projects/${projectId}/artifact-releases/${releaseId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryOptions =
@@ -708,7 +774,17 @@ export const getReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryResult =
@@ -766,7 +842,15 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 本文を再参照せず固定版のmetadataを取得する。
@@ -812,7 +896,15 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 本文を再参照せず固定版のmetadataを取得する。
@@ -842,7 +934,15 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 本文を再参照せず固定版のmetadataを取得する。
@@ -872,7 +972,15 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryOptions(
@@ -884,7 +992,17 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -940,10 +1058,19 @@ export const getReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesG
     releaseId: string,
     params?: ReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/nodes`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetQueryOptions =
@@ -1014,7 +1141,17 @@ export const getReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesG
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetQueryResult =
@@ -1077,7 +1214,15 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した本文をbyte上限と署名cursorで分割取得する。
@@ -1126,7 +1271,15 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した本文をbyte上限と署名cursorで分割取得する。
@@ -1159,7 +1312,15 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した本文をbyte上限と署名cursorで分割取得する。
@@ -1192,7 +1353,15 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetQueryOptions(
@@ -1205,7 +1374,17 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

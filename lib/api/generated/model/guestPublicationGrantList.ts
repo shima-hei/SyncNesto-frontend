@@ -8,7 +8,7 @@ import type { GuestPublicationGrantRead } from "./guestPublicationGrantRead";
 
 export interface GuestPublicationGrantList {
   items: GuestPublicationGrantRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

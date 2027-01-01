@@ -9,11 +9,11 @@
  * 原文・メール・確認secretを含まない業務経緯。
  */
 export interface InvitationEventRead {
+  actor_kind: string;
+  actor_name: string | null;
   id: string;
   kind: string;
-  actor_name: string | null;
-  actor_kind: string;
   occurred_at: string;
-  state: string;
   reason: string | null;
+  state: string;
 }

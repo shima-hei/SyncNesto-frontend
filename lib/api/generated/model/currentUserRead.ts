@@ -12,22 +12,22 @@ import type { UserType } from "./userType";
  * 現在のログインユーザー読み取り時に返すschema。
  */
 export interface CurrentUserRead {
-  email: string;
-  name: string;
-  id: number;
-  version: number;
-  department?: string | null;
-  position?: string | null;
   avatar_url?: string | null;
-  user_type: UserType;
+  created_by?: number | null;
+  demo?: DemoStatus | null;
+  department?: string | null;
+  email: string;
+  guest_workspace_only?: boolean;
+  id: number;
+  initial_password_expires_at?: string | null;
   is_active: boolean;
   last_login_at?: string | null;
-  created_by?: number | null;
-  updated_by?: number | null;
-  system_roles?: RoleRead[];
-  demo?: DemoStatus | null;
-  review_access_expires_at?: string | null;
-  guest_workspace_only?: boolean;
+  name: string;
   password_change_required?: boolean;
-  initial_password_expires_at?: string | null;
+  position?: string | null;
+  review_access_expires_at?: string | null;
+  system_roles?: RoleRead[];
+  updated_by?: number | null;
+  user_type: UserType;
+  version: number;
 }

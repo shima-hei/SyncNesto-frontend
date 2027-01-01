@@ -10,8 +10,8 @@ import type { MfaFlowReadNextStep } from "./mfaFlowReadNextStep";
  * 限定状態に必要な次手順だけを返す。
  */
 export interface MfaFlowRead {
-  next_step: MfaFlowReadNextStep;
-  methods?: string[];
   expires_at?: string | null;
+  methods?: string[];
+  next_step: MfaFlowReadNextStep;
   recovery_codes?: string[] | null;
 }

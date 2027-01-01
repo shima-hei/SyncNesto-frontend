@@ -11,14 +11,14 @@ import type { RequirementWorkflowRead } from "./requirementWorkflowRead";
  * 定義書のレビュー担当、正式承認、対応必須事項の状況。
  */
 export interface RequirementReviewManagementRead {
-  current_review: RequirementWorkflowRead | null;
   active_review_count: number;
-  formal_approval: RequirementWorkflowRead | null;
-  corrections: RequirementManagementCorrection[];
-  correction_total: number;
-  open_correction_count: number;
-  resolved_correction_count: number;
-  open_qa_count?: number | null;
   blocking_qa_count?: number | null;
+  correction_total: number;
+  corrections: RequirementManagementCorrection[];
+  current_review: RequirementWorkflowRead | null;
+  formal_approval: RequirementWorkflowRead | null;
+  open_correction_count: number;
+  open_qa_count?: number | null;
+  resolved_correction_count: number;
   resolved_qa_count?: number | null;
 }

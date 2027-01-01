@@ -11,13 +11,13 @@ import type { PublicFile } from "./publicFile";
  * 相手に見せる内容のmetadata。内部認可情報を含まない。
  */
 export interface PublicationContentMetadata {
-  id: string;
-  title: string;
-  schema_version: number;
-  projection_version: PublicationContentMetadataProjectionVersion;
-  public_digest: string;
-  node_count: number;
   byte_size: number;
   captured_at: string;
   files: PublicFile[];
+  id: string;
+  node_count: number;
+  projection_version: PublicationContentMetadataProjectionVersion;
+  public_digest: string;
+  schema_version: number;
+  title: string;
 }

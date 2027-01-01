@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -85,6 +93,511 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl = (
+  projectId: number,
+  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["state"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/artifact-publications?${stringifiedParams}`
+    : `/projects/${projectId}/artifact-publications`;
+};
+
+/**
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
+ * @summary List Publications
+ */
+export const listPublicationsProjectsProjectIdArtifactPublicationsGet = async (
+  projectId: number,
+  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<PublicationList> => {
+  return apiClient<PublicationList>(
+    getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-publications`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >
+    > = ({ signal }) =>
+      listPublicationsProjectsProjectIdArtifactPublicationsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListPublicationsProjectsProjectIdArtifactPublicationsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >
+  >;
+export type ListPublicationsProjectsProjectIdArtifactPublicationsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
+ * @summary List Publications
+ */
+export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
+  TData = Awaited<
+    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    undefined | ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
+ * @summary List Publications
+ */
+export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
+  TData = Awaited<
+    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
+ * @summary List Publications
+ */
+export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
+  TData = Awaited<
+    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
+ * @summary List Publications
+ */
+export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
+  TData = Awaited<
+    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/artifact-publications`;
+  };
+
+/**
+ * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
+ * @summary Create Publication
+ */
+export const createPublicationProjectsProjectIdArtifactPublicationsPost =
+  async (
+    projectId: number,
+    publicationCreateRequest: PublicationCreateRequest,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<PublicationRead> => {
+    return apiClient<PublicationRead>(
+      getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(publicationCreateRequest),
+      },
+    );
+  };
+
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey =
+  () => ["createPublicationProjectsProjectIdArtifactPublicationsPost"] as const;
+
+export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      TError,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+      >
+    >,
+    TError,
+    CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createPublicationProjectsProjectIdArtifactPublicationsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+      >
+    >
+  >;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationBody =
+  BodyType<PublicationCreateRequest>;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables =
+  { projectId: number; data: BodyType<PublicationCreateRequest> };
+
+/**
+ * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
+ * @summary Create Publication
+ */
+export const useCreatePublicationProjectsProjectIdArtifactPublicationsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+        >
+      >,
+      TError,
+      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof createPublicationProjectsProjectIdArtifactPublicationsPost
+    >
+  >,
+  TError,
+  CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getPreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPostUrl =
   (projectId: number) => {
     return `/projects/${projectId}/artifact-publications/preview`;
@@ -227,450 +740,6 @@ export const usePreviewPublicationProjectsProjectIdArtifactPublicationsPreviewPo
       queryClient,
     );
   };
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/artifact-publications`;
-  };
-
-/**
- * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
- * @summary Create Publication
- */
-export const createPublicationProjectsProjectIdArtifactPublicationsPost =
-  async (
-    projectId: number,
-    publicationCreateRequest: PublicationCreateRequest,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<PublicationRead> => {
-    return apiClient<PublicationRead>(
-      getCreatePublicationProjectsProjectIdArtifactPublicationsPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(publicationCreateRequest),
-      },
-    );
-  };
-
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey =
-  () => ["createPublicationProjectsProjectIdArtifactPublicationsPost"] as const;
-
-export const getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      TError,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-      >
-    >,
-    TError,
-    CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createPublicationProjectsProjectIdArtifactPublicationsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-      >
-    >
-  >;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationBody =
-  BodyType<PublicationCreateRequest>;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables =
-  { projectId: number; data: BodyType<PublicationCreateRequest> };
-
-/**
- * 未公開の準備版を保存する。同じ操作の再送は同じ結果を返す。
- * @summary Create Publication
- */
-export const useCreatePublicationProjectsProjectIdArtifactPublicationsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-        >
-      >,
-      TError,
-      CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof createPublicationProjectsProjectIdArtifactPublicationsPost
-    >
-  >,
-  TError,
-  CreatePublicationProjectsProjectIdArtifactPublicationsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreatePublicationProjectsProjectIdArtifactPublicationsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl = (
-  projectId: number,
-  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["state"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/artifact-publications?${stringifiedParams}`
-    : `/projects/${projectId}/artifact-publications`;
-};
-
-/**
- * 現在の許可範囲にある固定版の公開設定を一覧する。
- * @summary List Publications
- */
-export const listPublicationsProjectsProjectIdArtifactPublicationsGet = async (
-  projectId: number,
-  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<PublicationList> => {
-  return apiClient<PublicationList>(
-    getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryKey =
-  (
-    projectId: number,
-    params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/artifact-publications`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-        >
-      >
-    > = ({ signal }) =>
-      listPublicationsProjectsProjectIdArtifactPublicationsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListPublicationsProjectsProjectIdArtifactPublicationsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-      >
-    >
-  >;
-export type ListPublicationsProjectsProjectIdArtifactPublicationsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在の許可範囲にある固定版の公開設定を一覧する。
- * @summary List Publications
- */
-export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
-  TData = Awaited<
-    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    undefined | ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲にある固定版の公開設定を一覧する。
- * @summary List Publications
- */
-export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
-  TData = Awaited<
-    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲にある固定版の公開設定を一覧する。
- * @summary List Publications
- */
-export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
-  TData = Awaited<
-    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在の許可範囲にある固定版の公開設定を一覧する。
- * @summary List Publications
- */
-export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
-  TData = Awaited<
-    ReturnType<typeof listPublicationsProjectsProjectIdArtifactPublicationsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetUrl =
   (projectId: number, publicationId: string) => {
     return `/projects/${projectId}/artifact-publications/${publicationId}`;
@@ -700,9 +769,18 @@ export const readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGe
 
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryKey =
   (projectId: number, publicationId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryOptions =
@@ -770,7 +848,17 @@ export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationI
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryResult =
@@ -830,7 +918,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -878,7 +974,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -910,7 +1014,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -942,7 +1054,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryOptions(
@@ -954,7 +1074,17 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1010,10 +1140,19 @@ export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublica
     publicationId: string,
     params?: ReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/nodes`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryOptions =
@@ -1084,7 +1223,17 @@ export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublica
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryResult =
@@ -1147,7 +1296,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1196,7 +1353,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1229,7 +1394,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1262,7 +1435,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryOptions(
@@ -1275,7 +1456,17 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

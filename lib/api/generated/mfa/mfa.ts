@@ -41,7 +41,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -55,11 +61,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -106,7 +114,12 @@ export const readMfaFlowAuthFlowGet = async (
 };
 
 export const getReadMfaFlowAuthFlowGetQueryKey = () => {
-  return [`/auth/flow`] as const;
+  const queryKey = [`/auth/flow`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    ErrorType<unknown>
+  >;
 };
 
 export const getReadMfaFlowAuthFlowGetQueryOptions = <
@@ -135,7 +148,13 @@ export const getReadMfaFlowAuthFlowGetQueryOptions = <
     Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMfaFlowAuthFlowGetQueryResult = NonNullable<
@@ -171,7 +190,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -201,7 +224,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -223,7 +250,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -245,683 +276,28 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMfaFlowAuthFlowGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getSetupTotpAuthMfaTotpSetupPostUrl = () => {
-  return `/auth/mfa/totp/setup`;
-};
-
-/**
- * 別の認証アプリとして独立した秘密を発行する。
- * @summary Setup Totp
- */
-export const setupTotpAuthMfaTotpSetupPost = async (
-  mfaName: MfaName,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaTotpSetup> => {
-  return apiClient<MfaTotpSetup>(getSetupTotpAuthMfaTotpSetupPostUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(mfaName),
-  });
-};
-
-export const getSetupTotpAuthMfaTotpSetupPostMutationKey = () =>
-  ["setupTotpAuthMfaTotpSetupPost"] as const;
-
-export const getSetupTotpAuthMfaTotpSetupPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
-    TError,
-    SetupTotpAuthMfaTotpSetupPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
-  TError,
-  SetupTotpAuthMfaTotpSetupPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getSetupTotpAuthMfaTotpSetupPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
-    SetupTotpAuthMfaTotpSetupPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return setupTotpAuthMfaTotpSetupPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type SetupTotpAuthMfaTotpSetupPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>
->;
-export type SetupTotpAuthMfaTotpSetupPostMutationBody = BodyType<MfaName>;
-export type SetupTotpAuthMfaTotpSetupPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type SetupTotpAuthMfaTotpSetupPostMutationVariables = {
-  data: BodyType<MfaName>;
-};
-
-/**
- * 別の認証アプリとして独立した秘密を発行する。
- * @summary Setup Totp
- */
-export const useSetupTotpAuthMfaTotpSetupPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
-      TError,
-      SetupTotpAuthMfaTotpSetupPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
-  TError,
-  SetupTotpAuthMfaTotpSetupPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getSetupTotpAuthMfaTotpSetupPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getVerifyMfaCodeAuthMfaVerifyCodePostUrl = () => {
-  return `/auth/mfa/verify-code`;
-};
-
-/**
- * TOTPまたは復旧コードを一度だけ検証する。
- * @summary Verify Mfa Code
- */
-export const verifyMfaCodeAuthMfaVerifyCodePost = async (
-  mfaCode: MfaCode,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaFlowRead> => {
-  return apiClient<MfaFlowRead>(getVerifyMfaCodeAuthMfaVerifyCodePostUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(mfaCode),
-  });
-};
-
-export const getVerifyMfaCodeAuthMfaVerifyCodePostMutationKey = () =>
-  ["verifyMfaCodeAuthMfaVerifyCodePost"] as const;
-
-export const getVerifyMfaCodeAuthMfaVerifyCodePostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
-    TError,
-    VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
-  TError,
-  VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getVerifyMfaCodeAuthMfaVerifyCodePostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
-    VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return verifyMfaCodeAuthMfaVerifyCodePost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type VerifyMfaCodeAuthMfaVerifyCodePostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>
->;
-export type VerifyMfaCodeAuthMfaVerifyCodePostMutationBody = BodyType<MfaCode>;
-export type VerifyMfaCodeAuthMfaVerifyCodePostMutationError =
-  ErrorType<HTTPValidationError>;
-export type VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables = {
-  data: BodyType<MfaCode>;
-};
-
-/**
- * TOTPまたは復旧コードを一度だけ検証する。
- * @summary Verify Mfa Code
- */
-export const useVerifyMfaCodeAuthMfaVerifyCodePost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
-      TError,
-      VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
-  TError,
-  VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getVerifyMfaCodeAuthMfaVerifyCodePostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostUrl =
-  () => {
-    return `/auth/mfa/passkeys/register-options`;
-  };
-
-/**
- * 登録用challengeを固定のRPと本人へ結び付ける。
- * @summary Register Passkey Options
- */
-export const registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = async (
-  mfaName: MfaName,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaRegistrationOptions> => {
-  return apiClient<MfaRegistrationOptions>(
-    getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(mfaName),
-    },
-  );
-};
-
-export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationKey =
-  () => ["registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost"] as const;
-
-export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
-        >
-      >,
-      TError,
-      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
-      >
-    >,
-    TError,
-    RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
-        >
-      >,
-      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
-      >
-    >
-  >;
-export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationBody =
-  BodyType<MfaName>;
-export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables =
-  { data: BodyType<MfaName> };
-
-/**
- * 登録用challengeを固定のRPと本人へ結び付ける。
- * @summary Register Passkey Options
- */
-export const useRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
-        >
-      >,
-      TError,
-      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost>
-  >,
-  TError,
-  RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostUrl =
-  () => {
-    return `/auth/mfa/passkeys/authenticate-options`;
-  };
-
-/**
- * 本人の登録済みPasskeyだけに認証を要求する。
- * @summary Authenticate Passkey Options
- */
-export const authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost =
-  async (
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<MfaAuthenticationOptions> => {
-    return apiClient<MfaAuthenticationOptions>(
-      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostUrl(),
-      {
-        ...options,
-        method: "POST",
-      },
-    );
-  };
-
-export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationKey =
-  () =>
-    [
-      "authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost",
-    ] as const;
-
-export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationOptions =
-  <TError = ErrorType<unknown>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-        >
-      >,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-      >
-    >,
-    TError,
-    void,
-    TContext
-  > => {
-    const mutationKey =
-      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-        >
-      >,
-      void
-    > = () => {
-      return authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost(
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type AuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-      >
-    >
-  >;
-
-export type AuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationError =
-  ErrorType<unknown>;
-
-/**
- * 本人の登録済みPasskeyだけに認証を要求する。
- * @summary Authenticate Passkey Options
- */
-export const useAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost =
-  <TError = ErrorType<unknown>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-          >
-        >,
-        TError,
-        void,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
-      >
-    >,
-    TError,
-    void,
-    TContext
-  > => {
-    return useMutation(
-      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostUrl = () => {
-  return `/auth/mfa/passkeys/verify`;
-};
-
-/**
- * 署名・origin・RP・UVと一度限りのchallengeを検証する。
- * @summary Verify Mfa Passkey
- */
-export const verifyMfaPasskeyAuthMfaPasskeysVerifyPost = async (
-  mfaPasskeyResponse: MfaPasskeyResponse,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaFlowRead> => {
-  return apiClient<MfaFlowRead>(
-    getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(mfaPasskeyResponse),
-    },
-  );
-};
-
-export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationKey = () =>
-  ["verifyMfaPasskeyAuthMfaPasskeysVerifyPost"] as const;
-
-export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
-    TError,
-    VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
-  TError,
-  VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
-    VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return verifyMfaPasskeyAuthMfaPasskeysVerifyPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>
-  >;
-export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationBody =
-  BodyType<MfaPasskeyResponse>;
-export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables = {
-  data: BodyType<MfaPasskeyResponse>;
-};
-
-/**
- * 署名・origin・RP・UVと一度限りのchallengeを検証する。
- * @summary Verify Mfa Passkey
- */
-export const useVerifyMfaPasskeyAuthMfaPasskeysVerifyPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
-      TError,
-      VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
-  TError,
-  VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getFinishMfaAuthMfaFinishPostUrl = () => {
-  return `/auth/mfa/finish`;
-};
-
-/**
- * 復旧コードの保存確認後に初回登録を完了する。
- * @summary Finish Mfa
- */
-export const finishMfaAuthMfaFinishPost = async (
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaFlowRead> => {
-  return apiClient<MfaFlowRead>(getFinishMfaAuthMfaFinishPostUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getFinishMfaAuthMfaFinishPostMutationKey = () =>
-  ["finishMfaAuthMfaFinishPost"] as const;
-
-export const getFinishMfaAuthMfaFinishPostMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getFinishMfaAuthMfaFinishPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
-    void
-  > = () => {
-    return finishMfaAuthMfaFinishPost(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type FinishMfaAuthMfaFinishPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>
->;
-
-export type FinishMfaAuthMfaFinishPostMutationError = ErrorType<unknown>;
-
-/**
- * 復旧コードの保存確認後に初回登録を完了する。
- * @summary Finish Mfa
- */
-export const useFinishMfaAuthMfaFinishPost = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getFinishMfaAuthMfaFinishPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getReadMfaStatusAuthMfaGetUrl = () => {
   return `/auth/mfa`;
 };
@@ -940,7 +316,12 @@ export const readMfaStatusAuthMfaGet = async (
 };
 
 export const getReadMfaStatusAuthMfaGetQueryKey = () => {
-  return [`/auth/mfa`] as const;
+  const queryKey = [`/auth/mfa`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadMfaStatusAuthMfaGetQueryOptions = <
@@ -969,7 +350,13 @@ export const getReadMfaStatusAuthMfaGetQueryOptions = <
     Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMfaStatusAuthMfaGetQueryResult = NonNullable<
@@ -1005,7 +392,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1035,7 +426,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1057,7 +452,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1079,56 +478,66 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMfaStatusAuthMfaGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getStartMfaManagementAuthMfaManagePostUrl = () => {
-  return `/auth/mfa/manage`;
+export const getCancelMfaAuthMfaCancelPostUrl = () => {
+  return `/auth/mfa/cancel`;
 };
 
 /**
- * 直近認証済みの本人に追加登録を許可する。
- * @summary Start Mfa Management
+ * 通常セッションを維持したまま限定状態だけを取り消す。
+ * @summary Cancel Mfa
  */
-export const startMfaManagementAuthMfaManagePost = async (
+export const cancelMfaAuthMfaCancelPost = async (
   options?: Parameters<typeof apiClient>[1],
-): Promise<MfaFlowRead> => {
-  return apiClient<MfaFlowRead>(getStartMfaManagementAuthMfaManagePostUrl(), {
+): Promise<void> => {
+  return apiClient<void>(getCancelMfaAuthMfaCancelPostUrl(), {
     ...options,
     method: "POST",
   });
 };
 
-export const getStartMfaManagementAuthMfaManagePostMutationKey = () =>
-  ["startMfaManagementAuthMfaManagePost"] as const;
+export const getCancelMfaAuthMfaCancelPostMutationKey = () =>
+  ["cancelMfaAuthMfaCancelPost"] as const;
 
-export const getStartMfaManagementAuthMfaManagePostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
+export const getCancelMfaAuthMfaCancelPostMutationOptions = <
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+    Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
     TError,
     void,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
   TError,
   void,
   TContext
 > => {
-  const mutationKey = getStartMfaManagementAuthMfaManagePostMutationKey();
+  const mutationKey = getCancelMfaAuthMfaCancelPostMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1138,33 +547,32 @@ export const getStartMfaManagementAuthMfaManagePostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+    Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
     void
   > = () => {
-    return startMfaManagementAuthMfaManagePost(requestOptions);
+    return cancelMfaAuthMfaCancelPost(requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type StartMfaManagementAuthMfaManagePostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>
+export type CancelMfaAuthMfaCancelPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>
 >;
 
-export type StartMfaManagementAuthMfaManagePostMutationError =
-  ErrorType<HTTPValidationError>;
+export type CancelMfaAuthMfaCancelPostMutationError = ErrorType<unknown>;
 
 /**
- * 直近認証済みの本人に追加登録を許可する。
- * @summary Start Mfa Management
+ * 通常セッションを維持したまま限定状態だけを取り消す。
+ * @summary Cancel Mfa
  */
-export const useStartMfaManagementAuthMfaManagePost = <
-  TError = ErrorType<HTTPValidationError>,
+export const useCancelMfaAuthMfaCancelPost = <
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+      Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
       TError,
       void,
       TContext
@@ -1173,121 +581,13 @@ export const useStartMfaManagementAuthMfaManagePost = <
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
   TError,
   void,
   TContext
 > => {
   return useMutation(
-    getStartMfaManagementAuthMfaManagePostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getStartMfaReauthenticationAuthMfaReauthPostUrl = () => {
-  return `/auth/mfa/reauth`;
-};
-
-/**
- * パスワードと登録済み認証器を再確認する。
- * @summary Start Mfa Reauthentication
- */
-export const startMfaReauthenticationAuthMfaReauthPost = async (
-  mfaPassword: MfaPassword,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<MfaFlowRead> => {
-  return apiClient<MfaFlowRead>(
-    getStartMfaReauthenticationAuthMfaReauthPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(mfaPassword),
-    },
-  );
-};
-
-export const getStartMfaReauthenticationAuthMfaReauthPostMutationKey = () =>
-  ["startMfaReauthenticationAuthMfaReauthPost"] as const;
-
-export const getStartMfaReauthenticationAuthMfaReauthPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
-    TError,
-    StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
-  TError,
-  StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getStartMfaReauthenticationAuthMfaReauthPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
-    StartMfaReauthenticationAuthMfaReauthPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return startMfaReauthenticationAuthMfaReauthPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type StartMfaReauthenticationAuthMfaReauthPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>
-  >;
-export type StartMfaReauthenticationAuthMfaReauthPostMutationBody =
-  BodyType<MfaPassword>;
-export type StartMfaReauthenticationAuthMfaReauthPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type StartMfaReauthenticationAuthMfaReauthPostMutationVariables = {
-  data: BodyType<MfaPassword>;
-};
-
-/**
- * パスワードと登録済み認証器を再確認する。
- * @summary Start Mfa Reauthentication
- */
-export const useStartMfaReauthenticationAuthMfaReauthPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
-      TError,
-      StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
-  TError,
-  StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getStartMfaReauthenticationAuthMfaReauthPostMutationOptions(options),
+    getCancelMfaAuthMfaCancelPostMutationOptions(options),
     queryClient,
   );
 };
@@ -1516,44 +816,44 @@ export const useRenameMfaFactorAuthMfaFactorsFactorIdPatch = <
     queryClient,
   );
 };
-export const getCancelMfaAuthMfaCancelPostUrl = () => {
-  return `/auth/mfa/cancel`;
+export const getFinishMfaAuthMfaFinishPostUrl = () => {
+  return `/auth/mfa/finish`;
 };
 
 /**
- * 通常セッションを維持したまま限定状態だけを取り消す。
- * @summary Cancel Mfa
+ * 復旧コードの保存確認後に初回登録を完了する。
+ * @summary Finish Mfa
  */
-export const cancelMfaAuthMfaCancelPost = async (
+export const finishMfaAuthMfaFinishPost = async (
   options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getCancelMfaAuthMfaCancelPostUrl(), {
+): Promise<MfaFlowRead> => {
+  return apiClient<MfaFlowRead>(getFinishMfaAuthMfaFinishPostUrl(), {
     ...options,
     method: "POST",
   });
 };
 
-export const getCancelMfaAuthMfaCancelPostMutationKey = () =>
-  ["cancelMfaAuthMfaCancelPost"] as const;
+export const getFinishMfaAuthMfaFinishPostMutationKey = () =>
+  ["finishMfaAuthMfaFinishPost"] as const;
 
-export const getCancelMfaAuthMfaCancelPostMutationOptions = <
+export const getFinishMfaAuthMfaFinishPostMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
+    Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
     TError,
     void,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
+  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
   TError,
   void,
   TContext
 > => {
-  const mutationKey = getCancelMfaAuthMfaCancelPostMutationKey();
+  const mutationKey = getFinishMfaAuthMfaFinishPostMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1563,32 +863,32 @@ export const getCancelMfaAuthMfaCancelPostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
+    Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
     void
   > = () => {
-    return cancelMfaAuthMfaCancelPost(requestOptions);
+    return finishMfaAuthMfaFinishPost(requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CancelMfaAuthMfaCancelPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>
+export type FinishMfaAuthMfaFinishPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>
 >;
 
-export type CancelMfaAuthMfaCancelPostMutationError = ErrorType<unknown>;
+export type FinishMfaAuthMfaFinishPostMutationError = ErrorType<unknown>;
 
 /**
- * 通常セッションを維持したまま限定状態だけを取り消す。
- * @summary Cancel Mfa
+ * 復旧コードの保存確認後に初回登録を完了する。
+ * @summary Finish Mfa
  */
-export const useCancelMfaAuthMfaCancelPost = <
+export const useFinishMfaAuthMfaFinishPost = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
+      Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
       TError,
       void,
       TContext
@@ -1597,58 +897,415 @@ export const useCancelMfaAuthMfaCancelPost = <
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof cancelMfaAuthMfaCancelPost>>,
+  Awaited<ReturnType<typeof finishMfaAuthMfaFinishPost>>,
   TError,
   void,
   TContext
 > => {
   return useMutation(
-    getCancelMfaAuthMfaCancelPostMutationOptions(options),
+    getFinishMfaAuthMfaFinishPostMutationOptions(options),
     queryClient,
   );
 };
-export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostUrl = () => {
-  return `/auth/mfa/recovery-codes`;
+export const getStartMfaManagementAuthMfaManagePostUrl = () => {
+  return `/auth/mfa/manage`;
 };
 
 /**
- * 直近認証後に復旧コードを一度だけ表示する。
- * @summary Regenerate Mfa Codes
+ * 直近認証済みの本人に追加登録を許可する。
+ * @summary Start Mfa Management
  */
-export const regenerateMfaCodesAuthMfaRecoveryCodesPost = async (
+export const startMfaManagementAuthMfaManagePost = async (
   options?: Parameters<typeof apiClient>[1],
-): Promise<string[]> => {
-  return apiClient<string[]>(
-    getRegenerateMfaCodesAuthMfaRecoveryCodesPostUrl(),
+): Promise<MfaFlowRead> => {
+  return apiClient<MfaFlowRead>(getStartMfaManagementAuthMfaManagePostUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartMfaManagementAuthMfaManagePostMutationKey = () =>
+  ["startMfaManagementAuthMfaManagePost"] as const;
+
+export const getStartMfaManagementAuthMfaManagePostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getStartMfaManagementAuthMfaManagePostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+    void
+  > = () => {
+    return startMfaManagementAuthMfaManagePost(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartMfaManagementAuthMfaManagePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>
+>;
+
+export type StartMfaManagementAuthMfaManagePostMutationError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 直近認証済みの本人に追加登録を許可する。
+ * @summary Start Mfa Management
+ */
+export const useStartMfaManagementAuthMfaManagePost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startMfaManagementAuthMfaManagePost>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getStartMfaManagementAuthMfaManagePostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostUrl =
+  () => {
+    return `/auth/mfa/passkeys/authenticate-options`;
+  };
+
+/**
+ * 本人の登録済みPasskeyだけに認証を要求する。
+ * @summary Authenticate Passkey Options
+ */
+export const authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost =
+  async (
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<MfaAuthenticationOptions> => {
+    return apiClient<MfaAuthenticationOptions>(
+      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostUrl(),
+      {
+        ...options,
+        method: "POST",
+      },
+    );
+  };
+
+export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationKey =
+  () =>
+    [
+      "authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost",
+    ] as const;
+
+export const getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationOptions =
+  <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+        >
+      >,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+      >
+    >,
+    TError,
+    void,
+    TContext
+  > => {
+    const mutationKey =
+      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+        >
+      >,
+      void
+    > = () => {
+      return authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost(
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type AuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+      >
+    >
+  >;
+
+export type AuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationError =
+  ErrorType<unknown>;
+
+/**
+ * 本人の登録済みPasskeyだけに認証を要求する。
+ * @summary Authenticate Passkey Options
+ */
+export const useAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost =
+  <TError = ErrorType<unknown>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+          >
+        >,
+        TError,
+        void,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof authenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost
+      >
+    >,
+    TError,
+    void,
+    TContext
+  > => {
+    return useMutation(
+      getAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostUrl =
+  () => {
+    return `/auth/mfa/passkeys/register-options`;
+  };
+
+/**
+ * 登録用challengeを固定のRPと本人へ結び付ける。
+ * @summary Register Passkey Options
+ */
+export const registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = async (
+  mfaName: MfaName,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MfaRegistrationOptions> => {
+  return apiClient<MfaRegistrationOptions>(
+    getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostUrl(),
     {
       ...options,
       method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(mfaName),
     },
   );
 };
 
-export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationKey = () =>
-  ["regenerateMfaCodesAuthMfaRecoveryCodesPost"] as const;
+export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationKey =
+  () => ["registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost"] as const;
 
-export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationOptions = <
+export const getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
+        >
+      >,
+      TError,
+      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
+      >
+    >,
+    TError,
+    RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
+        >
+      >,
+      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
+      >
+    >
+  >;
+export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationBody =
+  BodyType<MfaName>;
+export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables =
+  { data: BodyType<MfaName> };
+
+/**
+ * 登録用challengeを固定のRPと本人へ結び付ける。
+ * @summary Register Passkey Options
+ */
+export const useRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost
+        >
+      >,
+      TError,
+      RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost>
+  >,
+  TError,
+  RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostUrl = () => {
+  return `/auth/mfa/passkeys/verify`;
+};
+
+/**
+ * 署名・origin・RP・UVと一度限りのchallengeを検証する。
+ * @summary Verify Mfa Passkey
+ */
+export const verifyMfaPasskeyAuthMfaPasskeysVerifyPost = async (
+  mfaPasskeyResponse: MfaPasskeyResponse,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MfaFlowRead> => {
+  return apiClient<MfaFlowRead>(
+    getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(mfaPasskeyResponse),
+    },
+  );
+};
+
+export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationKey = () =>
+  ["verifyMfaPasskeyAuthMfaPasskeysVerifyPost"] as const;
+
+export const getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
     TError,
-    void,
+    VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof apiClient>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+  Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
   TError,
-  void,
+  VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
   TContext
 > => {
-  const mutationKey =
-    getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationKey();
+  const mutationKey = getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1658,49 +1315,163 @@ export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
-    void
-  > = () => {
-    return regenerateMfaCodesAuthMfaRecoveryCodesPost(requestOptions);
+    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
+    VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifyMfaPasskeyAuthMfaPasskeysVerifyPost(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type RegenerateMfaCodesAuthMfaRecoveryCodesPostMutationResult =
+export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationResult =
   NonNullable<
-    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>
+    Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>
   >;
-
-export type RegenerateMfaCodesAuthMfaRecoveryCodesPostMutationError =
+export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationBody =
+  BodyType<MfaPasskeyResponse>;
+export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationError =
   ErrorType<HTTPValidationError>;
+export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables = {
+  data: BodyType<MfaPasskeyResponse>;
+};
 
 /**
- * 直近認証後に復旧コードを一度だけ表示する。
- * @summary Regenerate Mfa Codes
+ * 署名・origin・RP・UVと一度限りのchallengeを検証する。
+ * @summary Verify Mfa Passkey
  */
-export const useRegenerateMfaCodesAuthMfaRecoveryCodesPost = <
+export const useVerifyMfaPasskeyAuthMfaPasskeysVerifyPost = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+      Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
       TError,
-      void,
+      VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+  Awaited<ReturnType<typeof verifyMfaPasskeyAuthMfaPasskeysVerifyPost>>,
   TError,
-  void,
+  VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables,
   TContext
 > => {
   return useMutation(
-    getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationOptions(options),
+    getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getStartMfaReauthenticationAuthMfaReauthPostUrl = () => {
+  return `/auth/mfa/reauth`;
+};
+
+/**
+ * パスワードと登録済み認証器を再確認する。
+ * @summary Start Mfa Reauthentication
+ */
+export const startMfaReauthenticationAuthMfaReauthPost = async (
+  mfaPassword: MfaPassword,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MfaFlowRead> => {
+  return apiClient<MfaFlowRead>(
+    getStartMfaReauthenticationAuthMfaReauthPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(mfaPassword),
+    },
+  );
+};
+
+export const getStartMfaReauthenticationAuthMfaReauthPostMutationKey = () =>
+  ["startMfaReauthenticationAuthMfaReauthPost"] as const;
+
+export const getStartMfaReauthenticationAuthMfaReauthPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
+    TError,
+    StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
+  TError,
+  StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartMfaReauthenticationAuthMfaReauthPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
+    StartMfaReauthenticationAuthMfaReauthPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startMfaReauthenticationAuthMfaReauthPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartMfaReauthenticationAuthMfaReauthPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>
+  >;
+export type StartMfaReauthenticationAuthMfaReauthPostMutationBody =
+  BodyType<MfaPassword>;
+export type StartMfaReauthenticationAuthMfaReauthPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type StartMfaReauthenticationAuthMfaReauthPostMutationVariables = {
+  data: BodyType<MfaPassword>;
+};
+
+/**
+ * パスワードと登録済み認証器を再確認する。
+ * @summary Start Mfa Reauthentication
+ */
+export const useStartMfaReauthenticationAuthMfaReauthPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
+      TError,
+      StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startMfaReauthenticationAuthMfaReauthPost>>,
+  TError,
+  StartMfaReauthenticationAuthMfaReauthPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getStartMfaReauthenticationAuthMfaReauthPostMutationOptions(options),
     queryClient,
   );
 };
@@ -1804,6 +1575,309 @@ export const useRecoverMfaAuthMfaRecoverPost = <
 > => {
   return useMutation(
     getRecoverMfaAuthMfaRecoverPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostUrl = () => {
+  return `/auth/mfa/recovery-codes`;
+};
+
+/**
+ * 直近認証後に復旧コードを一度だけ表示する。
+ * @summary Regenerate Mfa Codes
+ */
+export const regenerateMfaCodesAuthMfaRecoveryCodesPost = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<string[]> => {
+  return apiClient<string[]>(
+    getRegenerateMfaCodesAuthMfaRecoveryCodesPostUrl(),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationKey = () =>
+  ["regenerateMfaCodesAuthMfaRecoveryCodesPost"] as const;
+
+export const getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey =
+    getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+    void
+  > = () => {
+    return regenerateMfaCodesAuthMfaRecoveryCodesPost(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegenerateMfaCodesAuthMfaRecoveryCodesPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>
+  >;
+
+export type RegenerateMfaCodesAuthMfaRecoveryCodesPostMutationError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 直近認証後に復旧コードを一度だけ表示する。
+ * @summary Regenerate Mfa Codes
+ */
+export const useRegenerateMfaCodesAuthMfaRecoveryCodesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof regenerateMfaCodesAuthMfaRecoveryCodesPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getRegenerateMfaCodesAuthMfaRecoveryCodesPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getSetupTotpAuthMfaTotpSetupPostUrl = () => {
+  return `/auth/mfa/totp/setup`;
+};
+
+/**
+ * 別の認証アプリとして独立した秘密を発行する。
+ * @summary Setup Totp
+ */
+export const setupTotpAuthMfaTotpSetupPost = async (
+  mfaName: MfaName,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MfaTotpSetup> => {
+  return apiClient<MfaTotpSetup>(getSetupTotpAuthMfaTotpSetupPostUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(mfaName),
+  });
+};
+
+export const getSetupTotpAuthMfaTotpSetupPostMutationKey = () =>
+  ["setupTotpAuthMfaTotpSetupPost"] as const;
+
+export const getSetupTotpAuthMfaTotpSetupPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
+    TError,
+    SetupTotpAuthMfaTotpSetupPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
+  TError,
+  SetupTotpAuthMfaTotpSetupPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetupTotpAuthMfaTotpSetupPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
+    SetupTotpAuthMfaTotpSetupPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setupTotpAuthMfaTotpSetupPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetupTotpAuthMfaTotpSetupPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>
+>;
+export type SetupTotpAuthMfaTotpSetupPostMutationBody = BodyType<MfaName>;
+export type SetupTotpAuthMfaTotpSetupPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type SetupTotpAuthMfaTotpSetupPostMutationVariables = {
+  data: BodyType<MfaName>;
+};
+
+/**
+ * 別の認証アプリとして独立した秘密を発行する。
+ * @summary Setup Totp
+ */
+export const useSetupTotpAuthMfaTotpSetupPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
+      TError,
+      SetupTotpAuthMfaTotpSetupPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setupTotpAuthMfaTotpSetupPost>>,
+  TError,
+  SetupTotpAuthMfaTotpSetupPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSetupTotpAuthMfaTotpSetupPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getVerifyMfaCodeAuthMfaVerifyCodePostUrl = () => {
+  return `/auth/mfa/verify-code`;
+};
+
+/**
+ * TOTPまたは復旧コードを一度だけ検証する。
+ * @summary Verify Mfa Code
+ */
+export const verifyMfaCodeAuthMfaVerifyCodePost = async (
+  mfaCode: MfaCode,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MfaFlowRead> => {
+  return apiClient<MfaFlowRead>(getVerifyMfaCodeAuthMfaVerifyCodePostUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(mfaCode),
+  });
+};
+
+export const getVerifyMfaCodeAuthMfaVerifyCodePostMutationKey = () =>
+  ["verifyMfaCodeAuthMfaVerifyCodePost"] as const;
+
+export const getVerifyMfaCodeAuthMfaVerifyCodePostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
+    TError,
+    VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
+  TError,
+  VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getVerifyMfaCodeAuthMfaVerifyCodePostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
+    VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifyMfaCodeAuthMfaVerifyCodePost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type VerifyMfaCodeAuthMfaVerifyCodePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>
+>;
+export type VerifyMfaCodeAuthMfaVerifyCodePostMutationBody = BodyType<MfaCode>;
+export type VerifyMfaCodeAuthMfaVerifyCodePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables = {
+  data: BodyType<MfaCode>;
+};
+
+/**
+ * TOTPまたは復旧コードを一度だけ検証する。
+ * @summary Verify Mfa Code
+ */
+export const useVerifyMfaCodeAuthMfaVerifyCodePost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
+      TError,
+      VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof verifyMfaCodeAuthMfaVerifyCodePost>>,
+  TError,
+  VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getVerifyMfaCodeAuthMfaVerifyCodePostMutationOptions(options),
     queryClient,
   );
 };

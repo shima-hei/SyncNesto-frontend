@@ -11,16 +11,16 @@ import type { ApiUseStatus } from "./apiUseStatus";
  * 一つのAPI呼び出しの利用要求を契約とは別に保持する。
  */
 export interface ApiUse {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
   /** @maxLength 5000 */
   description?: string;
   /** @maxLength 3000 */
-  rules?: string;
-  /** @maxLength 3000 */
   expected?: string;
-  status?: ApiUseStatus;
+  id?: string;
   /** @maxItems 80 */
   items?: ApiRequirementItem[];
+  /** @maxLength 200 */
+  name?: string;
+  /** @maxLength 3000 */
+  rules?: string;
+  status?: ApiUseStatus;
 }

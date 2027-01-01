@@ -11,7 +11,7 @@ import type { QaItemRead } from "./qaItemRead";
  */
 export interface QaItemList {
   items: QaItemRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

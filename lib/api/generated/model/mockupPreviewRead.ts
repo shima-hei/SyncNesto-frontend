@@ -9,6 +9,6 @@
  * 許可リストを通過した隔離プレビュー文書。
  */
 export interface MockupPreviewRead {
-  document: string;
   css_blocked: boolean;
+  document: string;
 }

@@ -84,7 +84,12 @@ export const listGuestCommentsSharedCommentsGet = async (
 export const getListGuestCommentsSharedCommentsGetQueryKey = (
   params?: ListGuestCommentsSharedCommentsGetParams,
 ) => {
-  return [`/shared/comments`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/shared/comments`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListGuestCommentsSharedCommentsGetQueryOptions = <
@@ -118,7 +123,13 @@ export const getListGuestCommentsSharedCommentsGetQueryOptions = <
     Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListGuestCommentsSharedCommentsGetQueryResult = NonNullable<
@@ -156,7 +167,11 @@ export function useListGuestCommentsSharedCommentsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+    TError
+  >;
 };
 /**
  * 本人が閲覧できる固定版の共有コメントを集約する。
@@ -187,7 +202,11 @@ export function useListGuestCommentsSharedCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+    TError
+  >;
 };
 /**
  * 本人が閲覧できる固定版の共有コメントを集約する。
@@ -210,7 +229,11 @@ export function useListGuestCommentsSharedCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+    TError
+  >;
 };
 /**
  * 本人が閲覧できる固定版の共有コメントを集約する。
@@ -233,7 +256,11 @@ export function useListGuestCommentsSharedCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListGuestCommentsSharedCommentsGetQueryOptions(
     params,
@@ -243,7 +270,13 @@ export function useListGuestCommentsSharedCommentsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

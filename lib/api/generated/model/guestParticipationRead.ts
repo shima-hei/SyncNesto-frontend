@@ -11,13 +11,13 @@ import type { GuestParticipationReadStatus } from "./guestParticipationReadStatu
  * 内部管理向けの参加世代。非公開資料名・件数は含めない。
  */
 export interface GuestParticipationRead {
-  id: string;
   display_label: string;
-  generation: number;
-  status: GuestParticipationReadStatus;
   effective_status: GuestParticipationReadEffectiveStatus;
   expires_at: string;
-  version: number;
-  revoked_at: string | null;
+  generation: number;
+  id: string;
   revocation_reason: string | null;
+  revoked_at: string | null;
+  status: GuestParticipationReadStatus;
+  version: number;
 }

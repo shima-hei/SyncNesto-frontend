@@ -10,18 +10,18 @@ import type { ProjectNavigation } from "./projectNavigation";
  * プロジェクト読み取り時に返すschema。
  */
 export interface ProjectRead {
-  project_code: string;
-  name: string;
+  created_at: string;
+  created_by?: number | null;
   description?: string | null;
-  status?: string;
-  start_date?: string | null;
   end_date?: string | null;
   id: number;
-  version: number;
+  name: string;
   navigation?: ProjectNavigation | null;
+  project_code: string;
   requirement_review_required?: boolean;
-  created_by?: number | null;
-  updated_by?: number | null;
-  created_at: string;
+  start_date?: string | null;
+  status?: string;
   updated_at: string;
+  updated_by?: number | null;
+  version: number;
 }

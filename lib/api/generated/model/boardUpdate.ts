@@ -9,8 +9,8 @@
  * ボード更新リクエストで受け取るschema。
  */
 export interface BoardUpdate {
-  version: number;
-  name?: string | null;
-  description?: string | null;
   board_type?: string | null;
+  description?: string | null;
+  name?: string | null;
+  version: number;
 }

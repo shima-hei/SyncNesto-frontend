@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -126,7 +134,15 @@ export const getListTodosProjectsProjectIdTodosGetQueryKey = (
   projectId: number,
   params?: ListTodosProjectsProjectIdTodosGetParams,
 ) => {
-  return [`/projects/${projectId}/todos`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/projects/${projectId}/todos`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListTodosProjectsProjectIdTodosGetQueryOptions = <
@@ -169,7 +185,13 @@ export const getListTodosProjectsProjectIdTodosGetQueryOptions = <
     Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListTodosProjectsProjectIdTodosGetQueryResult = NonNullable<
@@ -208,7 +230,11 @@ export function useListTodosProjectsProjectIdTodosGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+    TError
+  >;
 };
 /**
  * 未完了を先に期限の近い順。タスク詳細などは関連先で絞り込む。
@@ -240,7 +266,11 @@ export function useListTodosProjectsProjectIdTodosGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+    TError
+  >;
 };
 /**
  * 未完了を先に期限の近い順。タスク詳細などは関連先で絞り込む。
@@ -264,7 +294,11 @@ export function useListTodosProjectsProjectIdTodosGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+    TError
+  >;
 };
 /**
  * 未完了を先に期限の近い順。タスク詳細などは関連先で絞り込む。
@@ -288,7 +322,11 @@ export function useListTodosProjectsProjectIdTodosGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListTodosProjectsProjectIdTodosGetQueryOptions(
     projectId,
@@ -299,7 +337,13 @@ export function useListTodosProjectsProjectIdTodosGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTodosProjectsProjectIdTodosGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -416,127 +460,6 @@ export const useCreateTodoProjectsProjectIdTodosPost = <
 > => {
   return useMutation(
     getCreateTodoProjectsProjectIdTodosPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchUrl = (
-  projectId: number,
-  todoId: number,
-) => {
-  return `/projects/${projectId}/todos/${todoId}`;
-};
-
-/**
- * 内容・担当・期限・メモの編集と完了の切り替え。
- * @summary Update Todo
- */
-export const updateTodoProjectsProjectIdTodosTodoIdPatch = async (
-  projectId: number,
-  todoId: number,
-  todoUpdate: TodoUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TodoRead> => {
-  return apiClient<TodoRead>(
-    getUpdateTodoProjectsProjectIdTodosTodoIdPatchUrl(projectId, todoId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(todoUpdate),
-    },
-  );
-};
-
-export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationKey = () =>
-  ["updateTodoProjectsProjectIdTodosTodoIdPatch"] as const;
-
-export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
-    TError,
-    UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
-  TError,
-  UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
-    UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables
-  > = (props) => {
-    const { projectId, todoId, data } = props ?? {};
-
-    return updateTodoProjectsProjectIdTodosTodoIdPatch(
-      projectId,
-      todoId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>
-  >;
-export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationBody =
-  BodyType<TodoUpdate>;
-export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables = {
-  projectId: number;
-  todoId: number;
-  data: BodyType<TodoUpdate>;
-};
-
-/**
- * 内容・担当・期限・メモの編集と完了の切り替え。
- * @summary Update Todo
- */
-export const useUpdateTodoProjectsProjectIdTodosTodoIdPatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
-      TError,
-      UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
-  TError,
-  UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationOptions(options),
     queryClient,
   );
 };
@@ -669,6 +592,127 @@ export const useDeleteTodoProjectsProjectIdTodosTodoIdDelete = <
 > => {
   return useMutation(
     getDeleteTodoProjectsProjectIdTodosTodoIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchUrl = (
+  projectId: number,
+  todoId: number,
+) => {
+  return `/projects/${projectId}/todos/${todoId}`;
+};
+
+/**
+ * 内容・担当・期限・メモの編集と完了の切り替え。
+ * @summary Update Todo
+ */
+export const updateTodoProjectsProjectIdTodosTodoIdPatch = async (
+  projectId: number,
+  todoId: number,
+  todoUpdate: TodoUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TodoRead> => {
+  return apiClient<TodoRead>(
+    getUpdateTodoProjectsProjectIdTodosTodoIdPatchUrl(projectId, todoId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(todoUpdate),
+    },
+  );
+};
+
+export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationKey = () =>
+  ["updateTodoProjectsProjectIdTodosTodoIdPatch"] as const;
+
+export const getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
+    TError,
+    UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
+  TError,
+  UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
+    UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables
+  > = (props) => {
+    const { projectId, todoId, data } = props ?? {};
+
+    return updateTodoProjectsProjectIdTodosTodoIdPatch(
+      projectId,
+      todoId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>
+  >;
+export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationBody =
+  BodyType<TodoUpdate>;
+export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables = {
+  projectId: number;
+  todoId: number;
+  data: BodyType<TodoUpdate>;
+};
+
+/**
+ * 内容・担当・期限・メモの編集と完了の切り替え。
+ * @summary Update Todo
+ */
+export const useUpdateTodoProjectsProjectIdTodosTodoIdPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
+      TError,
+      UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTodoProjectsProjectIdTodosTodoIdPatch>>,
+  TError,
+  UpdateTodoProjectsProjectIdTodosTodoIdPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTodoProjectsProjectIdTodosTodoIdPatchMutationOptions(options),
     queryClient,
   );
 };

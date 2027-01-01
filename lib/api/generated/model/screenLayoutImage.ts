@@ -9,11 +9,11 @@
  * 状態に応じて参照する添付済み画像。
  */
 export interface ScreenLayoutImage {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
   /** @maxLength 5000 */
   description?: string;
+  id?: string;
   image_id: string;
+  /** @maxLength 200 */
+  name?: string;
   state_id?: string | null;
 }

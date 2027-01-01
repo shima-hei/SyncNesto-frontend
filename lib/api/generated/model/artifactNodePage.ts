@@ -10,8 +10,8 @@ import type { ArtifactNodeRead } from "./artifactNodeRead";
  * byte数にも上限を持つ不変本文のページ。
  */
 export interface ArtifactNodePage {
-  release_id: string;
   items: ArtifactNodeRead[];
-  total: number;
   next_cursor: string | null;
+  release_id: string;
+  total: number;
 }

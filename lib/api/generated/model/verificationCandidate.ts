@@ -8,17 +8,17 @@ import type { VerificationCandidateComparison } from "./verificationCandidateCom
 import type { VerificationCandidateState } from "./verificationCandidateState";
 
 export interface VerificationCandidate {
-  selected?: boolean;
+  case_id?: string | null;
+  comparison: VerificationCandidateComparison;
+  design_id: number;
+  executed_at?: string | null;
+  execution_id?: string | null;
   item_id: string;
   item_title: string;
-  design_id: number;
   pattern_id?: string | null;
   pattern_name?: string | null;
-  case_id?: string | null;
-  state: VerificationCandidateState;
-  execution_id?: string | null;
-  executed_at?: string | null;
-  comparison: VerificationCandidateComparison;
   reason?: string | null;
   requirement_version_recorded?: false;
+  selected?: boolean;
+  state: VerificationCandidateState;
 }

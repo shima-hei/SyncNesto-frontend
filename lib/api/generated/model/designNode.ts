@@ -15,27 +15,27 @@ import type { ScreenThumbnailLayer } from "./screenThumbnailLayer";
  * 詳細文書を含めずに図・一覧を表示する。
  */
 export interface DesignNode {
-  id: number;
-  kind: DesignNodeKind;
-  title: string;
-  summary: string;
-  status: DesignNodeStatus;
-  implementation_status?: DesignNodeImplementationStatus;
-  version: number;
-  updated_at: string;
-  identifier?: string;
-  subtype?: string;
   collection_id?: string | null;
-  group_ids?: string[];
-  placement?: PlacementRead | null;
-  field_labels?: string[];
-  dictionary_columns?: DictionaryColumns | null;
   column_count?: number | null;
+  dictionary_columns?: DictionaryColumns | null;
+  field_labels?: string[];
   foreign_key_count?: number | null;
+  group_ids?: string[];
+  id: number;
+  identifier?: string;
+  implementation_status?: DesignNodeImplementationStatus;
+  kind: DesignNodeKind;
   logical_relation_count?: number | null;
   pending_count?: number;
+  placement?: PlacementRead | null;
+  status: DesignNodeStatus;
+  subtype?: string;
+  summary: string;
   tags?: string[];
   thumbnail?: ScreenThumbnailLayer[];
   thumbnail_html?: boolean;
   thumbnail_image_id?: string | null;
+  title: string;
+  updated_at: string;
+  version: number;
 }

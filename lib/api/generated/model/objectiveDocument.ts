@@ -9,11 +9,11 @@
  * 現在参照できる出典。固定版ではない。
  */
 export interface ObjectiveDocument {
+  document_code: string;
+  id: number;
+  project_completion_criteria?: string | null;
   project_goal?: string | null;
   project_scope?: string | null;
-  project_completion_criteria?: string | null;
-  id: number;
-  document_code: string;
   title: string;
   version: number;
 }

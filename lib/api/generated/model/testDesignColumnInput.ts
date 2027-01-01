@@ -10,8 +10,6 @@
  */
 export interface TestDesignColumnInput {
   id: string;
-  /** @minimum 0 */
-  position?: number;
   /** @pattern ^custom_[a-zA-Z0-9_-]{1,80}$ */
   key: string;
   /**
@@ -19,4 +17,6 @@ export interface TestDesignColumnInput {
    * @maxLength 200
    */
   label: string;
+  /** @minimum 0 */
+  position?: number;
 }

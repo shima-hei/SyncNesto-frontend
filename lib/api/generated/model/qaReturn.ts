@@ -9,10 +9,10 @@
  * 差し戻す・追加質問する。内容はコメントとして残す。
  */
 export interface QaReturn {
-  version: number;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   comment: string;
+  version: number;
 }

@@ -10,7 +10,7 @@ import type { DesignCountKind } from "./designCountKind";
  * 種類と状態の組み合わせごとの件数。
  */
 export interface DesignCount {
+  count: number;
   kind: DesignCountKind;
   status: string;
-  count: number;
 }

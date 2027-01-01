@@ -10,17 +10,17 @@ import type { SharedApprovalDecisionDecision } from "./sharedApprovalDecisionDec
  * 本人や状態を入力させず、今回の意思だけを受け取る。
  */
 export interface SharedApprovalDecision {
-  /** @minimum 1 */
-  version: number;
+  comment?: string | null;
+  confirm_changed_or_unknown?: boolean;
+  confirm_exceptions?: boolean;
+  confirm_fixed_scope: boolean;
+  decision: SharedApprovalDecisionDecision;
   operation_id: string;
   /**
    * @minLength 1
    * @maxLength 2000
    */
   review_proof: string;
-  decision: SharedApprovalDecisionDecision;
-  comment?: string | null;
-  confirm_fixed_scope: boolean;
-  confirm_changed_or_unknown?: boolean;
-  confirm_exceptions?: boolean;
+  /** @minimum 1 */
+  version: number;
 }

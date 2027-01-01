@@ -9,12 +9,12 @@
  * 同じ本人が持つ有効な参加世代だけで案件を識別する。
  */
 export interface GuestProjectRead {
-  name?: string | null;
-  description?: string | null;
-  starts_on?: string | null;
-  ends_on?: string | null;
-  contact?: string | null;
   announcement?: string | null;
-  participation_id: string;
+  contact?: string | null;
+  description?: string | null;
+  ends_on?: string | null;
   expires_at: string;
+  name?: string | null;
+  participation_id: string;
+  starts_on?: string | null;
 }

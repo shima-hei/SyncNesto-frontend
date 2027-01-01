@@ -9,12 +9,12 @@
  * 招待ゲストの起票。公開範囲は顧客公開に固定し、回答者・分類は社内側が決める。
  */
 export interface GuestQaCreate {
+  due_date?: string | null;
+  /** @maxLength 20000 */
+  question?: string;
   /**
    * @minLength 1
    * @maxLength 255
    */
   title: string;
-  /** @maxLength 20000 */
-  question?: string;
-  due_date?: string | null;
 }

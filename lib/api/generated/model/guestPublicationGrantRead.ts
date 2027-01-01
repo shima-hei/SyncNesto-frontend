@@ -11,19 +11,19 @@ import type { GuestPublicationGrantReadStatus } from "./guestPublicationGrantRea
  * 参加者から辿る共有許可と、現在閲覧可能な公開版の情報。
  */
 export interface GuestPublicationGrantRead {
-  id: string;
-  participation_id: string;
-  display_label: string;
-  status: GuestPublicationGrantReadStatus;
-  effective_status: GuestPublicationGrantReadEffectiveStatus;
-  expires_at: string;
-  version: number;
-  download_allowed: boolean | null;
+  captured_at: string;
   comment_allowed: boolean;
   decision_only: boolean;
-  revoked_at: string | null;
-  revocation_reason: string | null;
+  display_label: string;
+  download_allowed: boolean | null;
+  effective_status: GuestPublicationGrantReadEffectiveStatus;
+  expires_at: string;
+  id: string;
+  participation_id: string;
   publication_id: string;
   publication_title: string;
-  captured_at: string;
+  revocation_reason: string | null;
+  revoked_at: string | null;
+  status: GuestPublicationGrantReadStatus;
+  version: number;
 }

@@ -10,23 +10,23 @@ import type { EvidenceDetailFilesItem } from "./evidenceDetailFilesItem";
 import type { EvidenceDetailStatus } from "./evidenceDetailStatus";
 
 export interface EvidenceDetail {
-  id: string;
-  plan_version: number;
-  status: EvidenceDetailStatus;
-  version: number;
   actor_name: string;
-  created_at: string;
+  can_operate?: boolean;
+  checklist_digest: string;
+  comparison: EvidenceDetailComparison;
   completed_at: string | null;
+  created_at: string;
+  entries: EvidenceDetailEntriesItem[];
   entry_count: number;
   file_count: number;
-  verified_files: number;
-  safe_error?: string | null;
-  can_operate?: boolean;
-  subject_digest: string;
-  checklist_digest: string;
-  manifest_digest: string | null;
-  comparison: EvidenceDetailComparison;
-  entries: EvidenceDetailEntriesItem[];
   files: EvidenceDetailFilesItem[];
+  id: string;
+  manifest_digest: string | null;
   next_cursor?: string | null;
+  plan_version: number;
+  safe_error?: string | null;
+  status: EvidenceDetailStatus;
+  subject_digest: string;
+  verified_files: number;
+  version: number;
 }

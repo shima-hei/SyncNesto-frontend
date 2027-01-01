@@ -12,17 +12,17 @@ import type { GuestParticipationDecisionReadTargetKind } from "./guestParticipat
  * 参加世代に結び付いた依頼と、指定された本人の回答。
  */
 export interface GuestParticipationDecisionRead {
-  id: string;
-  publication_id: string;
-  title: string;
-  captured_at: string;
-  kind: GuestParticipationDecisionReadKind;
-  target_kind: GuestParticipationDecisionReadTargetKind;
-  state: string;
-  response_state: string | null;
-  created_at: string;
-  responded_at: string | null;
-  due_on: string | null;
-  decision_expires_at: string | null;
   access_state: GuestParticipationDecisionReadAccessState;
+  captured_at: string;
+  created_at: string;
+  decision_expires_at: string | null;
+  due_on: string | null;
+  id: string;
+  kind: GuestParticipationDecisionReadKind;
+  publication_id: string;
+  responded_at: string | null;
+  response_state: string | null;
+  state: string;
+  target_kind: GuestParticipationDecisionReadTargetKind;
+  title: string;
 }

@@ -9,10 +9,10 @@
  * 参加世代とその確認時version、明示した許可期限。
  */
 export interface PublicationRecipient {
+  comment_allowed?: boolean;
+  download_allowed?: boolean | null;
+  expires_at: string;
   participation_id: string;
   /** @minimum 1 */
   version: number;
-  expires_at: string;
-  download_allowed?: boolean | null;
-  comment_allowed?: boolean;
 }

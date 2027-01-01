@@ -11,7 +11,7 @@ import type { TestDesignRenameFailure } from "./testDesignRenameFailure";
  * 確定済みの先頭行からの結果。失敗行より後は未処理。
  */
 export interface TestDesignBulkRenameResult {
+  failed?: TestDesignRenameFailure | null;
   project_id: number;
   saved: TestDesignNameRead[];
-  failed?: TestDesignRenameFailure | null;
 }

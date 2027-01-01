@@ -10,8 +10,8 @@ import type { TodoLinkReadRelationType } from "./todoLinkReadRelationType";
  * 関連の種別とID。表示名は画面で解決する。
  */
 export interface TodoLinkRead {
-  kind: string;
-  id: string;
   container_id: number | null;
+  id: string;
+  kind: string;
   relation_type: TodoLinkReadRelationType;
 }

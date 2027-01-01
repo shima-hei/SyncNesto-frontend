@@ -9,11 +9,11 @@
  * 通常の運営対象を重複なく集計した件数。
  */
 export interface SystemSummary {
-  total_tenants: number;
   active_tenants: number;
-  suspended_tenants: number;
-  total_users: number;
   active_users: number;
   inactive_users: number;
+  suspended_tenants: number;
+  total_tenants: number;
+  total_users: number;
   users_without_active_membership: number;
 }

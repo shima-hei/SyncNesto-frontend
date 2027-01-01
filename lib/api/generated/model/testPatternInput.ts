@@ -9,9 +9,6 @@
  * パターンの識別情報と説明。
  */
 export interface TestPatternInput {
-  id: string;
-  /** @minimum 0 */
-  position?: number;
   /**
    * @minLength 1
    * @maxLength 100
@@ -19,8 +16,11 @@ export interface TestPatternInput {
   code: string;
   /** @maxLength 20000 */
   description?: string;
+  enabled?: boolean;
+  id: string;
   /** @maxLength 20000 */
   notes?: string;
-  enabled?: boolean;
+  /** @minimum 0 */
+  position?: number;
   table_id?: string | null;
 }

@@ -10,10 +10,10 @@ import type { RequirementDetailReadDetailJson } from "./requirementDetailReadDet
  * 要件詳細読み取り時に返すschema。
  */
 export interface RequirementDetailRead {
+  created_at: string;
+  detail_json: RequirementDetailReadDetailJson;
+  detail_type: string;
   id: number;
   requirement_id: number;
-  detail_type: string;
-  detail_json: RequirementDetailReadDetailJson;
-  created_at: string;
   updated_at: string;
 }

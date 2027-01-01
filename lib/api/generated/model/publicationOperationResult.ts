@@ -10,7 +10,7 @@
  */
 export interface PublicationOperationResult {
   id: string;
+  operation_id: string;
   state: string;
   version: number;
-  operation_id: string;
 }

@@ -7,6 +7,6 @@
 import type { EvidenceFileKind } from "./evidenceFileKind";
 
 export interface EvidenceFile {
-  kind: EvidenceFileKind;
   id: string;
+  kind: EvidenceFileKind;
 }

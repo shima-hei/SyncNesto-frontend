@@ -8,12 +8,12 @@ import type { ScreenListDraft } from "./screenListDraft";
 import type { ScreenListEditScreenKind } from "./screenListEditScreenKind";
 
 export interface ScreenListEdit {
-  id?: number | null;
-  version?: number | null;
-  title?: string | null;
+  assignee_id?: number | null;
   draft?: ScreenListDraft | null;
+  group_ids?: string[] | null;
+  id?: number | null;
   route?: string | null;
   screen_kind?: ScreenListEditScreenKind;
-  assignee_id?: number | null;
-  group_ids?: string[] | null;
+  title?: string | null;
+  version?: number | null;
 }

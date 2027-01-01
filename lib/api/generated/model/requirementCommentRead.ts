@@ -11,12 +11,12 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * 要件コメント読み取り時に返すschema。
  */
 export interface RequirementCommentRead {
-  /** @maxItems 100 */
-  mentions?: CommentMentionOccurrence[];
-  id: number;
-  requirement_id: number;
-  user_id: number;
-  user?: ChangeLogUserRead | null;
   comment: string;
   created_at: string;
+  id: number;
+  /** @maxItems 100 */
+  mentions?: CommentMentionOccurrence[];
+  requirement_id: number;
+  user?: ChangeLogUserRead | null;
+  user_id: number;
 }

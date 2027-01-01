@@ -10,7 +10,7 @@ import type { RequirementSectionItemCount } from "./requirementSectionItemCount"
  * 定義書全体・未分類・章別の要件件数。
  */
 export interface RequirementItemCounts {
+  sections: RequirementSectionItemCount[];
   total: number;
   unclassified: number;
-  sections: RequirementSectionItemCount[];
 }

@@ -7,11 +7,11 @@
 import type { EvidenceEntry } from "./evidenceEntry";
 
 export interface EvidenceSelection {
-  /** @exclusiveMinimum 0 */
-  plan_version: number;
   /**
    * @minItems 1
    * @maxItems 200
    */
   entries: EvidenceEntry[];
+  /** @exclusiveMinimum 0 */
+  plan_version: number;
 }

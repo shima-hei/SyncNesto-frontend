@@ -43,7 +43,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -57,11 +63,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -90,1032 +98,6 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetUrl =
-  (
-    projectId: number,
-    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      const explodeParameters = ["task_ids"];
-
-      if (Array.isArray(value) && explodeParameters.includes(key)) {
-        value.forEach((v) => {
-          normalizedParams.append(key, v === null ? "null" : String(v));
-        });
-        return;
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/task-estimate-methods?${stringifiedParams}`
-      : `/projects/${projectId}/task-estimate-methods`;
-  };
-
-/**
- * @summary List Task Estimate Methods
- */
-export const listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet =
-  async (
-    projectId: number,
-    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TaskEstimateMethodRead[]> => {
-    return apiClient<TaskEstimateMethodRead[]>(
-      getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey =
-  (
-    projectId: number,
-    params?: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/task-estimate-methods`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-        >
-      >
-    > = ({ signal }) =>
-      listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-      >
-    >
-  >;
-export type ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Task Estimate Methods */
-export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Task Estimate Methods */
-export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Task Estimate Methods */
-export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Task Estimate Methods */
-export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getGetTaskEstimateTasksTaskIdEstimateGetUrl = (
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/tasks/${taskId}/estimate?${stringifiedParams}`
-    : `/tasks/${taskId}/estimate`;
-};
-
-/**
- * @summary Get Task Estimate
- */
-export const getTaskEstimateTasksTaskIdEstimateGet = async (
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskEstimateRead> => {
-  return apiClient<TaskEstimateRead>(
-    getGetTaskEstimateTasksTaskIdEstimateGetUrl(taskId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getGetTaskEstimateTasksTaskIdEstimateGetQueryKey = (
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-) => {
-  return [`/tasks/${taskId}/estimate`, ...(params ? [params] : [])] as const;
-};
-
-export const getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(taskId, params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
-  > = ({ signal }) =>
-    getTaskEstimateTasksTaskIdEstimateGet(taskId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: taskId !== null && taskId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type GetTaskEstimateTasksTaskIdEstimateGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
->;
-export type GetTaskEstimateTasksTaskIdEstimateGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Get Task Estimate */
-export function useGetTaskEstimateTasksTaskIdEstimateGet<
-  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params: undefined | GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-          TError,
-          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate */
-export function useGetTaskEstimateTasksTaskIdEstimateGet<
-  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-          TError,
-          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate */
-export function useGetTaskEstimateTasksTaskIdEstimateGet<
-  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate */
-export function useGetTaskEstimateTasksTaskIdEstimateGet<
-  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions(
-    taskId,
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getUpdateTaskEstimateTasksTaskIdEstimatePatchUrl = (
-  taskId: number,
-) => {
-  return `/tasks/${taskId}/estimate`;
-};
-
-/**
- * @summary Update Task Estimate
- */
-export const updateTaskEstimateTasksTaskIdEstimatePatch = async (
-  taskId: number,
-  taskEstimateUpdate: TaskEstimateUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskEstimateRead> => {
-  return apiClient<TaskEstimateRead>(
-    getUpdateTaskEstimateTasksTaskIdEstimatePatchUrl(taskId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(taskEstimateUpdate),
-    },
-  );
-};
-
-export const getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationKey = () =>
-  ["updateTaskEstimateTasksTaskIdEstimatePatch"] as const;
-
-export const getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
-    TError,
-    UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
-  TError,
-  UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
-    UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables
-  > = (props) => {
-    const { taskId, data } = props ?? {};
-
-    return updateTaskEstimateTasksTaskIdEstimatePatch(
-      taskId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>
-  >;
-export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationBody =
-  BodyType<TaskEstimateUpdate>;
-export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables = {
-  taskId: number;
-  data: BodyType<TaskEstimateUpdate>;
-};
-
-/** @summary Update Task Estimate */
-export const useUpdateTaskEstimateTasksTaskIdEstimatePatch = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
-      TError,
-      UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
-  TError,
-  UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetUrl = (
-  taskId: number,
-  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/tasks/${taskId}/estimate/baselines?${stringifiedParams}`
-    : `/tasks/${taskId}/estimate/baselines`;
-};
-
-/**
- * @summary Get Task Estimate Baselines
- */
-export const getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet = async (
-  taskId: number,
-  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TaskEstimateBaselines> => {
-  return apiClient<TaskEstimateBaselines>(
-    getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetUrl(
-      taskId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryKey =
-  (
-    taskId: number,
-    params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  ) => {
-    return [
-      `/tasks/${taskId}/estimate/baselines`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    taskId: number,
-    params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryKey(
-        taskId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-        >
-      >
-    > = ({ signal }) =>
-      getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet(taskId, params, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: taskId !== null && taskId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-    >
-  >;
-export type GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary Get Task Estimate Baselines */
-export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
-  TData = Awaited<
-    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params:
-    undefined | GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate Baselines */
-export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
-  TData = Awaited<
-    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate Baselines */
-export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
-  TData = Awaited<
-    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary Get Task Estimate Baselines */
-export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
-  TData = Awaited<
-    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  taskId: number,
-  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions(
-      taskId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostUrl =
-  (taskId: number) => {
-    return `/tasks/${taskId}/estimate/baselines`;
-  };
-
-/**
- * @summary Confirm Task Estimate Baseline
- */
-export const confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost =
-  async (
-    taskId: number,
-    taskEstimateBaselineConfirm: TaskEstimateBaselineConfirm,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<TaskEstimateBaselineRead> => {
-    return apiClient<TaskEstimateBaselineRead>(
-      getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostUrl(taskId),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(taskEstimateBaselineConfirm),
-      },
-    );
-  };
-
-export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationKey =
-  () =>
-    ["confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost"] as const;
-
-export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-        >
-      >,
-      TError,
-      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-      >
-    >,
-    TError,
-    ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-        >
-      >,
-      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables
-    > = (props) => {
-      const { taskId, data } = props ?? {};
-
-      return confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost(
-        taskId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-      >
-    >
-  >;
-export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationBody =
-  BodyType<TaskEstimateBaselineConfirm>;
-export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables =
-  { taskId: number; data: BodyType<TaskEstimateBaselineConfirm> };
-
-/** @summary Confirm Task Estimate Baseline */
-export const useConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-        >
-      >,
-      TError,
-      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
-    >
-  >,
-  TError,
-  ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetUrl = (
   projectId: number,
 ) => {
@@ -1140,7 +122,16 @@ export const getEstimateStandardProjectsProjectIdEstimateStandardGet = async (
 
 export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/estimate-standard`] as const;
+    const queryKey = [`/projects/${projectId}/estimate-standard`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOptions =
@@ -1199,7 +190,17 @@ export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOpti
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetEstimateStandardProjectsProjectIdEstimateStandardGetQueryResult =
@@ -1251,7 +252,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1293,7 +300,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1319,7 +332,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1345,7 +364,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOptions(
@@ -1356,7 +381,17 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1548,10 +583,19 @@ export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryKe
     projectId: number,
     params?: GetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/estimate-worksheet`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions =
@@ -1615,7 +659,17 @@ export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryResult =
@@ -1670,7 +724,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1713,7 +775,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1740,7 +810,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1767,7 +845,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions(
@@ -1779,7 +865,17 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1920,3 +1016,1179 @@ export const useUpdateEstimateWorksheetProjectsProjectIdEstimateWorksheetPatch =
       queryClient,
     );
   };
+export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetUrl =
+  (
+    projectId: number,
+    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["task_ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/task-estimate-methods?${stringifiedParams}`
+      : `/projects/${projectId}/task-estimate-methods`;
+  };
+
+/**
+ * @summary List Task Estimate Methods
+ */
+export const listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet =
+  async (
+    projectId: number,
+    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TaskEstimateMethodRead[]> => {
+    return apiClient<TaskEstimateMethodRead[]>(
+      getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/task-estimate-methods`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >
+    > = ({ signal }) =>
+      listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >
+  >;
+export type ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Task Estimate Methods */
+export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Task Estimate Methods */
+export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Task Estimate Methods */
+export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
+};
+/** @summary List Task Estimate Methods */
+export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetTaskEstimateTasksTaskIdEstimateGetUrl = (
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/tasks/${taskId}/estimate?${stringifiedParams}`
+    : `/tasks/${taskId}/estimate`;
+};
+
+/**
+ * @summary Get Task Estimate
+ */
+export const getTaskEstimateTasksTaskIdEstimateGet = async (
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskEstimateRead> => {
+  return apiClient<TaskEstimateRead>(
+    getGetTaskEstimateTasksTaskIdEstimateGetUrl(taskId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetTaskEstimateTasksTaskIdEstimateGetQueryKey = (
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+) => {
+  const queryKey = [
+    `/tasks/${taskId}/estimate`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(taskId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
+  > = ({ signal }) =>
+    getTaskEstimateTasksTaskIdEstimateGet(taskId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: taskId !== null && taskId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+      TError
+    >;
+  };
+};
+
+export type GetTaskEstimateTasksTaskIdEstimateGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
+>;
+export type GetTaskEstimateTasksTaskIdEstimateGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Get Task Estimate */
+export function useGetTaskEstimateTasksTaskIdEstimateGet<
+  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params: undefined | GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+          TError,
+          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
+};
+/** @summary Get Task Estimate */
+export function useGetTaskEstimateTasksTaskIdEstimateGet<
+  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+          TError,
+          Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
+};
+/** @summary Get Task Estimate */
+export function useGetTaskEstimateTasksTaskIdEstimateGet<
+  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
+};
+/** @summary Get Task Estimate */
+export function useGetTaskEstimateTasksTaskIdEstimateGet<
+  TData = Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions(
+    taskId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateTaskEstimateTasksTaskIdEstimatePatchUrl = (
+  taskId: number,
+) => {
+  return `/tasks/${taskId}/estimate`;
+};
+
+/**
+ * @summary Update Task Estimate
+ */
+export const updateTaskEstimateTasksTaskIdEstimatePatch = async (
+  taskId: number,
+  taskEstimateUpdate: TaskEstimateUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskEstimateRead> => {
+  return apiClient<TaskEstimateRead>(
+    getUpdateTaskEstimateTasksTaskIdEstimatePatchUrl(taskId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskEstimateUpdate),
+    },
+  );
+};
+
+export const getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationKey = () =>
+  ["updateTaskEstimateTasksTaskIdEstimatePatch"] as const;
+
+export const getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
+    TError,
+    UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
+  TError,
+  UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
+    UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables
+  > = (props) => {
+    const { taskId, data } = props ?? {};
+
+    return updateTaskEstimateTasksTaskIdEstimatePatch(
+      taskId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>
+  >;
+export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationBody =
+  BodyType<TaskEstimateUpdate>;
+export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables = {
+  taskId: number;
+  data: BodyType<TaskEstimateUpdate>;
+};
+
+/** @summary Update Task Estimate */
+export const useUpdateTaskEstimateTasksTaskIdEstimatePatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
+      TError,
+      UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTaskEstimateTasksTaskIdEstimatePatch>>,
+  TError,
+  UpdateTaskEstimateTasksTaskIdEstimatePatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTaskEstimateTasksTaskIdEstimatePatchMutationOptions(options),
+    queryClient,
+  );
+};
+export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetUrl = (
+  taskId: number,
+  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/tasks/${taskId}/estimate/baselines?${stringifiedParams}`
+    : `/tasks/${taskId}/estimate/baselines`;
+};
+
+/**
+ * @summary Get Task Estimate Baselines
+ */
+export const getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet = async (
+  taskId: number,
+  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskEstimateBaselines> => {
+  return apiClient<TaskEstimateBaselines>(
+    getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetUrl(
+      taskId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryKey =
+  (
+    taskId: number,
+    params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  ) => {
+    const queryKey = [
+      `/tasks/${taskId}/estimate/baselines`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    taskId: number,
+    params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryKey(
+        taskId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >
+    > = ({ signal }) =>
+      getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet(taskId, params, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: taskId !== null && taskId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >
+  >;
+export type GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Get Task Estimate Baselines */
+export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
+  TData = Awaited<
+    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params:
+    undefined | GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
+};
+/** @summary Get Task Estimate Baselines */
+export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
+  TData = Awaited<
+    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
+};
+/** @summary Get Task Estimate Baselines */
+export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
+  TData = Awaited<
+    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
+};
+/** @summary Get Task Estimate Baselines */
+export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
+  TData = Awaited<
+    ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  taskId: number,
+  params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions(
+      taskId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostUrl =
+  (taskId: number) => {
+    return `/tasks/${taskId}/estimate/baselines`;
+  };
+
+/**
+ * @summary Confirm Task Estimate Baseline
+ */
+export const confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost =
+  async (
+    taskId: number,
+    taskEstimateBaselineConfirm: TaskEstimateBaselineConfirm,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TaskEstimateBaselineRead> => {
+    return apiClient<TaskEstimateBaselineRead>(
+      getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostUrl(taskId),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(taskEstimateBaselineConfirm),
+      },
+    );
+  };
+
+export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationKey =
+  () =>
+    ["confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost"] as const;
+
+export const getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+        >
+      >,
+      TError,
+      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+      >
+    >,
+    TError,
+    ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+        >
+      >,
+      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables
+    > = (props) => {
+      const { taskId, data } = props ?? {};
+
+      return confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost(
+        taskId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+      >
+    >
+  >;
+export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationBody =
+  BodyType<TaskEstimateBaselineConfirm>;
+export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables =
+  { taskId: number; data: BodyType<TaskEstimateBaselineConfirm> };
+
+/** @summary Confirm Task Estimate Baseline */
+export const useConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+        >
+      >,
+      TError,
+      ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof confirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPost
+    >
+  >,
+  TError,
+  ConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getConfirmTaskEstimateBaselineTasksTaskIdEstimateBaselinesPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};

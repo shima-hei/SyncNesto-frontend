@@ -9,7 +9,7 @@
  * ボード作成リクエストで受け取るschema。
  */
 export interface BoardCreate {
-  name: string;
-  description?: string | null;
   board_type?: string;
+  description?: string | null;
+  name: string;
 }

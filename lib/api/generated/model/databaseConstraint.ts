@@ -12,19 +12,19 @@ import type { DatabaseConstraintOnUpdate } from "./databaseConstraintOnUpdate";
  * 複合キーにも対応し、物理ER図で参照する外部キーの正本。
  */
 export interface DatabaseConstraint {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
-  /** @maxLength 5000 */
-  description?: string;
-  kind: DatabaseConstraintKind;
   /** @maxItems 32 */
   column_ids?: string[];
-  target_id?: number | null;
-  /** @maxItems 32 */
-  target_column_ids?: string[];
-  on_delete?: DatabaseConstraintOnDelete;
-  on_update?: DatabaseConstraintOnUpdate;
+  /** @maxLength 5000 */
+  description?: string;
   /** @maxLength 3000 */
   expression?: string;
+  id?: string;
+  kind: DatabaseConstraintKind;
+  /** @maxLength 200 */
+  name?: string;
+  on_delete?: DatabaseConstraintOnDelete;
+  on_update?: DatabaseConstraintOnUpdate;
+  /** @maxItems 32 */
+  target_column_ids?: string[];
+  target_id?: number | null;
 }

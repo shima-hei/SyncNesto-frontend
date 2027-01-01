@@ -40,7 +40,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -54,11 +60,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -87,6 +95,122 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getCompleteInitialPasswordAuthInitialPasswordPostUrl = () => {
+  return `/auth/initial-password`;
+};
+
+/**
+ * 初回ログインの本人が設定を完了し、全セッションを失効する。
+ * @summary Complete Initial Password
+ */
+export const completeInitialPasswordAuthInitialPasswordPost = async (
+  initialPasswordConfirm: InitialPasswordConfirm,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getCompleteInitialPasswordAuthInitialPasswordPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(initialPasswordConfirm),
+    },
+  );
+};
+
+export const getCompleteInitialPasswordAuthInitialPasswordPostMutationKey =
+  () => ["completeInitialPasswordAuthInitialPasswordPost"] as const;
+
+export const getCompleteInitialPasswordAuthInitialPasswordPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
+      >,
+      TError,
+      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>,
+    TError,
+    CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCompleteInitialPasswordAuthInitialPasswordPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
+      >,
+      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return completeInitialPasswordAuthInitialPasswordPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CompleteInitialPasswordAuthInitialPasswordPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>
+  >;
+export type CompleteInitialPasswordAuthInitialPasswordPostMutationBody =
+  BodyType<InitialPasswordConfirm>;
+export type CompleteInitialPasswordAuthInitialPasswordPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CompleteInitialPasswordAuthInitialPasswordPostMutationVariables = {
+  data: BodyType<InitialPasswordConfirm>;
+};
+
+/**
+ * 初回ログインの本人が設定を完了し、全セッションを失効する。
+ * @summary Complete Initial Password
+ */
+export const useCompleteInitialPasswordAuthInitialPasswordPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
+      >,
+      TError,
+      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>,
+  TError,
+  CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCompleteInitialPasswordAuthInitialPasswordPostMutationOptions(options),
+    queryClient,
+  );
+};
 export const getLoginUserAuthLoginPostUrl = () => {
   return `/auth/login`;
 };
@@ -333,7 +457,12 @@ export const readCurrentUserAuthMeGet = async (
 };
 
 export const getReadCurrentUserAuthMeGetQueryKey = () => {
-  return [`/auth/me`] as const;
+  const queryKey = [`/auth/me`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadCurrentUserAuthMeGetQueryOptions = <
@@ -362,7 +491,13 @@ export const getReadCurrentUserAuthMeGetQueryOptions = <
     Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadCurrentUserAuthMeGetQueryResult = NonNullable<
@@ -405,7 +540,11 @@ export function useReadCurrentUserAuthMeGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+    TError
+  >;
 };
 /**
  * 現在のログインユーザーを取得する。
@@ -442,7 +581,11 @@ export function useReadCurrentUserAuthMeGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+    TError
+  >;
 };
 /**
  * 現在のログインユーザーを取得する。
@@ -471,7 +614,11 @@ export function useReadCurrentUserAuthMeGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+    TError
+  >;
 };
 /**
  * 現在のログインユーザーを取得する。
@@ -500,14 +647,24 @@ export function useReadCurrentUserAuthMeGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadCurrentUserAuthMeGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -632,119 +789,113 @@ export const useUpdateCurrentUserAuthMePatch = <
     queryClient,
   );
 };
-export const getCompleteInitialPasswordAuthInitialPasswordPostUrl = () => {
-  return `/auth/initial-password`;
+export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteUrl = () => {
+  return `/auth/me/avatar`;
 };
 
 /**
- * 初回ログインの本人が設定を完了し、全セッションを失効する。
- * @summary Complete Initial Password
+ * 現在のログインユーザーのアイコン画像を削除する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された現在のログインユーザー情報。
+ * @summary Delete Current User Avatar
  */
-export const completeInitialPasswordAuthInitialPasswordPost = async (
-  initialPasswordConfirm: InitialPasswordConfirm,
+export const deleteCurrentUserAvatarAuthMeAvatarDelete = async (
   options?: Parameters<typeof apiClient>[1],
-): Promise<AccountActionMessage> => {
-  return apiClient<AccountActionMessage>(
-    getCompleteInitialPasswordAuthInitialPasswordPostUrl(),
+): Promise<CurrentUserRead> => {
+  return apiClient<CurrentUserRead>(
+    getDeleteCurrentUserAvatarAuthMeAvatarDeleteUrl(),
     {
       ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(initialPasswordConfirm),
+      method: "DELETE",
     },
   );
 };
 
-export const getCompleteInitialPasswordAuthInitialPasswordPostMutationKey =
-  () => ["completeInitialPasswordAuthInitialPasswordPost"] as const;
+export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationKey = () =>
+  ["deleteCurrentUserAvatarAuthMeAvatarDelete"] as const;
 
-export const getCompleteInitialPasswordAuthInitialPasswordPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
-      >,
-      TError,
-      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>,
+export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
     TError,
-    CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+    void,
     TContext
-  > => {
-    const mutationKey =
-      getCompleteInitialPasswordAuthInitialPasswordPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
-      >,
-      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return completeInitialPasswordAuthInitialPasswordPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
+    void
+  > = () => {
+    return deleteCurrentUserAvatarAuthMeAvatarDelete(requestOptions);
   };
 
-export type CompleteInitialPasswordAuthInitialPasswordPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>
-  >;
-export type CompleteInitialPasswordAuthInitialPasswordPostMutationBody =
-  BodyType<InitialPasswordConfirm>;
-export type CompleteInitialPasswordAuthInitialPasswordPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CompleteInitialPasswordAuthInitialPasswordPostMutationVariables = {
-  data: BodyType<InitialPasswordConfirm>;
+  return { mutationFn, ...mutationOptions };
 };
 
+export type DeleteCurrentUserAvatarAuthMeAvatarDeleteMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>
+  >;
+
+export type DeleteCurrentUserAvatarAuthMeAvatarDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+
 /**
- * 初回ログインの本人が設定を完了し、全セッションを失効する。
- * @summary Complete Initial Password
+ * 現在のログインユーザーのアイコン画像を削除する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された現在のログインユーザー情報。
+ * @summary Delete Current User Avatar
  */
-export const useCompleteInitialPasswordAuthInitialPasswordPost = <
+export const useDeleteCurrentUserAvatarAuthMeAvatarDelete = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>
-      >,
+      Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
       TError,
-      CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+      void,
       TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof completeInitialPasswordAuthInitialPasswordPost>>,
+  Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
   TError,
-  CompleteInitialPasswordAuthInitialPasswordPostMutationVariables,
+  void,
   TContext
 > => {
   return useMutation(
-    getCompleteInitialPasswordAuthInitialPasswordPostMutationOptions(options),
+    getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationOptions(options),
     queryClient,
   );
 };
@@ -867,240 +1018,6 @@ export const useUpdateCurrentUserAvatarAuthMeAvatarPut = <
 > => {
   return useMutation(
     getUpdateCurrentUserAvatarAuthMeAvatarPutMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteUrl = () => {
-  return `/auth/me/avatar`;
-};
-
-/**
- * 現在のログインユーザーのアイコン画像を削除する。
- *
- * Args:
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された現在のログインユーザー情報。
- * @summary Delete Current User Avatar
- */
-export const deleteCurrentUserAvatarAuthMeAvatarDelete = async (
-  options?: Parameters<typeof apiClient>[1],
-): Promise<CurrentUserRead> => {
-  return apiClient<CurrentUserRead>(
-    getDeleteCurrentUserAvatarAuthMeAvatarDeleteUrl(),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
-
-export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationKey = () =>
-  ["deleteCurrentUserAvatarAuthMeAvatarDelete"] as const;
-
-export const getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
-    void
-  > = () => {
-    return deleteCurrentUserAvatarAuthMeAvatarDelete(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteCurrentUserAvatarAuthMeAvatarDeleteMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>
-  >;
-
-export type DeleteCurrentUserAvatarAuthMeAvatarDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在のログインユーザーのアイコン画像を削除する。
- *
- * Args:
- *     current_user: 認証済みユーザー。
- *     db: DBセッション。
- *
- * Returns:
- *     更新された現在のログインユーザー情報。
- * @summary Delete Current User Avatar
- */
-export const useDeleteCurrentUserAvatarAuthMeAvatarDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteCurrentUserAvatarAuthMeAvatarDelete>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getDeleteCurrentUserAvatarAuthMeAvatarDeleteMutationOptions(options),
-    queryClient,
-  );
-};
-export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostUrl =
-  () => {
-    return `/auth/me/avatar/upload-plan`;
-  };
-
-/**
- * 本人のアイコン送信方式を返す。
- * @summary Plan Current User Avatar Upload
- */
-export const planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = async (
-  fileUploadRequest: FileUploadRequest,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<FileUploadPlan> => {
-  return apiClient<FileUploadPlan>(
-    getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(fileUploadRequest),
-    },
-  );
-};
-
-export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationKey =
-  () => ["planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost"] as const;
-
-export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-      >,
-      TError,
-      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-    >,
-    TError,
-    PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-      >,
-      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables
-    > = (props) => {
-      const { data } = props ?? {};
-
-      return planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost(
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-    >
-  >;
-export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationBody =
-  BodyType<FileUploadRequest>;
-export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables =
-  { data: BodyType<FileUploadRequest> };
-
-/**
- * 本人のアイコン送信方式を返す。
- * @summary Plan Current User Avatar Upload
- */
-export const usePlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-      >,
-      TError,
-      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
-  >,
-  TError,
-  PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationOptions(
-      options,
-    ),
     queryClient,
   );
 };
@@ -1240,3 +1157,127 @@ export const useCompleteCurrentUserAvatarUploadAuthMeAvatarUploadCompletePost =
       queryClient,
     );
   };
+export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostUrl =
+  () => {
+    return `/auth/me/avatar/upload-plan`;
+  };
+
+/**
+ * 本人のアイコン送信方式を返す。
+ * @summary Plan Current User Avatar Upload
+ */
+export const planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = async (
+  fileUploadRequest: FileUploadRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<FileUploadPlan> => {
+  return apiClient<FileUploadPlan>(
+    getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(fileUploadRequest),
+    },
+  );
+};
+
+export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationKey =
+  () => ["planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost"] as const;
+
+export const getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+      >,
+      TError,
+      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+    >,
+    TError,
+    PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+      >,
+      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables
+    > = (props) => {
+      const { data } = props ?? {};
+
+      return planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost(
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+    >
+  >;
+export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationBody =
+  BodyType<FileUploadRequest>;
+export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables =
+  { data: BodyType<FileUploadRequest> };
+
+/**
+ * 本人のアイコン送信方式を返す。
+ * @summary Plan Current User Avatar Upload
+ */
+export const usePlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+      >,
+      TError,
+      PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost>
+  >,
+  TError,
+  PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};

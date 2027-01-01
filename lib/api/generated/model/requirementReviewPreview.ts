@@ -11,14 +11,14 @@ import type { RequirementWorkflowRecipient } from "./requirementWorkflowRecipien
  * 発行前に確認した範囲と担当者。
  */
 export interface RequirementReviewPreview {
+  confirmation_digest: string;
   document_id: number;
   document_version: number;
-  title: string;
-  target_title: string;
-  scope_kind: RequirementReviewPreviewScopeKind;
-  scope_id: number;
-  requirement_count: number;
   due_on: string | null;
   recipients: RequirementWorkflowRecipient[];
-  confirmation_digest: string;
+  requirement_count: number;
+  scope_id: number;
+  scope_kind: RequirementReviewPreviewScopeKind;
+  target_title: string;
+  title: string;
 }

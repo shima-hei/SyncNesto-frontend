@@ -9,10 +9,10 @@
  * 種類の絞り込み前の、閲覧可能な検索結果件数。
  */
 export interface SearchCounts {
+  document?: number;
+  qa?: number;
   requirement?: number;
   task?: number;
   test?: number;
-  document?: number;
-  qa?: number;
   todo?: number;
 }

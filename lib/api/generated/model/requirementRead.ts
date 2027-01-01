@@ -10,26 +10,26 @@ import type { UserSummary } from "./userSummary";
  * 要件読み取り時に返すschema。
  */
 export interface RequirementRead {
-  section_id?: number | null;
+  acceptance_criteria?: string | null;
+  approved_at?: string | null;
+  approved_by?: number | null;
+  category?: string | null;
+  created_at: string;
+  created_by?: number | null;
+  description?: string | null;
+  document_id: number;
+  id: number;
+  owner?: UserSummary | null;
+  owner_id?: number | null;
+  priority?: string;
+  rationale?: string | null;
   requirement_code: string;
   requirement_type: string;
-  category?: string | null;
-  title: string;
-  description?: string | null;
-  rationale?: string | null;
-  acceptance_criteria?: string | null;
-  priority?: string;
-  status?: string;
+  section_id?: number | null;
   source?: string | null;
-  owner_id?: number | null;
-  approved_by?: number | null;
-  approved_at?: string | null;
-  id: number;
-  document_id: number;
-  version: number;
-  created_by?: number | null;
-  updated_by?: number | null;
-  created_at: string;
+  status?: string;
+  title: string;
   updated_at: string;
-  owner?: UserSummary | null;
+  updated_by?: number | null;
+  version: number;
 }

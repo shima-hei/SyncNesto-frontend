@@ -12,7 +12,7 @@ import type { RoleRead } from "./roleRead";
 export interface ProjectMemberRead {
   id: number;
   project_id: number;
-  user_id: number;
   role: RoleRead;
+  user_id: number;
   version: number;
 }

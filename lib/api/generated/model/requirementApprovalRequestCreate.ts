@@ -9,8 +9,8 @@
  * 要件定義承認申請リクエストで受け取るschema。
  */
 export interface RequirementApprovalRequestCreate {
-  target_type: string;
-  target_id: number;
   approver_id: number;
   comment?: string | null;
+  target_id: number;
+  target_type: string;
 }

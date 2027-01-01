@@ -11,15 +11,15 @@ import type { RequirementRelationTargetSummaryRead } from "./requirementRelation
  * 要件関連読み取り時に返すschema。
  */
 export interface RequirementRelationRead {
-  id: number;
-  document_id: number;
-  source_requirement_id: number;
-  target_type: string;
-  target_id: string;
-  relation_type: string;
-  description?: string | null;
+  created_at: string;
   created_by?: number | null;
   created_by_user?: ChangeLogUserRead | null;
+  description?: string | null;
+  document_id: number;
+  id: number;
+  relation_type: string;
+  source_requirement_id: number;
+  target_id: string;
   target_summary?: RequirementRelationTargetSummaryRead | null;
-  created_at: string;
+  target_type: string;
 }

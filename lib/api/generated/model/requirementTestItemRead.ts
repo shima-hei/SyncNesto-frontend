@@ -9,16 +9,16 @@
  * 双方から辿れる関連の表示情報。
  */
 export interface RequirementTestItemRead {
-  id: number;
-  requirement_id: number;
-  document_id: number;
-  requirement_code: string;
-  requirement_title: string;
-  item_id: string;
-  item_code: string;
-  item_content: string;
+  created_at: string;
   design_id: number;
   design_name: string;
+  document_id: number;
+  id: number;
+  item_code: string;
+  item_content: string;
   item_deleted: boolean;
-  created_at: string;
+  item_id: string;
+  requirement_code: string;
+  requirement_id: number;
+  requirement_title: string;
 }

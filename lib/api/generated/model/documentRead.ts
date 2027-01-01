@@ -9,13 +9,13 @@
  * 現在の本文と更新者。
  */
 export interface DocumentRead {
+  body: string;
+  created_at: string;
+  created_by: number;
   id: number;
   project_id: number;
   title: string;
-  body: string;
-  version: number;
-  created_by: number;
-  updated_by: number;
-  created_at: string;
   updated_at: string;
+  updated_by: number;
+  version: number;
 }

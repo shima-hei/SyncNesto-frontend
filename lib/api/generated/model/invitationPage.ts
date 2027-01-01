@@ -11,7 +11,7 @@ import type { InvitationRead } from "./invitationRead";
  */
 export interface InvitationPage {
   items: InvitationRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

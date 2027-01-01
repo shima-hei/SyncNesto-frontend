@@ -15,29 +15,29 @@ import type { SpecificationRule } from "./specificationRule";
  * 設計段階のAPI契約。外部へのAPI実行は行わない。
  */
 export interface ApiSpecification {
-  type?: "api";
-  collection_id?: string | null;
-  operation?: ApiSpecificationOperation;
-  provisional?: boolean;
-  superseded_by_id?: number | null;
-  detail_confirmed?: boolean;
-  /** @maxItems 100 */
-  mappings?: DesignMapping[];
-  /** @maxItems 100 */
-  processing_steps?: ProcessingStep[];
-  method?: ApiSpecificationMethod;
-  /** @maxLength 1000 */
-  path?: string;
   /** @maxLength 5000 */
   authentication?: string;
   /** @maxLength 5000 */
   authorization?: string;
+  collection_id?: string | null;
+  detail_confirmed?: boolean;
+  /** @maxItems 100 */
+  mappings?: DesignMapping[];
+  method?: ApiSpecificationMethod;
+  /** @maxLength 20000 */
+  notes?: string;
+  operation?: ApiSpecificationOperation;
+  /** @maxLength 1000 */
+  path?: string;
+  /** @maxItems 100 */
+  processing_steps?: ProcessingStep[];
+  provisional?: boolean;
   /** @maxItems 200 */
   request_fields?: SpecificationField[];
   /** @maxItems 200 */
   response_fields?: SpecificationField[];
   /** @maxItems 100 */
   responses?: SpecificationRule[];
-  /** @maxLength 20000 */
-  notes?: string;
+  superseded_by_id?: number | null;
+  type?: "api";
 }

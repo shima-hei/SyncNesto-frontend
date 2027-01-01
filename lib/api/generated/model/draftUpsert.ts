@@ -10,10 +10,10 @@ import type { DraftUpsertContent } from "./draftUpsertContent";
  * 下書き作成・更新リクエストschema。
  */
 export interface DraftUpsert {
-  resource_type: string;
-  resource_id?: number | null;
-  project_id?: number | null;
-  schema_version?: number;
   content: DraftUpsertContent;
+  project_id?: number | null;
+  resource_id?: number | null;
+  resource_type: string;
+  schema_version?: number;
   version?: number | null;
 }

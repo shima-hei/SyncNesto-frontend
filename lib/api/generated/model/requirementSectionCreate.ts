@@ -9,9 +9,9 @@
  * 要件定義セクション作成リクエストで受け取るschema。
  */
 export interface RequirementSectionCreate {
-  title: string;
-  section_type: string;
   content?: string | null;
+  section_type: string;
   sort_order?: number;
   status?: string;
+  title: string;
 }

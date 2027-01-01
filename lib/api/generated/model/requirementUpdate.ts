@@ -9,20 +9,20 @@
  * 要件更新リクエストで受け取るschema。
  */
 export interface RequirementUpdate {
-  version: number;
-  section_id?: number | null;
-  requirement_type?: string | null;
-  category?: string | null;
-  title?: string | null;
-  description?: string | null;
-  rationale?: string | null;
   acceptance_criteria?: string | null;
-  priority?: string | null;
-  status?: string | null;
-  source?: string | null;
-  owner_id?: number | null;
-  approved_by?: number | null;
   approved_at?: string | null;
+  approved_by?: number | null;
+  category?: string | null;
   change_summary?: string | null;
+  description?: string | null;
+  owner_id?: number | null;
+  priority?: string | null;
+  rationale?: string | null;
   reason?: string | null;
+  requirement_type?: string | null;
+  section_id?: number | null;
+  source?: string | null;
+  status?: string | null;
+  title?: string | null;
+  version: number;
 }

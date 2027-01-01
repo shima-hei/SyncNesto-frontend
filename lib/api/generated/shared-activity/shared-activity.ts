@@ -88,7 +88,12 @@ export const listGuestActivitySharedActivityGet = async (
 export const getListGuestActivitySharedActivityGetQueryKey = (
   params?: ListGuestActivitySharedActivityGetParams,
 ) => {
-  return [`/shared/activity`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/shared/activity`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListGuestActivitySharedActivityGetQueryOptions = <
@@ -122,7 +127,13 @@ export const getListGuestActivitySharedActivityGetQueryOptions = <
     Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListGuestActivitySharedActivityGetQueryResult = NonNullable<
@@ -160,7 +171,11 @@ export function useListGuestActivitySharedActivityGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+    TError
+  >;
 };
 /**
  * 現在閲覧できる通知を返す。コメント通知に絞り込める。
@@ -191,7 +206,11 @@ export function useListGuestActivitySharedActivityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+    TError
+  >;
 };
 /**
  * 現在閲覧できる通知を返す。コメント通知に絞り込める。
@@ -214,7 +233,11 @@ export function useListGuestActivitySharedActivityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+    TError
+  >;
 };
 /**
  * 現在閲覧できる通知を返す。コメント通知に絞り込める。
@@ -237,7 +260,11 @@ export function useListGuestActivitySharedActivityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListGuestActivitySharedActivityGetQueryOptions(
     params,
@@ -247,7 +274,13 @@ export function useListGuestActivitySharedActivityGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

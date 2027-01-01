@@ -10,25 +10,25 @@ import type { ScreenTransitionInput } from "./screenTransitionInput";
 import type { SpecificationUpdate } from "./specificationUpdate";
 
 export interface RelatedDraftCreate {
+  api?: ApiSpecification | null;
+  assignee_id?: number | null;
+  create_transition_event?: boolean;
+  event_id?: string | null;
+  field_id?: string | null;
+  /** @maxItems 40 */
+  group_ids?: string[];
+  kind: RelatedDraftCreateKind;
   request_id: string;
+  source: SpecificationUpdate;
   /** @exclusiveMinimum 0 */
   source_id: number;
-  source: SpecificationUpdate;
+  step_id?: string | null;
+  /** @maxLength 10000 */
+  summary?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 10000 */
-  summary?: string;
-  assignee_id?: number | null;
-  /** @maxItems 40 */
-  group_ids?: string[];
-  kind: RelatedDraftCreateKind;
-  event_id?: string | null;
-  step_id?: string | null;
-  field_id?: string | null;
-  api?: ApiSpecification | null;
   transition?: ScreenTransitionInput | null;
-  create_transition_event?: boolean;
 }

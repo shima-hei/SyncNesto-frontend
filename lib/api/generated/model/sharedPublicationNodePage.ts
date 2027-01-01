@@ -11,10 +11,10 @@ import type { SharedPublicationNodePageProjectionVersion } from "./sharedPublica
  * 本文ページにも本人/sessionの認可revisionを付ける。
  */
 export interface SharedPublicationNodePage {
-  publication_id: string;
-  projection_version: SharedPublicationNodePageProjectionVersion;
-  items: PublicationNodeRead[];
-  total: number;
-  next_cursor: string | null;
   authorization_revision: string;
+  items: PublicationNodeRead[];
+  next_cursor: string | null;
+  projection_version: SharedPublicationNodePageProjectionVersion;
+  publication_id: string;
+  total: number;
 }

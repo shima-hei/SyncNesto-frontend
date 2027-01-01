@@ -14,12 +14,12 @@ import type { PasskeyUser } from "./passkeyUser";
  * ブラウザへ渡すWebAuthn登録契約。
  */
 export interface MfaRegistrationOptions {
-  challenge: string;
-  rp: PasskeyRp;
-  user: PasskeyUser;
-  pubKeyCredParams: PasskeyAlgorithm[];
-  timeout?: number;
   attestation?: "none";
   authenticatorSelection: PasskeySelection;
+  challenge: string;
   excludeCredentials?: PasskeyDescriptor[];
+  pubKeyCredParams: PasskeyAlgorithm[];
+  rp: PasskeyRp;
+  timeout?: number;
+  user: PasskeyUser;
 }

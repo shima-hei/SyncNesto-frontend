@@ -11,7 +11,7 @@ import type { SharedNotificationRead } from "./sharedNotificationRead";
  */
 export interface SharedNotificationPage {
   items: SharedNotificationRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

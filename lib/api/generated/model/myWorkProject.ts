@@ -9,8 +9,8 @@
  * 絞り込みに使う参加案件。countは種類によらない件数。
  */
 export interface MyWorkProject {
+  can_add_todo: boolean;
+  count: number;
   id: number;
   name: string;
-  count: number;
-  can_add_todo: boolean;
 }

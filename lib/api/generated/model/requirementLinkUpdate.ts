@@ -9,8 +9,8 @@
  * 要件リンク更新リクエストで受け取るschema。
  */
 export interface RequirementLinkUpdate {
-  linked_type?: string | null;
   linked_id?: string | null;
+  linked_type?: string | null;
   linked_url?: string | null;
   status?: string | null;
 }

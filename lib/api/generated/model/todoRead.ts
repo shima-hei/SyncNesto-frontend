@@ -11,19 +11,19 @@ import type { TodoLinkRead } from "./todoLinkRead";
  * ToDoの1行。
  */
 export interface TodoRead {
+  assignee: QaUserRead | null;
+  completed_at: string | null;
+  completed_by: QaUserRead | null;
+  created_at: string;
+  created_by: QaUserRead | null;
+  due_date: string | null;
   id: number;
+  is_done: boolean;
+  is_overdue: boolean;
+  links: TodoLinkRead[];
+  note: string | null;
   project_id: number;
   title: string;
-  assignee: QaUserRead | null;
-  due_date: string | null;
-  is_overdue: boolean;
-  note: string | null;
-  is_done: boolean;
-  completed_by: QaUserRead | null;
-  completed_at: string | null;
-  links: TodoLinkRead[];
-  created_by: QaUserRead | null;
-  version: number;
-  created_at: string;
   updated_at: string;
+  version: number;
 }

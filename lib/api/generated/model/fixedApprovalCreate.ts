@@ -10,17 +10,17 @@ import type { ApprovalExceptionInput } from "./approvalExceptionInput";
  * 確認結果と再送IDを付けて申請する。
  */
 export interface FixedApprovalCreate {
-  release_id: string;
-  target_node_id: string;
-  preservation_id?: string | null;
-  attachments_none?: boolean;
   /** @exclusiveMinimum 0 */
   approver_id: number;
-  legacy_import_id?: string | null;
-  request_note?: string | null;
+  attachments_none?: boolean;
   /** @maxItems 1000 */
   exceptions?: ApprovalExceptionInput[];
-  request_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_preview_digest: string;
+  legacy_import_id?: string | null;
+  preservation_id?: string | null;
+  release_id: string;
+  request_id: string;
+  request_note?: string | null;
+  target_node_id: string;
 }

@@ -14,15 +14,15 @@ import type { MyWorkProject } from "./myWorkProject";
  * 本人が対応する作業のページ。totalはすべての絞り込みを反映する。
  */
 export interface MyWorkRead {
-  today: string;
-  timezone: string;
-  projects: MyWorkProject[];
-  kind_counts: MyWorkKindCounts;
-  group_counts: MyWorkGroupCounts;
   due_counts: HomeDueCounts;
-  waiting_total: number;
+  group_counts: MyWorkGroupCounts;
   items: MyWorkItem[];
-  total: number;
+  kind_counts: MyWorkKindCounts;
   page: number;
   page_size: number;
+  projects: MyWorkProject[];
+  timezone: string;
+  today: string;
+  total: number;
+  waiting_total: number;
 }

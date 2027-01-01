@@ -10,8 +10,8 @@ import type { PublicationPreviewRequestProjectionVersion } from "./publicationPr
  * 既存の封印済み固定版とready保全構成だけを指定する。
  */
 export interface PublicationPreviewRequest {
-  release_id: string;
   preservation_id?: string | null;
   projection_version?: PublicationPreviewRequestProjectionVersion;
+  release_id: string;
   request_id: string;
 }

@@ -9,7 +9,7 @@
  * 端末内の本人確認とdiscoverable credentialを必須にする。
  */
 export interface PasskeySelection {
+  requireResidentKey?: boolean;
   residentKey?: "required";
   userVerification?: "required";
-  requireResidentKey?: boolean;
 }

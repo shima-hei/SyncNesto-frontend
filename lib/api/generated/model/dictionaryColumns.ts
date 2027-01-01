@@ -11,7 +11,7 @@ import type { DatabaseColumn } from "./databaseColumn";
  */
 export interface DictionaryColumns {
   columns: DatabaseColumn[];
-  primary_keys: string[];
   foreign_keys: string[];
   not_null: string[];
+  primary_keys: string[];
 }

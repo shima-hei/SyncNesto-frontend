@@ -7,13 +7,13 @@
 import type { SmartLinkPerson } from "./smartLinkPerson";
 
 export interface SmartLinkPreview {
-  status?: string | null;
-  priority?: string | null;
-  requirement_type?: string | null;
+  actual_result?: string | null;
   assignee?: SmartLinkPerson | null;
   due_date?: string | null;
-  updated_at?: string | null;
   file_type?: string | null;
+  priority?: string | null;
+  requirement_type?: string | null;
+  status?: string | null;
   test_item_count?: number | null;
-  actual_result?: string | null;
+  updated_at?: string | null;
 }

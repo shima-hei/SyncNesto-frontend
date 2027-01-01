@@ -12,13 +12,13 @@ import type { SharedCommentFileRead } from "./sharedCommentFileRead";
  * 作成者の内部識別子を含めない共有本文。
  */
 export interface SharedPublicationCommentRead {
-  id: string;
-  parent_id: string | null;
-  node_id: string | null;
   anchor?: RequirementReviewAnchor | null;
-  body: string;
-  author_label: string;
-  created_at: string;
   attachments?: SharedCommentFileRead[];
+  author_label: string;
+  body: string;
+  created_at: string;
+  id: string;
   mentions?: CommentMentionText[];
+  node_id: string | null;
+  parent_id: string | null;
 }

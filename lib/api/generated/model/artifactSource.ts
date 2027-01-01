@@ -10,9 +10,9 @@ import type { ArtifactSourceKind } from "./artifactSourceKind";
  * サーバー側で内容と所属を確認する元対象。
  */
 export interface ArtifactSource {
-  kind: ArtifactSourceKind;
   /** @exclusiveMinimum 0 */
   id: number;
+  kind: ArtifactSourceKind;
   /** @exclusiveMinimum 0 */
   version: number;
 }

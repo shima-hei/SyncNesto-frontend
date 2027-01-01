@@ -10,7 +10,7 @@
  */
 export interface RequirementDocumentExportCreate {
   format?: string;
-  include_comments?: boolean;
   include_change_logs?: boolean;
+  include_comments?: boolean;
   section_ids?: number[] | null;
 }

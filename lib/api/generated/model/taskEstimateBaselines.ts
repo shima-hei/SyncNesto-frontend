@@ -9,6 +9,6 @@ import type { TaskEstimateBaselineRead } from "./taskEstimateBaselineRead";
 export interface TaskEstimateBaselines {
   current: TaskEstimateBaselineRead | null;
   items: TaskEstimateBaselineRead[];
-  total: number;
   page: number;
+  total: number;
 }

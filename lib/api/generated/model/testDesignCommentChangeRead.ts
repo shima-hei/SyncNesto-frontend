@@ -11,11 +11,11 @@ import type { TestDesignCommentChangeReadOldValue } from "./testDesignCommentCha
  * コメント変更履歴。
  */
 export interface TestDesignCommentChangeRead {
-  id: number;
-  comment_id: number;
-  actor_id: number;
   action: string;
-  old_value: TestDesignCommentChangeReadOldValue;
-  new_value: TestDesignCommentChangeReadNewValue;
+  actor_id: number;
+  comment_id: number;
   created_at: string;
+  id: number;
+  new_value: TestDesignCommentChangeReadNewValue;
+  old_value: TestDesignCommentChangeReadOldValue;
 }

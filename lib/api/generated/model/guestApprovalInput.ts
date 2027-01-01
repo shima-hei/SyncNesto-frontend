@@ -11,12 +11,12 @@ import type { PublicationShareInput } from "./publicationShareInput";
  * 現在許可済みの相手と、相手に示す依頼文・例外。
  */
 export interface GuestApprovalInput {
-  publication_id: string;
-  target_node_id: string;
-  grant_id?: string | null;
-  sharing?: PublicationShareInput | null;
-  request_note?: string | null;
   decision_expires_at?: string | null;
   /** @maxItems 1000 */
   exceptions?: ApprovalExceptionInput[];
+  grant_id?: string | null;
+  publication_id: string;
+  request_note?: string | null;
+  sharing?: PublicationShareInput | null;
+  target_node_id: string;
 }

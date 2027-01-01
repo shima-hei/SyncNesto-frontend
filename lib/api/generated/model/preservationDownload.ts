@@ -9,6 +9,6 @@
  * 認可後に発行する、保存しない短期URL。
  */
 export interface PreservationDownload {
-  url: string;
   expires_in: number;
+  url: string;
 }

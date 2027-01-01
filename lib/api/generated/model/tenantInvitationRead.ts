@@ -14,14 +14,14 @@ import type { TenantInvitationReadStatus } from "./tenantInvitationReadStatus";
  * skippedは、メールを送らず直ちに登録する体験デモを表す。
  */
 export interface TenantInvitationRead {
-  id: string;
-  email: string;
-  display_name: string;
+  created_at: string;
   department: string | null;
+  display_name: string;
+  email: string;
+  email_delivery: TenantInvitationReadEmailDelivery;
+  expires_at: string;
+  id: string;
   position: string | null;
   role_key: TenantInvitationReadRoleKey;
   status: TenantInvitationReadStatus;
-  email_delivery: TenantInvitationReadEmailDelivery;
-  expires_at: string;
-  created_at: string;
 }

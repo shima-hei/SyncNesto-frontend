@@ -9,7 +9,7 @@
  * 要件関連の関連先表示に使う軽量schema。
  */
 export interface RequirementRelationTargetSummaryRead {
-  id: string;
   code?: string | null;
+  id: string;
   title: string;
 }

@@ -10,7 +10,7 @@ import type { DocumentPreviewQuote } from "./documentPreviewQuote";
  * 最新版の本文上で引用だけを更新する。
  */
 export interface RequirementTargetCommentReanchor {
+  anchor: DocumentPreviewQuote;
   /** @exclusiveMinimum 0 */
   version: number;
-  anchor: DocumentPreviewQuote;
 }

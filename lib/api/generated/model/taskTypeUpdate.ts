@@ -9,6 +9,7 @@
  * 現在版を指定して名前と表示状態を保存する。
  */
 export interface TaskTypeUpdate {
+  is_active: boolean;
   /**
    * @minLength 1
    * @maxLength 80
@@ -16,5 +17,4 @@ export interface TaskTypeUpdate {
   name: string;
   /** @minimum 1 */
   version: number;
-  is_active: boolean;
 }

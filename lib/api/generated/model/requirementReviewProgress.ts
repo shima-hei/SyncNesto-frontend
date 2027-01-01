@@ -11,13 +11,13 @@ import type { RequirementReviewProgressParticipantStatus } from "./requirementRe
  * 担当者の現在の確認状況と画面に載せる要件の状態。
  */
 export interface RequirementReviewProgress {
-  version: number;
-  can_respond: boolean;
   can_discuss: boolean;
+  can_respond: boolean;
+  changes_requested_count: number;
+  confirmed_count: number;
+  items?: RequirementReviewItemState[];
+  open_correction_count: number;
   participant_status: RequirementReviewProgressParticipantStatus;
   requirement_count: number;
-  confirmed_count: number;
-  changes_requested_count: number;
-  open_correction_count: number;
-  items?: RequirementReviewItemState[];
+  version: number;
 }

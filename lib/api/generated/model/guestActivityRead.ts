@@ -7,14 +7,14 @@
 import type { GuestActivityReadKind } from "./guestActivityReadKind";
 
 export interface GuestActivityRead {
-  id: string;
-  kind: GuestActivityReadKind;
-  title: string;
-  publication_id: string | null;
-  participation_id?: string | null;
-  qa_item_id?: number | null;
-  thread_id: string | null;
   created_at: string;
   expires_at: string;
+  id: string;
+  kind: GuestActivityReadKind;
+  participation_id?: string | null;
+  publication_id: string | null;
+  qa_item_id?: number | null;
   read_at: string | null;
+  thread_id: string | null;
+  title: string;
 }

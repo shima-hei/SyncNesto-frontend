@@ -11,7 +11,7 @@ import type { GuestApprovalCandidate } from "./guestApprovalCandidate";
  */
 export interface GuestApprovalCandidates {
   items: GuestApprovalCandidate[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

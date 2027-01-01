@@ -10,7 +10,7 @@ import type { TodoRead } from "./todoRead";
  * 作成したタスクと完了にしたToDo。
  */
 export interface TodoPromoted {
-  task_id: number;
   task_code: string;
+  task_id: number;
   todo: TodoRead;
 }

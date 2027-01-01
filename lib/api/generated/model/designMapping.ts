@@ -10,11 +10,12 @@ import type { DesignMappingMeaning } from "./designMappingMeaning";
  * 設計間の項目を不変ID入りのパスで対応付ける。
  */
 export interface DesignMapping {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
   /** @maxLength 5000 */
   description?: string;
+  id?: string;
+  meaning?: DesignMappingMeaning;
+  /** @maxLength 200 */
+  name?: string;
   /**
    * @minLength 1
    * @maxLength 280
@@ -27,5 +28,4 @@ export interface DesignMapping {
    * @maxLength 280
    */
   target_path: string;
-  meaning?: DesignMappingMeaning;
 }

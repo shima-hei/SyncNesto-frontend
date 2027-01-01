@@ -9,6 +9,6 @@
  * 要件定義書出力レスポンスschema。
  */
 export interface RequirementDocumentExportRead {
-  format: string;
   content: string;
+  format: string;
 }

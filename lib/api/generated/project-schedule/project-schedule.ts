@@ -42,7 +42,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -56,11 +62,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -89,6 +97,1329 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/gantt/assumptions`;
+};
+
+/**
+ * @summary List Assumptions
+ */
+export const listAssumptionsProjectsProjectIdGanttAssumptionsGet = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<ScheduleAssumptionRead[]> => {
+  return apiClient<ScheduleAssumptionRead[]>(
+    getListAssumptionsProjectsProjectIdGanttAssumptionsGetUrl(projectId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryKey = (
+  projectId: number,
+) => {
+  const queryKey = [`/projects/${projectId}/gantt/assumptions`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryKey(projectId);
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+      >
+    > = ({ signal }) =>
+      listAssumptionsProjectsProjectIdGanttAssumptionsGet(projectId, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >
+  >;
+export type ListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Assumptions */
+export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
+  TData = Awaited<
+    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Assumptions */
+export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
+  TData = Awaited<
+    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Assumptions */
+export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
+  TData = Awaited<
+    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    TError
+  >;
+};
+/** @summary List Assumptions */
+export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
+  TData = Awaited<
+    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/gantt/assumptions`;
+};
+
+/**
+ * @summary Create Assumption
+ */
+export const createAssumptionProjectsProjectIdGanttAssumptionsPost = async (
+  projectId: number,
+  scheduleAssumptionInput: ScheduleAssumptionInput,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<ScheduleAssumptionRead> => {
+  return apiClient<ScheduleAssumptionRead>(
+    getCreateAssumptionProjectsProjectIdGanttAssumptionsPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(scheduleAssumptionInput),
+    },
+  );
+};
+
+export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationKey =
+  () => ["createAssumptionProjectsProjectIdGanttAssumptionsPost"] as const;
+
+export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+      >,
+      TError,
+      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+    >,
+    TError,
+    CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+      >,
+      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createAssumptionProjectsProjectIdGanttAssumptionsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+    >
+  >;
+export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationBody =
+  BodyType<ScheduleAssumptionInput>;
+export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables =
+  { projectId: number; data: BodyType<ScheduleAssumptionInput> };
+
+/** @summary Create Assumption */
+export const useCreateAssumptionProjectsProjectIdGanttAssumptionsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+      >,
+      TError,
+      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
+  >,
+  TError,
+  CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteUrl =
+  (
+    projectId: number,
+    assumptionId: number,
+    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/gantt/assumptions/${assumptionId}?${stringifiedParams}`
+      : `/projects/${projectId}/gantt/assumptions/${assumptionId}`;
+  };
+
+/**
+ * @summary Delete Assumption
+ */
+export const deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete =
+  async (
+    projectId: number,
+    assumptionId: number,
+    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteUrl(
+        projectId,
+        assumptionId,
+        params,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationKey =
+  () =>
+    [
+      "deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete",
+    ] as const;
+
+export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+        >
+      >,
+      TError,
+      DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+      >
+    >,
+    TError,
+    DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+        >
+      >,
+      DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, assumptionId, params } = props ?? {};
+
+      return deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete(
+        projectId,
+        assumptionId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+      >
+    >
+  >;
+
+export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables =
+  {
+    projectId: number;
+    assumptionId: number;
+    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams;
+  };
+
+/** @summary Delete Assumption */
+export const useDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+          >
+        >,
+        TError,
+        DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
+      >
+    >,
+    TError,
+    DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutUrl =
+  (projectId: number, assumptionId: number) => {
+    return `/projects/${projectId}/gantt/assumptions/${assumptionId}`;
+  };
+
+/**
+ * @summary Update Assumption
+ */
+export const updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut =
+  async (
+    projectId: number,
+    assumptionId: number,
+    scheduleAssumptionUpdate: ScheduleAssumptionUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScheduleAssumptionRead> => {
+    return apiClient<ScheduleAssumptionRead>(
+      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutUrl(
+        projectId,
+        assumptionId,
+      ),
+      {
+        ...options,
+        method: "PUT",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(scheduleAssumptionUpdate),
+      },
+    );
+  };
+
+export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationKey =
+  () =>
+    [
+      "updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut",
+    ] as const;
+
+export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+        >
+      >,
+      TError,
+      UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+      >
+    >,
+    TError,
+    UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+        >
+      >,
+      UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables
+    > = (props) => {
+      const { projectId, assumptionId, data } = props ?? {};
+
+      return updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut(
+        projectId,
+        assumptionId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+      >
+    >
+  >;
+export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationBody =
+  BodyType<ScheduleAssumptionUpdate>;
+export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables =
+  {
+    projectId: number;
+    assumptionId: number;
+    data: BodyType<ScheduleAssumptionUpdate>;
+  };
+
+/** @summary Update Assumption */
+export const useUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+          >
+        >,
+        TError,
+        UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
+      >
+    >,
+    TError,
+    UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListEventsProjectsProjectIdGanttEventsGetUrl = (
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/gantt/events?${stringifiedParams}`
+    : `/projects/${projectId}/gantt/events`;
+};
+
+/**
+ * @summary List Events
+ */
+export const listEventsProjectsProjectIdGanttEventsGet = async (
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CalendarEventRead[]> => {
+  return apiClient<CalendarEventRead[]>(
+    getListEventsProjectsProjectIdGanttEventsGetUrl(projectId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListEventsProjectsProjectIdGanttEventsGetQueryKey = (
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/gantt/events`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListEventsProjectsProjectIdGanttEventsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListEventsProjectsProjectIdGanttEventsGetQueryKey(projectId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
+  > = ({ signal }) =>
+    listEventsProjectsProjectIdGanttEventsGet(projectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListEventsProjectsProjectIdGanttEventsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
+>;
+export type ListEventsProjectsProjectIdGanttEventsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Events */
+export function useListEventsProjectsProjectIdGanttEventsGet<
+  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: undefined | ListEventsProjectsProjectIdGanttEventsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    TError
+  >;
+};
+/** @summary List Events */
+export function useListEventsProjectsProjectIdGanttEventsGet<
+  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    TError
+  >;
+};
+/** @summary List Events */
+export function useListEventsProjectsProjectIdGanttEventsGet<
+  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    TError
+  >;
+};
+/** @summary List Events */
+export function useListEventsProjectsProjectIdGanttEventsGet<
+  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getListEventsProjectsProjectIdGanttEventsGetQueryOptions(
+    projectId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateEventProjectsProjectIdGanttEventsPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/gantt/events`;
+};
+
+/**
+ * @summary Create Event
+ */
+export const createEventProjectsProjectIdGanttEventsPost = async (
+  projectId: number,
+  calendarEventInput: CalendarEventInput,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CalendarEventRead> => {
+  return apiClient<CalendarEventRead>(
+    getCreateEventProjectsProjectIdGanttEventsPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(calendarEventInput),
+    },
+  );
+};
+
+export const getCreateEventProjectsProjectIdGanttEventsPostMutationKey = () =>
+  ["createEventProjectsProjectIdGanttEventsPost"] as const;
+
+export const getCreateEventProjectsProjectIdGanttEventsPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
+    TError,
+    CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
+  TError,
+  CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
+  TContext
+> => {
+  const mutationKey =
+    getCreateEventProjectsProjectIdGanttEventsPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
+    CreateEventProjectsProjectIdGanttEventsPostMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return createEventProjectsProjectIdGanttEventsPost(
+      projectId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEventProjectsProjectIdGanttEventsPostMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>
+  >;
+export type CreateEventProjectsProjectIdGanttEventsPostMutationBody =
+  BodyType<CalendarEventInput>;
+export type CreateEventProjectsProjectIdGanttEventsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateEventProjectsProjectIdGanttEventsPostMutationVariables = {
+  projectId: number;
+  data: BodyType<CalendarEventInput>;
+};
+
+/** @summary Create Event */
+export const useCreateEventProjectsProjectIdGanttEventsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
+      TError,
+      CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
+  TError,
+  CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateEventProjectsProjectIdGanttEventsPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteUrl = (
+  projectId: number,
+  eventId: number,
+  params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/gantt/events/${eventId}?${stringifiedParams}`
+    : `/projects/${projectId}/gantt/events/${eventId}`;
+};
+
+/**
+ * @summary Delete Event
+ */
+export const deleteEventProjectsProjectIdGanttEventsEventIdDelete = async (
+  projectId: number,
+  eventId: number,
+  params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteUrl(
+      projectId,
+      eventId,
+      params,
+    ),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationKey =
+  () => ["deleteEventProjectsProjectIdGanttEventsEventIdDelete"] as const;
+
+export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+      >,
+      TError,
+      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+    >,
+    TError,
+    DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+      >,
+      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, eventId, params } = props ?? {};
+
+      return deleteEventProjectsProjectIdGanttEventsEventIdDelete(
+        projectId,
+        eventId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+    >
+  >;
+
+export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables =
+  {
+    projectId: number;
+    eventId: number;
+    params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams;
+  };
+
+/** @summary Delete Event */
+export const useDeleteEventProjectsProjectIdGanttEventsEventIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+      >,
+      TError,
+      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
+  >,
+  TError,
+  DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutUrl = (
+  projectId: number,
+  eventId: number,
+) => {
+  return `/projects/${projectId}/gantt/events/${eventId}`;
+};
+
+/**
+ * @summary Update Event
+ */
+export const updateEventProjectsProjectIdGanttEventsEventIdPut = async (
+  projectId: number,
+  eventId: number,
+  calendarEventUpdate: CalendarEventUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CalendarEventRead> => {
+  return apiClient<CalendarEventRead>(
+    getUpdateEventProjectsProjectIdGanttEventsEventIdPutUrl(projectId, eventId),
+    {
+      ...options,
+      method: "PUT",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(calendarEventUpdate),
+    },
+  );
+};
+
+export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationKey =
+  () => ["updateEventProjectsProjectIdGanttEventsEventIdPut"] as const;
+
+export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
+      >,
+      TError,
+      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
+    >,
+    TError,
+    UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
+      >,
+      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables
+    > = (props) => {
+      const { projectId, eventId, data } = props ?? {};
+
+      return updateEventProjectsProjectIdGanttEventsEventIdPut(
+        projectId,
+        eventId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
+    >
+  >;
+export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationBody =
+  BodyType<CalendarEventUpdate>;
+export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables =
+  { projectId: number; eventId: number; data: BodyType<CalendarEventUpdate> };
+
+/** @summary Update Event */
+export const useUpdateEventProjectsProjectIdGanttEventsEventIdPut = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
+      >,
+      TError,
+      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>>,
+  TError,
+  UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getUpdatePlanningBatchProjectsProjectIdGanttPlanningPatchUrl = (
   projectId: number,
 ) => {
@@ -349,1249 +1680,6 @@ export const usePreviewPlanningBatchProjectsProjectIdGanttPlanningPreviewPost =
   > => {
     return useMutation(
       getPreviewPlanningBatchProjectsProjectIdGanttPlanningPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListEventsProjectsProjectIdGanttEventsGetUrl = (
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/gantt/events?${stringifiedParams}`
-    : `/projects/${projectId}/gantt/events`;
-};
-
-/**
- * @summary List Events
- */
-export const listEventsProjectsProjectIdGanttEventsGet = async (
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<CalendarEventRead[]> => {
-  return apiClient<CalendarEventRead[]>(
-    getListEventsProjectsProjectIdGanttEventsGetUrl(projectId, params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListEventsProjectsProjectIdGanttEventsGetQueryKey = (
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-) => {
-  return [
-    `/projects/${projectId}/gantt/events`,
-    ...(params ? [params] : []),
-  ] as const;
-};
-
-export const getListEventsProjectsProjectIdGanttEventsGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getListEventsProjectsProjectIdGanttEventsGetQueryKey(projectId, params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
-  > = ({ signal }) =>
-    listEventsProjectsProjectIdGanttEventsGet(projectId, params, {
-      signal,
-      ...requestOptions,
-    });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListEventsProjectsProjectIdGanttEventsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
->;
-export type ListEventsProjectsProjectIdGanttEventsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Events */
-export function useListEventsProjectsProjectIdGanttEventsGet<
-  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: undefined | ListEventsProjectsProjectIdGanttEventsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Events */
-export function useListEventsProjectsProjectIdGanttEventsGet<
-  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-          TError,
-          Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Events */
-export function useListEventsProjectsProjectIdGanttEventsGet<
-  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Events */
-export function useListEventsProjectsProjectIdGanttEventsGet<
-  TData = Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListEventsProjectsProjectIdGanttEventsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listEventsProjectsProjectIdGanttEventsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getListEventsProjectsProjectIdGanttEventsGetQueryOptions(
-    projectId,
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateEventProjectsProjectIdGanttEventsPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/gantt/events`;
-};
-
-/**
- * @summary Create Event
- */
-export const createEventProjectsProjectIdGanttEventsPost = async (
-  projectId: number,
-  calendarEventInput: CalendarEventInput,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<CalendarEventRead> => {
-  return apiClient<CalendarEventRead>(
-    getCreateEventProjectsProjectIdGanttEventsPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(calendarEventInput),
-    },
-  );
-};
-
-export const getCreateEventProjectsProjectIdGanttEventsPostMutationKey = () =>
-  ["createEventProjectsProjectIdGanttEventsPost"] as const;
-
-export const getCreateEventProjectsProjectIdGanttEventsPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
-    TError,
-    CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
-  TError,
-  CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
-  TContext
-> => {
-  const mutationKey =
-    getCreateEventProjectsProjectIdGanttEventsPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
-    CreateEventProjectsProjectIdGanttEventsPostMutationVariables
-  > = (props) => {
-    const { projectId, data } = props ?? {};
-
-    return createEventProjectsProjectIdGanttEventsPost(
-      projectId,
-      data,
-      requestOptions,
-    );
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateEventProjectsProjectIdGanttEventsPostMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>
-  >;
-export type CreateEventProjectsProjectIdGanttEventsPostMutationBody =
-  BodyType<CalendarEventInput>;
-export type CreateEventProjectsProjectIdGanttEventsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateEventProjectsProjectIdGanttEventsPostMutationVariables = {
-  projectId: number;
-  data: BodyType<CalendarEventInput>;
-};
-
-/** @summary Create Event */
-export const useCreateEventProjectsProjectIdGanttEventsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
-      TError,
-      CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createEventProjectsProjectIdGanttEventsPost>>,
-  TError,
-  CreateEventProjectsProjectIdGanttEventsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateEventProjectsProjectIdGanttEventsPostMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutUrl = (
-  projectId: number,
-  eventId: number,
-) => {
-  return `/projects/${projectId}/gantt/events/${eventId}`;
-};
-
-/**
- * @summary Update Event
- */
-export const updateEventProjectsProjectIdGanttEventsEventIdPut = async (
-  projectId: number,
-  eventId: number,
-  calendarEventUpdate: CalendarEventUpdate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<CalendarEventRead> => {
-  return apiClient<CalendarEventRead>(
-    getUpdateEventProjectsProjectIdGanttEventsEventIdPutUrl(projectId, eventId),
-    {
-      ...options,
-      method: "PUT",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(calendarEventUpdate),
-    },
-  );
-};
-
-export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationKey =
-  () => ["updateEventProjectsProjectIdGanttEventsEventIdPut"] as const;
-
-export const getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
-      >,
-      TError,
-      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
-    >,
-    TError,
-    UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
-      >,
-      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables
-    > = (props) => {
-      const { projectId, eventId, data } = props ?? {};
-
-      return updateEventProjectsProjectIdGanttEventsEventIdPut(
-        projectId,
-        eventId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
-    >
-  >;
-export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationBody =
-  BodyType<CalendarEventUpdate>;
-export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables =
-  { projectId: number; eventId: number; data: BodyType<CalendarEventUpdate> };
-
-/** @summary Update Event */
-export const useUpdateEventProjectsProjectIdGanttEventsEventIdPut = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>
-      >,
-      TError,
-      UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateEventProjectsProjectIdGanttEventsEventIdPut>>,
-  TError,
-  UpdateEventProjectsProjectIdGanttEventsEventIdPutMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpdateEventProjectsProjectIdGanttEventsEventIdPutMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteUrl = (
-  projectId: number,
-  eventId: number,
-  params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/gantt/events/${eventId}?${stringifiedParams}`
-    : `/projects/${projectId}/gantt/events/${eventId}`;
-};
-
-/**
- * @summary Delete Event
- */
-export const deleteEventProjectsProjectIdGanttEventsEventIdDelete = async (
-  projectId: number,
-  eventId: number,
-  params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(
-    getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteUrl(
-      projectId,
-      eventId,
-      params,
-    ),
-    {
-      ...options,
-      method: "DELETE",
-    },
-  );
-};
-
-export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationKey =
-  () => ["deleteEventProjectsProjectIdGanttEventsEventIdDelete"] as const;
-
-export const getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-      >,
-      TError,
-      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-    >,
-    TError,
-    DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-      >,
-      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, eventId, params } = props ?? {};
-
-      return deleteEventProjectsProjectIdGanttEventsEventIdDelete(
-        projectId,
-        eventId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-    >
-  >;
-
-export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables =
-  {
-    projectId: number;
-    eventId: number;
-    params: DeleteEventProjectsProjectIdGanttEventsEventIdDeleteParams;
-  };
-
-/** @summary Delete Event */
-export const useDeleteEventProjectsProjectIdGanttEventsEventIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-      >,
-      TError,
-      DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof deleteEventProjectsProjectIdGanttEventsEventIdDelete>
-  >,
-  TError,
-  DeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteEventProjectsProjectIdGanttEventsEventIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/gantt/assumptions`;
-};
-
-/**
- * @summary List Assumptions
- */
-export const listAssumptionsProjectsProjectIdGanttAssumptionsGet = async (
-  projectId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ScheduleAssumptionRead[]> => {
-  return apiClient<ScheduleAssumptionRead[]>(
-    getListAssumptionsProjectsProjectIdGanttAssumptionsGetUrl(projectId),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryKey = (
-  projectId: number,
-) => {
-  return [`/projects/${projectId}/gantt/assumptions`] as const;
-};
-
-export const getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryKey(projectId);
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-      >
-    > = ({ signal }) =>
-      listAssumptionsProjectsProjectIdGanttAssumptionsGet(projectId, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-    >
-  >;
-export type ListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/** @summary List Assumptions */
-export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
-  TData = Awaited<
-    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Assumptions */
-export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
-  TData = Awaited<
-    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Assumptions */
-export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
-  TData = Awaited<
-    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/** @summary List Assumptions */
-export function useListAssumptionsProjectsProjectIdGanttAssumptionsGet<
-  TData = Awaited<
-    ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<typeof listAssumptionsProjectsProjectIdGanttAssumptionsGet>
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListAssumptionsProjectsProjectIdGanttAssumptionsGetQueryOptions(
-      projectId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/gantt/assumptions`;
-};
-
-/**
- * @summary Create Assumption
- */
-export const createAssumptionProjectsProjectIdGanttAssumptionsPost = async (
-  projectId: number,
-  scheduleAssumptionInput: ScheduleAssumptionInput,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<ScheduleAssumptionRead> => {
-  return apiClient<ScheduleAssumptionRead>(
-    getCreateAssumptionProjectsProjectIdGanttAssumptionsPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(scheduleAssumptionInput),
-    },
-  );
-};
-
-export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationKey =
-  () => ["createAssumptionProjectsProjectIdGanttAssumptionsPost"] as const;
-
-export const getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-      >,
-      TError,
-      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-    >,
-    TError,
-    CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-      >,
-      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createAssumptionProjectsProjectIdGanttAssumptionsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-    >
-  >;
-export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationBody =
-  BodyType<ScheduleAssumptionInput>;
-export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables =
-  { projectId: number; data: BodyType<ScheduleAssumptionInput> };
-
-/** @summary Create Assumption */
-export const useCreateAssumptionProjectsProjectIdGanttAssumptionsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-      >,
-      TError,
-      CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createAssumptionProjectsProjectIdGanttAssumptionsPost>
-  >,
-  TError,
-  CreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateAssumptionProjectsProjectIdGanttAssumptionsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutUrl =
-  (projectId: number, assumptionId: number) => {
-    return `/projects/${projectId}/gantt/assumptions/${assumptionId}`;
-  };
-
-/**
- * @summary Update Assumption
- */
-export const updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut =
-  async (
-    projectId: number,
-    assumptionId: number,
-    scheduleAssumptionUpdate: ScheduleAssumptionUpdate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<ScheduleAssumptionRead> => {
-    return apiClient<ScheduleAssumptionRead>(
-      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutUrl(
-        projectId,
-        assumptionId,
-      ),
-      {
-        ...options,
-        method: "PUT",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(scheduleAssumptionUpdate),
-      },
-    );
-  };
-
-export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationKey =
-  () =>
-    [
-      "updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut",
-    ] as const;
-
-export const getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-        >
-      >,
-      TError,
-      UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-      >
-    >,
-    TError,
-    UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-        >
-      >,
-      UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables
-    > = (props) => {
-      const { projectId, assumptionId, data } = props ?? {};
-
-      return updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut(
-        projectId,
-        assumptionId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-      >
-    >
-  >;
-export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationBody =
-  BodyType<ScheduleAssumptionUpdate>;
-export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables =
-  {
-    projectId: number;
-    assumptionId: number;
-    data: BodyType<ScheduleAssumptionUpdate>;
-  };
-
-/** @summary Update Assumption */
-export const useUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-          >
-        >,
-        TError,
-        UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof updateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPut
-      >
-    >,
-    TError,
-    UpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getUpdateAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdPutMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteUrl =
-  (
-    projectId: number,
-    assumptionId: number,
-    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/gantt/assumptions/${assumptionId}?${stringifiedParams}`
-      : `/projects/${projectId}/gantt/assumptions/${assumptionId}`;
-  };
-
-/**
- * @summary Delete Assumption
- */
-export const deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete =
-  async (
-    projectId: number,
-    assumptionId: number,
-    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteUrl(
-        projectId,
-        assumptionId,
-        params,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationKey =
-  () =>
-    [
-      "deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete",
-    ] as const;
-
-export const getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-        >
-      >,
-      TError,
-      DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-      >
-    >,
-    TError,
-    DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-        >
-      >,
-      DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables
-    > = (props) => {
-      const { projectId, assumptionId, params } = props ?? {};
-
-      return deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete(
-        projectId,
-        assumptionId,
-        params,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-      >
-    >
-  >;
-
-export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables =
-  {
-    projectId: number;
-    assumptionId: number;
-    params: DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteParams;
-  };
-
-/** @summary Delete Assumption */
-export const useDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-          >
-        >,
-        TError,
-        DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof deleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDelete
-      >
-    >,
-    TError,
-    DeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeleteAssumptionProjectsProjectIdGanttAssumptionsAssumptionIdDeleteMutationOptions(
         options,
       ),
       queryClient,

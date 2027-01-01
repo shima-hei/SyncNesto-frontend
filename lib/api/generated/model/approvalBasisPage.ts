@@ -11,9 +11,9 @@ import type { ApprovalBasisRead } from "./approvalBasisRead";
  * 全体hashに結び付けた要件別根拠のページ。
  */
 export interface ApprovalBasisPage {
-  items: ApprovalBasisRead[];
-  total: number;
   counts: ApprovalBasisPageCounts;
-  scope_digest: string;
+  items: ApprovalBasisRead[];
   next_cursor: string | null;
+  scope_digest: string;
+  total: number;
 }

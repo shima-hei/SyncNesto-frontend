@@ -10,8 +10,8 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * タスクコメント更新リクエストで受け取るschema。
  */
 export interface TaskCommentUpdate {
+  body: string;
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
   version: number;
-  body: string;
 }

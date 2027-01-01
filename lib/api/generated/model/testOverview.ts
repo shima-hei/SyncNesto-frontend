@@ -6,10 +6,10 @@
  */
 
 export interface TestOverview {
-  total: number;
   executed: number;
-  passed: number;
   failed: number;
-  not_run: number;
   failed_without_issue: number;
+  not_run: number;
+  passed: number;
+  total: number;
 }

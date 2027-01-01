@@ -11,15 +11,15 @@ import type { QaCommentPostAudience } from "./qaCommentPostAudience";
  * 画面からの投稿。MCPの入力には画像を含めない。
  */
 export interface QaCommentPost {
-  /** @maxItems 4 */
-  image_ids?: string[];
+  audience?: QaCommentPostAudience;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   body: string;
-  parent_comment_id?: number | null;
-  audience?: QaCommentPostAudience;
+  /** @maxItems 4 */
+  image_ids?: string[];
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
+  parent_comment_id?: number | null;
 }

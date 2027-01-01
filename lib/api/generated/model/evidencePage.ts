@@ -8,10 +8,10 @@ import type { EvidencePageState } from "./evidencePageState";
 import type { EvidenceSummary } from "./evidenceSummary";
 
 export interface EvidencePage {
-  enabled: boolean;
-  state: EvidencePageState;
   can_submit?: boolean;
   document_access_limited?: boolean;
+  enabled: boolean;
   items?: EvidenceSummary[];
   next_cursor?: string | null;
+  state: EvidencePageState;
 }

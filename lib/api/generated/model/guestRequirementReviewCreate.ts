@@ -10,14 +10,14 @@ import type { PublicationShareInput } from "./publicationShareInput";
  * 公開された版の選択範囲にレビューを依頼する。
  */
 export interface GuestRequirementReviewCreate {
-  publication_id: string;
-  target_node_id: string;
-  /** @maxItems 25 */
-  grant_ids?: string[];
-  sharing?: PublicationShareInput | null;
-  request_key: string;
+  due_on?: string | null;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_public_digest: string;
+  /** @maxItems 25 */
+  grant_ids?: string[];
   note?: string | null;
-  due_on?: string | null;
+  publication_id: string;
+  request_key: string;
+  sharing?: PublicationShareInput | null;
+  target_node_id: string;
 }

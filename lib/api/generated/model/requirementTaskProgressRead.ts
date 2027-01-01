@@ -9,8 +9,8 @@
  * 要件に紐づくタスク進捗読み取りschema。
  */
 export interface RequirementTaskProgressRead {
-  requirement_id: number;
-  task_count: number;
   progress_percent: number;
+  requirement_id: number;
   status: string;
+  task_count: number;
 }

@@ -7,7 +7,7 @@
 import type { ScheduleSourceKind } from "./scheduleSourceKind";
 
 export interface ScheduleSource {
-  kind: ScheduleSourceKind;
   /** @exclusiveMinimum 0 */
   id: number;
+  kind: ScheduleSourceKind;
 }

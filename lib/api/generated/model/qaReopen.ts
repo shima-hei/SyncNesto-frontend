@@ -9,6 +9,6 @@
  * 解決済み・取り下げを回答待ちへ戻す。
  */
 export interface QaReopen {
-  version: number;
   reason?: string | null;
+  version: number;
 }

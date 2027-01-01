@@ -9,9 +9,9 @@
  * Q&Aからタスクを起票する。省略時はQ&Aの件名・回答者・回答希望日を使う。
  */
 export interface QaTaskCreate {
-  version: number;
-  title?: string | null;
   assignee_id?: number | null;
   due_date?: string | null;
   task_type?: string;
+  title?: string | null;
+  version: number;
 }

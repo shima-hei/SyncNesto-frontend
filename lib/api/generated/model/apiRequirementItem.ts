@@ -10,21 +10,21 @@ import type { ApiRequirementItemDirection } from "./apiRequirementItemDirection"
  * 画面が渡す情報・受け取る情報。型とHTTP上の場所は任意。
  */
 export interface ApiRequirementItem {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
-  /** @maxLength 5000 */
-  description?: string;
-  direction: ApiRequirementItemDirection;
   /** @maxLength 1500 */
   binding?: string;
-  /** @maxItems 20 */
-  field_ids?: string[];
-  /** @maxLength 100 */
-  data_type?: string;
   /** @maxLength 300 */
   contract_path?: string;
   contract_version?: number | null;
+  /** @maxLength 100 */
+  data_type?: string;
+  /** @maxLength 5000 */
+  description?: string;
+  direction: ApiRequirementItemDirection;
+  /** @maxItems 20 */
+  field_ids?: string[];
+  id?: string;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxLength 2000 */
   transform?: string;
 }

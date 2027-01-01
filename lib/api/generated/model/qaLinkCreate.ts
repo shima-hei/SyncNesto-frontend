@@ -10,11 +10,11 @@ import type { QaLinkCreateKind } from "./qaLinkCreateKind";
  * スマートリンクと同じ参照形式で関連付ける。
  */
 export interface QaLinkCreate {
-  kind: QaLinkCreateKind;
+  container_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 36
    */
   id: string;
-  container_id?: number | null;
+  kind: QaLinkCreateKind;
 }

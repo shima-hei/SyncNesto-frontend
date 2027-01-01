@@ -9,9 +9,9 @@
  * 閲覧できるQ&Aの件数。ゲスト種別は顧客公開だけを数える。
  */
 export interface QaOverview {
-  total: number;
-  unresolved: number;
-  overdue: number;
   /** 未解決で「承認前に解決」が付く件数。ゲスト種別にはnull */
   blocks_approval: number | null;
+  overdue: number;
+  total: number;
+  unresolved: number;
 }

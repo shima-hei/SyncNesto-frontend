@@ -36,7 +36,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -50,11 +56,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -82,6 +90,280 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getListUsersUsersGetUrl = (params?: ListUsersUsersGetParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/users?${stringifiedParams}`
+    : `/users`;
+};
+
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export const listUsersUsersGet = async (
+  params?: ListUsersUsersGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<UserListResponse> => {
+  return apiClient<UserListResponse>(getListUsersUsersGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUsersUsersGetQueryKey = (
+  params?: ListUsersUsersGetParams,
+) => {
+  const queryKey = [`/users`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListUsersUsersGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListUsersUsersGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listUsersUsersGet>>
+  > = ({ signal }) => listUsersUsersGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
+};
+
+export type ListUsersUsersGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUsersUsersGet>>
+>;
+export type ListUsersUsersGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ListUsersUsersGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersUsersGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUsersUsersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listUsersUsersGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+};
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
+export function useListUsersUsersGet<
+  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ListUsersUsersGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUsersUsersGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getListUsersUsersGetQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getCreateUserUsersPostUrl = () => {
   return `/users`;
@@ -201,247 +483,112 @@ export const useCreateUserUsersPost = <
     queryClient,
   );
 };
-export const getListUsersUsersGetUrl = (params?: ListUsersUsersGetParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/users?${stringifiedParams}`
-    : `/users`;
+export const getDeleteUserUsersUserIdDeleteUrl = (userId: number) => {
+  return `/users/${userId}`;
 };
 
 /**
- * ユーザー一覧を取得する。
+ * ユーザーを論理削除する。
  *
  * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
+ * @summary Delete User
  */
-export const listUsersUsersGet = async (
-  params?: ListUsersUsersGetParams,
+export const deleteUserUsersUserIdDelete = async (
+  userId: number,
   options?: Parameters<typeof apiClient>[1],
-): Promise<UserListResponse> => {
-  return apiClient<UserListResponse>(getListUsersUsersGetUrl(params), {
+): Promise<void> => {
+  return apiClient<void>(getDeleteUserUsersUserIdDeleteUrl(userId), {
     ...options,
-    method: "GET",
+    method: "DELETE",
   });
 };
 
-export const getListUsersUsersGetQueryKey = (
-  params?: ListUsersUsersGetParams,
-) => {
-  return [`/users`, ...(params ? [params] : [])] as const;
-};
+export const getDeleteUserUsersUserIdDeleteMutationKey = () =>
+  ["deleteUserUsersUserIdDelete"] as const;
 
-export const getListUsersUsersGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+export const getDeleteUserUsersUserIdDeleteMutationOptions = <
   TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListUsersUsersGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listUsersUsersGet>>
-  > = ({ signal }) => listUsersUsersGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listUsersUsersGet>>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
     TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+    DeleteUserUsersUserIdDeleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+  TError,
+  DeleteUserUsersUserIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteUserUsersUserIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+    DeleteUserUsersUserIdDeleteMutationVariables
+  > = (props) => {
+    const { userId } = props ?? {};
+
+    return deleteUserUsersUserIdDelete(userId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
 };
 
-export type ListUsersUsersGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listUsersUsersGet>>
+export type DeleteUserUsersUserIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>
 >;
-export type ListUsersUsersGetQueryError = ErrorType<HTTPValidationError>;
+
+export type DeleteUserUsersUserIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteUserUsersUserIdDeleteMutationVariables = { userId: number };
 
 /**
- * ユーザー一覧を取得する。
+ * ユーザーを論理削除する。
  *
  * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
  *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
+ * @summary Delete User
  */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
+export const useDeleteUserUsersUserIdDelete = <
   TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
 >(
-  params: undefined | ListUsersUsersGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listUsersUsersGet>>,
-          TError,
-          Awaited<ReturnType<typeof listUsersUsersGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
   options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listUsersUsersGet>>,
-          TError,
-          Awaited<ReturnType<typeof listUsersUsersGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+      TError,
+      DeleteUserUsersUserIdDeleteMutationVariables,
+      TContext
     >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
+  TError,
+  DeleteUserUsersUserIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteUserUsersUserIdDeleteMutationOptions(options),
+    queryClient,
+  );
 };
-/**
- * ユーザー一覧を取得する。
- *
- * Args:
- *     page: ページ番号。
- *     page_size: 1ページあたりの件数。
- *     q: 検索キーワード。
- *     is_active: 有効状態の絞り込み。
- *     db: DBセッション。
- *
- * Returns:
- *     ユーザー一覧。
- * @summary List Users
- */
-export function useListUsersUsersGet<
-  TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: ListUsersUsersGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listUsersUsersGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getListUsersUsersGetQueryOptions(params, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getReadUserUsersUserIdGetUrl = (userId: number) => {
   return `/users/${userId}`;
 };
@@ -468,7 +615,12 @@ export const readUserUsersUserIdGet = async (
 };
 
 export const getReadUserUsersUserIdGetQueryKey = (userId: number) => {
-  return [`/users/${userId}`] as const;
+  const queryKey = [`/users/${userId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadUserUsersUserIdGetQueryOptions = <
@@ -506,7 +658,13 @@ export const getReadUserUsersUserIdGetQueryOptions = <
     Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadUserUsersUserIdGetQueryResult = NonNullable<
@@ -550,7 +708,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -588,7 +750,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -618,7 +784,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -648,14 +818,24 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadUserUsersUserIdGetQueryOptions(userId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -782,112 +962,6 @@ export const useUpdateUserUsersUserIdPatch = <
 > => {
   return useMutation(
     getUpdateUserUsersUserIdPatchMutationOptions(options),
-    queryClient,
-  );
-};
-export const getDeleteUserUsersUserIdDeleteUrl = (userId: number) => {
-  return `/users/${userId}`;
-};
-
-/**
- * ユーザーを論理削除する。
- *
- * Args:
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete User
- */
-export const deleteUserUsersUserIdDelete = async (
-  userId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getDeleteUserUsersUserIdDeleteUrl(userId), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteUserUsersUserIdDeleteMutationKey = () =>
-  ["deleteUserUsersUserIdDelete"] as const;
-
-export const getDeleteUserUsersUserIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-    TError,
-    DeleteUserUsersUserIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-  TError,
-  DeleteUserUsersUserIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteUserUsersUserIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-    DeleteUserUsersUserIdDeleteMutationVariables
-  > = (props) => {
-    const { userId } = props ?? {};
-
-    return deleteUserUsersUserIdDelete(userId, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteUserUsersUserIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>
->;
-
-export type DeleteUserUsersUserIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteUserUsersUserIdDeleteMutationVariables = { userId: number };
-
-/**
- * ユーザーを論理削除する。
- *
- * Args:
- *     user_id: 削除対象ユーザーID。
- *     current_user: 認可済みユーザー。
- *     db: DBセッション。
- * @summary Delete User
- */
-export const useDeleteUserUsersUserIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-      TError,
-      DeleteUserUsersUserIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteUserUsersUserIdDelete>>,
-  TError,
-  DeleteUserUsersUserIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteUserUsersUserIdDeleteMutationOptions(options),
     queryClient,
   );
 };

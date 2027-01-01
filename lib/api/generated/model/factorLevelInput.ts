@@ -9,13 +9,13 @@
  * 水準。
  */
 export interface FactorLevelInput {
-  id: string;
-  /** @minimum 0 */
-  position?: number;
   factor_id: string;
+  id: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
+  /** @minimum 0 */
+  position?: number;
 }

@@ -11,14 +11,14 @@ import type { UserType } from "./userType";
  * ユーザー一覧で返す軽量schema。
  */
 export interface UserListItem {
-  email: string;
-  name: string;
-  id: number;
-  department?: string | null;
-  position?: string | null;
   avatar_url?: string | null;
-  user_type: UserType;
+  department?: string | null;
+  email: string;
+  id: number;
   is_active: boolean;
   last_login_at?: string | null;
+  name: string;
+  position?: string | null;
   system_roles?: RoleRead[];
+  user_type: UserType;
 }

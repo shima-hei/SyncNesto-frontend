@@ -10,12 +10,12 @@
  */
 export interface ExpectedValueInput {
   id: string;
-  /** @minimum 0 */
-  position?: number;
   /**
    * @minLength 1
    * @maxLength 20000
    */
   name: string;
+  /** @minimum 0 */
+  position?: number;
   table_id?: string | null;
 }

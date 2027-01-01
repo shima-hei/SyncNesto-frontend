@@ -10,6 +10,7 @@ import type { SpecificationImplementationUpdateImplementationStatus } from "./sp
  * 選んだ設計の実装状態をまとめて変える。nullは未設定に戻す。
  */
 export interface SpecificationImplementationUpdate {
+  implementation_status: SpecificationImplementationUpdateImplementationStatus;
   /**
    * @minItems 1
    * @maxItems 100
@@ -17,5 +18,4 @@ export interface SpecificationImplementationUpdate {
    * @items.maximum 2147483647
    */
   specification_ids: number[];
-  implementation_status: SpecificationImplementationUpdateImplementationStatus;
 }

@@ -11,7 +11,7 @@ import type { RequirementRead } from "./requirementRead";
  */
 export interface RequirementListResponse {
   items: RequirementRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

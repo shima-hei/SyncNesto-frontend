@@ -14,11 +14,11 @@ import type { StatusEffortGroup } from "./statusEffortGroup";
  * 描画行や取得ページ数に左右されないProject集計。
  */
 export interface EffortSummary {
-  project_id: number;
-  unit?: "minutes";
-  filters: EffortFilters;
-  totals: EffortTotals;
-  groups: PhaseEffortGroup[];
-  status_groups: StatusEffortGroup[];
   assignee_groups?: AssigneeEffortGroup[];
+  filters: EffortFilters;
+  groups: PhaseEffortGroup[];
+  project_id: number;
+  status_groups: StatusEffortGroup[];
+  totals: EffortTotals;
+  unit?: "minutes";
 }

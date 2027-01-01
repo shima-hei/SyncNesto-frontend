@@ -9,16 +9,16 @@
  * 一覧と同じ条件でページをまたいで集計する。
  */
 export interface EffortFilters {
-  q?: string | null;
-  status?: string | null;
-  task_type?: string | null;
-  priority?: string | null;
   assignee_id?: number | null;
-  requirement_id?: number | null;
-  parent_task_id?: number | null;
-  root_only?: boolean | null;
-  start_date_from?: string | null;
   due_date_to?: string | null;
   overdue?: boolean | null;
+  parent_task_id?: number | null;
+  priority?: string | null;
+  q?: string | null;
+  requirement_id?: number | null;
+  root_only?: boolean | null;
+  start_date_from?: string | null;
+  status?: string | null;
   tag?: string | null;
+  task_type?: string | null;
 }

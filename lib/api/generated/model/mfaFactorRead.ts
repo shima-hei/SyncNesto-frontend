@@ -11,7 +11,7 @@
 export interface MfaFactorRead {
   id: string;
   kind: string;
+  last_used_at: string | null;
   name: string;
   verified_at: string;
-  last_used_at: string | null;
 }

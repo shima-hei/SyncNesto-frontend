@@ -9,8 +9,8 @@
  * 一覧の一括操作で編集できるフィールド。
  */
 export interface TaskBulkUpdateFields {
-  status?: string | null;
   assignee_id?: number | null;
-  due_date?: string | null;
   change_reason?: string | null;
+  due_date?: string | null;
+  status?: string | null;
 }

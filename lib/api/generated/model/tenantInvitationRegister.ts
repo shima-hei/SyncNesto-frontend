@@ -10,11 +10,6 @@
  */
 export interface TenantInvitationRegister {
   /**
-   * @minLength 40
-   * @maxLength 200
-   */
-  token: string;
-  /**
    * @minLength 1
    * @maxLength 255
    */
@@ -24,4 +19,9 @@ export interface TenantInvitationRegister {
    * @maxLength 128
    */
   password: string;
+  /**
+   * @minLength 40
+   * @maxLength 200
+   */
+  token: string;
 }

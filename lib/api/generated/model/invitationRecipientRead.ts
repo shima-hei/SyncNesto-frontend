@@ -10,14 +10,14 @@ import type { InvitationRecipientReadNextStep } from "./invitationRecipientReadN
  * メール確認後にも本文/内部ID/所属を返さない。
  */
 export interface InvitationRecipientRead {
-  id: string;
-  organization_name: string;
-  project_name: string;
+  current_user_name?: string | null;
   display_label: string;
+  expires_at: string;
+  id: string;
+  next_step: InvitationRecipientReadNextStep;
+  organization_name: string;
+  participation_expires_at: string;
+  project_name: string;
   state: string;
   version: number;
-  expires_at: string;
-  participation_expires_at: string;
-  next_step: InvitationRecipientReadNextStep;
-  current_user_name?: string | null;
 }

@@ -9,14 +9,14 @@
  * 選択時の表示属性と、保全が終わった実体の内容hash。
  */
 export interface PreservationFile {
-  file_id: string;
-  document_id: number;
   attachment_id: string;
-  document_version: number;
-  filename: string;
-  content_type: string;
   byte_size: number;
-  copied: boolean;
   content_digest?: string | null;
+  content_type: string;
+  copied: boolean;
+  document_id: number;
+  document_version: number;
+  file_id: string;
+  filename: string;
   preserved_at?: string | null;
 }

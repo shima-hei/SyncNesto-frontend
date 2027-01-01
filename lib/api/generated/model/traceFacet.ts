@@ -11,8 +11,8 @@ import type { TraceTarget } from "./traceTarget";
  * 権限外を件数0や関連なしへ変換しない。
  */
 export interface TraceFacet {
-  state: TraceFacetState;
   count?: number | null;
-  items?: TraceTarget[];
   has_more?: boolean;
+  items?: TraceTarget[];
+  state: TraceFacetState;
 }

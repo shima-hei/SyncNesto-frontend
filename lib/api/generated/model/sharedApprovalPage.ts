@@ -11,6 +11,6 @@ import type { SharedApprovalRead } from "./sharedApprovalRead";
  */
 export interface SharedApprovalPage {
   items: SharedApprovalRead[];
-  total: number;
   next_cursor: string | null;
+  total: number;
 }

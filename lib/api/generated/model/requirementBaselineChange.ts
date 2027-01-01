@@ -11,10 +11,10 @@ import type { RequirementBaselineChangeKind } from "./requirementBaselineChangeK
  * 対象と、正式承認版から変更された属性名。
  */
 export interface RequirementBaselineChange {
-  kind: RequirementBaselineChangeKind;
-  id: number;
-  title: string;
-  requirement_code: string | null;
   change: RequirementBaselineChangeChange;
   fields: string[];
+  id: number;
+  kind: RequirementBaselineChangeKind;
+  requirement_code: string | null;
+  title: string;
 }

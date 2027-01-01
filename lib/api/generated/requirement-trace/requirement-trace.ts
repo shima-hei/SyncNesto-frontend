@@ -92,10 +92,19 @@ export const getReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryKey
     projectId: number,
     params?: ReadRequirementTraceProjectsProjectIdRequirementTraceGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-trace`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryOptions =
@@ -159,7 +168,17 @@ export const getReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryResult =
@@ -218,7 +237,15 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示pageに必要な要件と関連件数だけを読む。
@@ -264,7 +291,15 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示pageに必要な要件と関連件数だけを読む。
@@ -294,7 +329,15 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示pageに必要な要件と関連件数だけを読む。
@@ -324,7 +367,15 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryOptions(
@@ -336,7 +387,17 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTraceProjectsProjectIdRequirementTraceGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -370,9 +431,18 @@ export const readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirem
 
 export const getReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGetQueryKey =
   (projectId: number, requirementId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-trace/${requirementId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGetQueryOptions =
@@ -440,7 +510,17 @@ export const getReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequi
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGetQueryResult =
@@ -500,7 +580,15 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1要件の抜粋と上限付き関連を読む。
@@ -548,7 +636,15 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1要件の抜粋と上限付き関連を読む。
@@ -580,7 +676,15 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1要件の抜粋と上限付き関連を読む。
@@ -612,7 +716,15 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGetQueryOptions(
@@ -624,7 +736,17 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

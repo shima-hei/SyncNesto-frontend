@@ -9,10 +9,10 @@
  * 設計書内の関連不具合とケース数。
  */
 export interface IssueSummaryRead {
-  task_id: number;
-  task_code: string;
-  title: string;
-  status: string;
   case_count: number;
   failed_case_count: number;
+  status: string;
+  task_code: string;
+  task_id: number;
+  title: string;
 }

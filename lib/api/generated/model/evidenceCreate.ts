@@ -7,14 +7,14 @@
 import type { EvidenceEntry } from "./evidenceEntry";
 
 export interface EvidenceCreate {
-  /** @exclusiveMinimum 0 */
-  plan_version: number;
   /**
    * @minItems 1
    * @maxItems 200
    */
   entries: EvidenceEntry[];
-  request_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_preview_digest: string;
+  /** @exclusiveMinimum 0 */
+  plan_version: number;
+  request_id: string;
 }

@@ -9,13 +9,13 @@
  * タスク依存関係読み取り時に返すschema。
  */
 export interface TaskDependencyRead {
+  created_at: string;
+  created_by?: number | null;
+  dependency_type: string;
   id: number;
+  lag_days: number;
   predecessor_task_id: number;
   successor_task_id: number;
-  dependency_type: string;
-  lag_days: number;
-  version: number;
-  created_by?: number | null;
-  created_at: string;
   updated_at: string;
+  version: number;
 }

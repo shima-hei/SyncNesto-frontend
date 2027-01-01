@@ -12,13 +12,13 @@ import type { RequirementItemWorkflowStateReview } from "./requirementItemWorkfl
  * 現在の要件と、別々に記録された確認・正式承認の状態。
  */
 export interface RequirementItemWorkflowState {
-  requirement_id: number;
-  authoring: RequirementItemWorkflowStateAuthoring;
-  review: RequirementItemWorkflowStateReview;
   approval: RequirementItemWorkflowStateApproval;
-  review_request_id?: string | null;
-  review_item_node_id?: string | null;
   approved_request_id?: string | null;
   approved_version_label?: string | null;
+  authoring: RequirementItemWorkflowStateAuthoring;
   changed_fields?: string[];
+  requirement_id: number;
+  review: RequirementItemWorkflowStateReview;
+  review_item_node_id?: string | null;
+  review_request_id?: string | null;
 }

@@ -37,7 +37,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -51,11 +57,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -83,6 +91,706 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getSearchResourcesSearchGetUrl = (
+  params: SearchResourcesSearchGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/search?${stringifiedParams}`
+    : `/search`;
+};
+
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
+export const searchResourcesSearchGet = async (
+  params: SearchResourcesSearchGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<SearchRead> => {
+  return apiClient<SearchRead>(getSearchResourcesSearchGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSearchResourcesSearchGetQueryKey = (
+  params?: SearchResourcesSearchGetParams,
+) => {
+  const queryKey = [`/search`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getSearchResourcesSearchGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: SearchResourcesSearchGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getSearchResourcesSearchGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>
+  > = ({ signal }) =>
+    searchResourcesSearchGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+      TError
+    >;
+  };
+};
+
+export type SearchResourcesSearchGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchResourcesSearchGet>>
+>;
+export type SearchResourcesSearchGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
+export function useSearchResourcesSearchGet<
+  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: SearchResourcesSearchGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+          TError,
+          Awaited<ReturnType<typeof searchResourcesSearchGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    TError
+  >;
+};
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
+export function useSearchResourcesSearchGet<
+  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: SearchResourcesSearchGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+          TError,
+          Awaited<ReturnType<typeof searchResourcesSearchGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    TError
+  >;
+};
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
+export function useSearchResourcesSearchGet<
+  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: SearchResourcesSearchGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    TError
+  >;
+};
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
+export function useSearchResourcesSearchGet<
+  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: SearchResourcesSearchGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getSearchResourcesSearchGetQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchResourcesSearchGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSearchProjectsSearchProjectsGetUrl = (
+  params?: SearchProjectsSearchProjectsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/search/projects?${stringifiedParams}`
+    : `/search/projects`;
+};
+
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
+export const searchProjectsSearchProjectsGet = async (
+  params?: SearchProjectsSearchProjectsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<SearchProjectsRead> => {
+  return apiClient<SearchProjectsRead>(
+    getSearchProjectsSearchProjectsGetUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getSearchProjectsSearchProjectsGetQueryKey = (
+  params?: SearchProjectsSearchProjectsGetParams,
+) => {
+  const queryKey = [`/search/projects`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getSearchProjectsSearchProjectsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: SearchProjectsSearchProjectsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getSearchProjectsSearchProjectsGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
+  > = ({ signal }) =>
+    searchProjectsSearchProjectsGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+      TError
+    >;
+  };
+};
+
+export type SearchProjectsSearchProjectsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
+>;
+export type SearchProjectsSearchProjectsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
+export function useSearchProjectsSearchProjectsGet<
+  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | SearchProjectsSearchProjectsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+          TError,
+          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    TError
+  >;
+};
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
+export function useSearchProjectsSearchProjectsGet<
+  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: SearchProjectsSearchProjectsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+          TError,
+          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    TError
+  >;
+};
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
+export function useSearchProjectsSearchProjectsGet<
+  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: SearchProjectsSearchProjectsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    TError
+  >;
+};
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
+export function useSearchProjectsSearchProjectsGet<
+  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: SearchProjectsSearchProjectsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getSearchProjectsSearchProjectsGetQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getFindSmartLinksSearchSmartLinksGetUrl = (
+  params: FindSmartLinksSearchSmartLinksGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/search/smart-links?${stringifiedParams}`
+    : `/search/smart-links`;
+};
+
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export const findSmartLinksSearchSmartLinksGet = async (
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<SmartLinkRead[]> => {
+  return apiClient<SmartLinkRead[]>(
+    getFindSmartLinksSearchSmartLinksGetUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getFindSmartLinksSearchSmartLinksGetQueryKey = (
+  params?: FindSmartLinksSearchSmartLinksGetParams,
+) => {
+  const queryKey = [
+    `/search/smart-links`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getFindSmartLinksSearchSmartLinksGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getFindSmartLinksSearchSmartLinksGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+  > = ({ signal }) =>
+    findSmartLinksSearchSmartLinksGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+      TError
+    >;
+  };
+};
+
+export type FindSmartLinksSearchSmartLinksGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+>;
+export type FindSmartLinksSearchSmartLinksGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+};
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
+export function useFindSmartLinksSearchSmartLinksGet<
+  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: FindSmartLinksSearchSmartLinksGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getFindSmartLinksSearchSmartLinksGetQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getResolveSmartLinksSearchSmartLinksResolvePostUrl = () => {
   return `/search/smart-links/resolve`;
@@ -193,600 +901,3 @@ export const useResolveSmartLinksSearchSmartLinksResolvePost = <
     queryClient,
   );
 };
-export const getFindSmartLinksSearchSmartLinksGetUrl = (
-  params: FindSmartLinksSearchSmartLinksGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/search/smart-links?${stringifiedParams}`
-    : `/search/smart-links`;
-};
-
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export const findSmartLinksSearchSmartLinksGet = async (
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<SmartLinkRead[]> => {
-  return apiClient<SmartLinkRead[]>(
-    getFindSmartLinksSearchSmartLinksGetUrl(params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getFindSmartLinksSearchSmartLinksGetQueryKey = (
-  params?: FindSmartLinksSearchSmartLinksGetParams,
-) => {
-  return [`/search/smart-links`, ...(params ? [params] : [])] as const;
-};
-
-export const getFindSmartLinksSearchSmartLinksGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getFindSmartLinksSearchSmartLinksGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-  > = ({ signal }) =>
-    findSmartLinksSearchSmartLinksGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type FindSmartLinksSearchSmartLinksGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
->;
-export type FindSmartLinksSearchSmartLinksGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-          TError,
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-          TError,
-          Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 文章に挿入できる成果物を名称と表示IDで検索する。
- * @summary Find Smart Links
- */
-export function useFindSmartLinksSearchSmartLinksGet<
-  TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: FindSmartLinksSearchSmartLinksGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getFindSmartLinksSearchSmartLinksGetQueryOptions(
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSearchResourcesSearchGetUrl = (
-  params: SearchResourcesSearchGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/search?${stringifiedParams}`
-    : `/search`;
-};
-
-/**
- * 所属内の種類別閲覧権限を満たす業務データを検索する。
- * @summary Search Resources
- */
-export const searchResourcesSearchGet = async (
-  params: SearchResourcesSearchGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<SearchRead> => {
-  return apiClient<SearchRead>(getSearchResourcesSearchGetUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getSearchResourcesSearchGetQueryKey = (
-  params?: SearchResourcesSearchGetParams,
-) => {
-  return [`/search`, ...(params ? [params] : [])] as const;
-};
-
-export const getSearchResourcesSearchGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: SearchResourcesSearchGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getSearchResourcesSearchGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof searchResourcesSearchGet>>
-  > = ({ signal }) =>
-    searchResourcesSearchGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type SearchResourcesSearchGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof searchResourcesSearchGet>>
->;
-export type SearchResourcesSearchGetQueryError = ErrorType<HTTPValidationError>;
-
-/**
- * 所属内の種類別閲覧権限を満たす業務データを検索する。
- * @summary Search Resources
- */
-export function useSearchResourcesSearchGet<
-  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: SearchResourcesSearchGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-          TError,
-          Awaited<ReturnType<typeof searchResourcesSearchGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 所属内の種類別閲覧権限を満たす業務データを検索する。
- * @summary Search Resources
- */
-export function useSearchResourcesSearchGet<
-  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: SearchResourcesSearchGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-          TError,
-          Awaited<ReturnType<typeof searchResourcesSearchGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 所属内の種類別閲覧権限を満たす業務データを検索する。
- * @summary Search Resources
- */
-export function useSearchResourcesSearchGet<
-  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: SearchResourcesSearchGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 所属内の種類別閲覧権限を満たす業務データを検索する。
- * @summary Search Resources
- */
-export function useSearchResourcesSearchGet<
-  TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: SearchResourcesSearchGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchResourcesSearchGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getSearchResourcesSearchGetQueryOptions(params, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSearchProjectsSearchProjectsGetUrl = (
-  params?: SearchProjectsSearchProjectsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/search/projects?${stringifiedParams}`
-    : `/search/projects`;
-};
-
-/**
- * 検索できる案件を名前・コードで選択する候補を返す。
- * @summary Search Projects
- */
-export const searchProjectsSearchProjectsGet = async (
-  params?: SearchProjectsSearchProjectsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<SearchProjectsRead> => {
-  return apiClient<SearchProjectsRead>(
-    getSearchProjectsSearchProjectsGetUrl(params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getSearchProjectsSearchProjectsGetQueryKey = (
-  params?: SearchProjectsSearchProjectsGetParams,
-) => {
-  return [`/search/projects`, ...(params ? [params] : [])] as const;
-};
-
-export const getSearchProjectsSearchProjectsGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: SearchProjectsSearchProjectsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getSearchProjectsSearchProjectsGetQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
-  > = ({ signal }) =>
-    searchProjectsSearchProjectsGet(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type SearchProjectsSearchProjectsGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
->;
-export type SearchProjectsSearchProjectsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 検索できる案件を名前・コードで選択する候補を返す。
- * @summary Search Projects
- */
-export function useSearchProjectsSearchProjectsGet<
-  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params: undefined | SearchProjectsSearchProjectsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-          TError,
-          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 検索できる案件を名前・コードで選択する候補を返す。
- * @summary Search Projects
- */
-export function useSearchProjectsSearchProjectsGet<
-  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: SearchProjectsSearchProjectsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-          TError,
-          Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 検索できる案件を名前・コードで選択する候補を返す。
- * @summary Search Projects
- */
-export function useSearchProjectsSearchProjectsGet<
-  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: SearchProjectsSearchProjectsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 検索できる案件を名前・コードで選択する候補を返す。
- * @summary Search Projects
- */
-export function useSearchProjectsSearchProjectsGet<
-  TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  params?: SearchProjectsSearchProjectsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getSearchProjectsSearchProjectsGetQueryOptions(
-    params,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}

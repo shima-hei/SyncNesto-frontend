@@ -11,7 +11,7 @@ import type { SystemTenantRead } from "./systemTenantRead";
  */
 export interface SystemTenantListResponse {
   items: SystemTenantRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

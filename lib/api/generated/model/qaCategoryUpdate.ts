@@ -9,7 +9,7 @@
  * 分類の名称変更・並べ替え。
  */
 export interface QaCategoryUpdate {
-  version: number;
   name?: string | null;
   sort_order?: number | null;
+  version: number;
 }

@@ -10,18 +10,18 @@ import type { RequirementFormalApprovalExceptionKind } from "./requirementFormal
  * 承認時点で残す事項と、例外の対応責任を確定する。
  */
 export interface RequirementFormalApprovalException {
-  kind: RequirementFormalApprovalExceptionKind;
+  due_on: string;
   /**
    * @minLength 1
    * @maxLength 36
    */
   id: string;
+  kind: RequirementFormalApprovalExceptionKind;
+  /** @exclusiveMinimum 0 */
+  owner_id: number;
   /**
    * @minLength 1
    * @maxLength 2000
    */
   reason: string;
-  /** @exclusiveMinimum 0 */
-  owner_id: number;
-  due_on: string;
 }

@@ -11,12 +11,12 @@ import type { PublicationShareInputExpectedState } from "./publicationShareInput
  * 全文・添付構成と相手・期限を確認して公開する。
  */
 export interface PublicationShareInput {
+  confirmed_full_content: true;
   expected_state: PublicationShareInputExpectedState;
-  /** @minimum 1 */
-  publication_version: number;
   /** @pattern ^[a-f0-9]{64}$ */
   public_digest: string;
-  confirmed_full_content: true;
+  /** @minimum 1 */
+  publication_version: number;
   /**
    * @minItems 1
    * @maxItems 20

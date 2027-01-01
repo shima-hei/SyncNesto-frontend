@@ -10,12 +10,12 @@ import type { RequirementFormalApprovalDecisionInputDecision } from "./requireme
  * 社内の判断を確認済みの固定版と照合する。
  */
 export interface RequirementFormalApprovalDecisionInput {
-  operation_key: string;
-  /** @exclusiveMinimum 0 */
-  version: number;
-  decision: RequirementFormalApprovalDecisionInputDecision;
   confirmed_content: true;
-  reason?: string | null;
+  decision: RequirementFormalApprovalDecisionInputDecision;
   /** @pattern ^[0-9a-f]{64}$ */
   expected_release_digest: string;
+  operation_key: string;
+  reason?: string | null;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

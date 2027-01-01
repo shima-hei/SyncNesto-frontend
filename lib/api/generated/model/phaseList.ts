@@ -11,7 +11,7 @@ import type { PhaseListItem } from "./phaseListItem";
  */
 export interface PhaseList {
   items: PhaseListItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

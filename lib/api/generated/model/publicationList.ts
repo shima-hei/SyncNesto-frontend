@@ -11,7 +11,7 @@ import type { PublicationSummary } from "./publicationSummary";
  */
 export interface PublicationList {
   items: PublicationSummary[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

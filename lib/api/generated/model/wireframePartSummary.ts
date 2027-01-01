@@ -6,7 +6,7 @@
  */
 
 export interface WireframePartSummary {
-  part_id: string;
   name: string;
+  part_id: string;
   version: number;
 }

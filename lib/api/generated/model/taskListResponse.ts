@@ -11,7 +11,7 @@ import type { TaskRead } from "./taskRead";
  */
 export interface TaskListResponse {
   items: TaskRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

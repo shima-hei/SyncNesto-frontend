@@ -9,8 +9,8 @@
  * 既存の公開許可を持つレビュー担当候補。
  */
 export interface GuestRequirementReviewer {
-  grant_id: string;
-  participation_id: string;
-  name: string;
   expires_at: string;
+  grant_id: string;
+  name: string;
+  participation_id: string;
 }

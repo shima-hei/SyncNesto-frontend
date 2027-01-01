@@ -10,13 +10,13 @@ import type { TenantInvitationCreateRoleKey } from "./tenantInvitationCreateRole
  * 登録の有無を問わず、同じ入力で招待する。
  */
 export interface TenantInvitationCreate {
-  email: string;
+  department?: string | null;
   /**
    * @minLength 1
    * @maxLength 255
    */
   display_name: string;
-  department?: string | null;
+  email: string;
   position?: string | null;
   role_key?: TenantInvitationCreateRoleKey;
 }

@@ -9,12 +9,12 @@
  * 実行証跡のメタデータ。
  */
 export interface TestEvidenceRead {
-  id: string;
+  byte_size: number;
+  content_type: string;
   execution_id: string;
   filename: string;
-  content_type: string;
-  byte_size: number;
+  id: string;
+  uploaded_at: string;
   uploaded_by: number;
   uploaded_by_name?: string | null;
-  uploaded_at: string;
 }

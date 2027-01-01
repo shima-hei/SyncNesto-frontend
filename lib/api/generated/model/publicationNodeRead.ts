@@ -11,12 +11,12 @@ import type { PublicationNodeReadPayload } from "./publicationNodeReadPayload";
  * 公開表現だけを持つ本文の一部分。
  */
 export interface PublicationNodeRead {
-  id: string;
-  parent_id: string | null;
-  ordinal: number;
-  position: number;
-  node_kind: PublicationNodeReadNodeKind;
-  source_version: number | null;
-  payload: PublicationNodeReadPayload;
   content_digest: string;
+  id: string;
+  node_kind: PublicationNodeReadNodeKind;
+  ordinal: number;
+  parent_id: string | null;
+  payload: PublicationNodeReadPayload;
+  position: number;
+  source_version: number | null;
 }

@@ -9,8 +9,11 @@
  * 保存済みの図の配置。
  */
 export interface PlacementRead {
+  hidden?: boolean;
   /** @minimum 1 */
   specification_id: number;
+  /** @minimum 0 */
+  version?: number;
   /**
    * @minimum 0
    * @maximum 100000
@@ -21,7 +24,4 @@ export interface PlacementRead {
    * @maximum 100000
    */
   y: number;
-  hidden?: boolean;
-  /** @minimum 0 */
-  version?: number;
 }

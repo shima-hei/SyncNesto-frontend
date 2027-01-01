@@ -10,8 +10,8 @@ import type { RequirementAgreementResult } from "./requirementAgreementResult";
  * 同じ取得時点で比較した社内/外部の結果。
  */
 export interface RequirementAgreementRow {
+  external: RequirementAgreementResult;
+  internal: RequirementAgreementResult;
   requirement_id: number;
   version: number;
-  internal: RequirementAgreementResult;
-  external: RequirementAgreementResult;
 }

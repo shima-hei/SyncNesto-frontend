@@ -35,7 +35,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -49,11 +55,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -81,309 +89,6 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
-
-export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetUrl =
-  (
-    projectId: number,
-    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/guest-requirement-reviews/options?${stringifiedParams}`
-      : `/projects/${projectId}/guest-requirement-reviews/options`;
-  };
-
-/**
- * 公開版で現在有効なレビュー担当候補を取得する。
- * @summary Guest Requirement Review Options
- */
-export const guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet =
-  async (
-    projectId: number,
-    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<GuestRequirementReviewOptions> => {
-    return apiClient<GuestRequirementReviewOptions>(
-      getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryKey =
-  (
-    projectId: number,
-    params?: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/guest-requirement-reviews/options`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-        >
-      >
-    > = ({ signal }) =>
-      guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-      >
-    >
-  >;
-export type GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 公開版で現在有効なレビュー担当候補を取得する。
- * @summary Guest Requirement Review Options
- */
-export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 公開版で現在有効なレビュー担当候補を取得する。
- * @summary Guest Requirement Review Options
- */
-export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 公開版で現在有効なレビュー担当候補を取得する。
- * @summary Guest Requirement Review Options
- */
-export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 公開版で現在有効なレビュー担当候補を取得する。
- * @summary Guest Requirement Review Options
- */
-export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
 
 export const getCreateGuestRequirementReviewProjectsProjectIdGuestRequirementReviewsPostUrl =
   (projectId: number) => {
@@ -527,6 +232,370 @@ export const useCreateGuestRequirementReviewProjectsProjectIdGuestRequirementRev
       queryClient,
     );
   };
+export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetUrl =
+  (
+    projectId: number,
+    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/guest-requirement-reviews/options?${stringifiedParams}`
+      : `/projects/${projectId}/guest-requirement-reviews/options`;
+  };
+
+/**
+ * 公開版で現在有効なレビュー担当候補を取得する。
+ * @summary Guest Requirement Review Options
+ */
+export const guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet =
+  async (
+    projectId: number,
+    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<GuestRequirementReviewOptions> => {
+    return apiClient<GuestRequirementReviewOptions>(
+      getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryKey =
+  (
+    projectId: number,
+    params?: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/guest-requirement-reviews/options`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+        >
+      >
+    > = ({ signal }) =>
+      guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >
+  >;
+export type GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 公開版で現在有効なレビュー担当候補を取得する。
+ * @summary Guest Requirement Review Options
+ */
+export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開版で現在有効なレビュー担当候補を取得する。
+ * @summary Guest Requirement Review Options
+ */
+export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開版で現在有効なレビュー担当候補を取得する。
+ * @summary Guest Requirement Review Options
+ */
+export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 公開版で現在有効なレビュー担当候補を取得する。
+ * @summary Guest Requirement Review Options
+ */
+export function useGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: GuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getGuestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCancelGuestRequirementReviewProjectsProjectIdGuestRequirementReviewsRequestIdCancelPostUrl =
   (projectId: number, requestId: string) => {
     return `/projects/${projectId}/guest-requirement-reviews/${requestId}/cancel`;

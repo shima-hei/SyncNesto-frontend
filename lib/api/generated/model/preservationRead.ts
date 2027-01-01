@@ -11,16 +11,16 @@ import type { PreservationReadStatus } from "./preservationReadStatus";
  * 固定本文と添付構成の状態。完成まではDLできない。
  */
 export interface PreservationRead {
+  cleanup_pending: number;
+  completed_at: string | null;
+  copied_count: number;
+  created_at: string;
+  created_by: number;
+  error_code: string | null;
+  files: PreservationFile[];
   id: string;
+  manifest_digest: string | null;
+  plan_digest: string;
   release_id: string;
   status: PreservationReadStatus;
-  created_by: number;
-  created_at: string;
-  completed_at: string | null;
-  plan_digest: string;
-  manifest_digest: string | null;
-  files: PreservationFile[];
-  copied_count: number;
-  cleanup_pending: number;
-  error_code: string | null;
 }

@@ -10,8 +10,8 @@ import type { SharedRequirementApprovalChangeKind } from "./sharedRequirementApp
  * 公開ノードだけで参照できる追加・変更・削除。
  */
 export interface SharedRequirementApprovalChange {
-  kind: SharedRequirementApprovalChangeKind;
-  before_id: string | null;
   after_id: string | null;
+  before_id: string | null;
   fields: string[];
+  kind: SharedRequirementApprovalChangeKind;
 }

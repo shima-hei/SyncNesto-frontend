@@ -11,6 +11,6 @@ import type { TaskRead } from "./taskRead";
  * 確定した更新内容と、更新できなかった行を返す。
  */
 export interface TaskBulkUpdateResponse {
-  saved: TaskRead[];
   failed: TaskBulkUpdateFailure[];
+  saved: TaskRead[];
 }

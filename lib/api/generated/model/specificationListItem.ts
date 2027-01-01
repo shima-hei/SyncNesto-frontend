@@ -13,11 +13,11 @@ import type { SpecificationListItemStatus } from "./specificationListItemStatus"
  */
 export interface SpecificationListItem {
   id: number;
-  kind: SpecificationListItemKind;
-  title: string;
-  summary: string;
-  status: SpecificationListItemStatus;
   implementation_status?: SpecificationListItemImplementationStatus;
-  version: number;
+  kind: SpecificationListItemKind;
+  status: SpecificationListItemStatus;
+  summary: string;
+  title: string;
   updated_at: string;
+  version: number;
 }

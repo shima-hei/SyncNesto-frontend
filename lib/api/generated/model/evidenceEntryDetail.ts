@@ -8,10 +8,10 @@ import type { EvidenceEntryDetailComparison } from "./evidenceEntryDetailCompari
 import type { EvidenceEntryDetailEntry } from "./evidenceEntryDetailEntry";
 
 export interface EvidenceEntryDetail {
+  actor_name: string;
+  comparison: EvidenceEntryDetailComparison;
+  entry: EvidenceEntryDetailEntry;
   id: string;
   plan_version: number;
-  actor_name: string;
   received_at: string;
-  entry: EvidenceEntryDetailEntry;
-  comparison: EvidenceEntryDetailComparison;
 }

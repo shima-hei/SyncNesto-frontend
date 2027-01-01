@@ -9,10 +9,10 @@
  * ボード列更新リクエストで受け取るschema。
  */
 export interface BoardColumnUpdate {
-  version: number;
-  name?: string | null;
-  status_key?: string | null;
-  sort_order?: number | null;
-  wip_limit?: number | null;
   is_done_column?: boolean | null;
+  name?: string | null;
+  sort_order?: number | null;
+  status_key?: string | null;
+  version: number;
+  wip_limit?: number | null;
 }

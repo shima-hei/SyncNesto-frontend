@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -85,155 +93,388 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl =
-  (projectId: number, releaseId: string) => {
-    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/preview`;
+export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetUrl =
+  (
+    projectId: number,
+    releaseId: string,
+    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations?${stringifiedParams}`
+      : `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`;
   };
 
 /**
- * 固定本文に含める添付の選択構成を確認する。
- * @summary Preview Preservation
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
  */
-export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
+export const listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet =
   async (
     projectId: number,
     releaseId: string,
-    preservationPreviewRequest: PreservationPreviewRequest,
+    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PreservationPreview> => {
-    return apiClient<PreservationPreview>(
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl(
+  ): Promise<PreservationList> => {
+    return apiClient<PreservationList>(
+      getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetUrl(
         projectId,
         releaseId,
+        params,
       ),
       {
         ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(preservationPreviewRequest),
+        method: "GET",
       },
     );
   };
 
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey =
-  () =>
-    [
-      "previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost",
+export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryKey =
+  (
+    projectId: number,
+    releaseId: string,
+    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`,
+      ...(params ? [params] : []),
     ] as const;
-
-export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
+    return queryKey as DataTag<
+      typeof queryKey,
       Awaited<
         ReturnType<
-          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
         >
       >,
-      TError,
-      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-      TContext
+      ErrorType<HTTPValidationError>
     >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
+  };
+
+export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions =
+  <
+    TData = Awaited<
       ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
       >
     >,
-    TError,
-    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-        >
-      >,
-      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, releaseId, data } = props ?? {};
-
-      return previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost(
-        projectId,
-        releaseId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-      >
-    >
-  >;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationBody =
-  BodyType<PreservationPreviewRequest>;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables =
-  {
-    projectId: number;
-    releaseId: string;
-    data: BodyType<PreservationPreviewRequest>;
-  };
-
-/**
- * 固定本文に含める添付の選択構成を確認する。
- * @summary Preview Preservation
- */
-export const usePreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    releaseId: string,
+    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
     options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
-          >
-        >,
-        TError,
-        PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-        TContext
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            >
+          >,
+          TError,
+          TData
+        >
       >;
       request?: SecondParameter<typeof apiClient>;
     },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryKey(
+        projectId,
+        releaseId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        >
+      >
+    > = ({ signal }) =>
+      listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet(
+        projectId,
+        releaseId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        releaseId !== null &&
+        releaseId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryResult =
+  NonNullable<
     Awaited<
       ReturnType<
-        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >
+  >;
+export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
+export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  releaseId: string,
+  params:
+    | undefined
+    | ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
       >
     >,
-    TError,
-    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
+    TError
+  >;
+};
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
+export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  releaseId: string,
+  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
+export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  releaseId: string,
+  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
+export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  releaseId: string,
+  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions(
+      projectId,
+      releaseId,
+      params,
+      options,
     );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        >
+      >,
+      TError
+    >;
   };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl =
   (projectId: number, releaseId: string) => {
     return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`;
@@ -383,327 +624,155 @@ export const useReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
       queryClient,
     );
   };
-export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetUrl =
-  (
-    projectId: number,
-    releaseId: string,
-    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations?${stringifiedParams}`
-      : `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`;
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl =
+  (projectId: number, releaseId: string) => {
+    return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/preview`;
   };
 
 /**
- * 同じ認可範囲の一覧と件数を返す。
- * @summary List Preservations
+ * 固定本文に含める添付の選択構成を確認する。
+ * @summary Preview Preservation
  */
-export const listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet =
+export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
   async (
     projectId: number,
     releaseId: string,
-    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
+    preservationPreviewRequest: PreservationPreviewRequest,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<PreservationList> => {
-    return apiClient<PreservationList>(
-      getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetUrl(
+  ): Promise<PreservationPreview> => {
+    return apiClient<PreservationPreview>(
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl(
         projectId,
         releaseId,
-        params,
       ),
       {
         ...options,
-        method: "GET",
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(preservationPreviewRequest),
       },
     );
   };
 
-export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryKey =
-  (
-    projectId: number,
-    releaseId: string,
-    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`,
-      ...(params ? [params] : []),
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey =
+  () =>
+    [
+      "previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost",
     ] as const;
-  };
 
-export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    releaseId: string,
-    params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryKey(
-        projectId,
-        releaseId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
+export const getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
       Awaited<
         ReturnType<
-          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-        >
-      >
-    > = ({ signal }) =>
-      listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet(
-        projectId,
-        releaseId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        projectId !== null &&
-        projectId !== undefined &&
-        releaseId !== null &&
-        releaseId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
         >
       >,
       TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
+        >
+      >,
+      PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, releaseId, data } = props ?? {};
+
+      return previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost(
+        projectId,
+        releaseId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
   };
 
-export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryResult =
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
       >
     >
   >;
-export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryError =
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationBody =
+  BodyType<PreservationPreviewRequest>;
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationError =
   ErrorType<HTTPValidationError>;
+export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables =
+  {
+    projectId: number;
+    releaseId: string;
+    data: BodyType<PreservationPreviewRequest>;
+  };
 
 /**
- * 同じ認可範囲の一覧と件数を返す。
- * @summary List Preservations
+ * 固定本文に含める添付の選択構成を確認する。
+ * @summary Preview Preservation
  */
-export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  releaseId: string,
-  params:
-    | undefined
-    | ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
+export const usePreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
         Awaited<
           ReturnType<
-            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+            typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
           >
         >,
         TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-            >
-          >
-        >,
-        "initialData"
+        PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+        TContext
       >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 同じ認可範囲の一覧と件数を返す。
- * @summary List Preservations
- */
-export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  releaseId: string,
-  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-          >
-        >,
-        TError,
-        TData
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost
       >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 同じ認可範囲の一覧と件数を返す。
- * @summary List Preservations
- */
-export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  releaseId: string,
-  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 同じ認可範囲の一覧と件数を返す。
- * @summary List Preservations
- */
-export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  releaseId: string,
-  params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions(
-      projectId,
-      releaseId,
-      params,
-      options,
+    >,
+    TError,
+    PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
     );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+  };
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetUrl =
   (projectId: number, releaseId: string, preservationId: string) => {
     return `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}`;
@@ -735,9 +804,18 @@ export const readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmen
 
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryKey =
   (projectId: number, releaseId: string, preservationId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryOptions =
@@ -810,7 +888,17 @@ export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryResult =
@@ -871,7 +959,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -920,7 +1016,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -953,7 +1057,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -986,7 +1098,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryOptions(
@@ -999,7 +1119,17 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1340,9 +1470,18 @@ export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesRele
     preservationId: string,
     fileId: string,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}/files/${fileId}/download`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryOptions =
@@ -1420,7 +1559,17 @@ export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesRele
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryResult =
@@ -1482,7 +1631,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1532,7 +1689,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1566,7 +1731,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1600,7 +1773,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryOptions(
@@ -1614,7 +1795,17 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

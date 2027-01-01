@@ -9,15 +9,15 @@
  * UTF-16単位の半開区間でメンションを指定する。
  */
 export interface CommentMentionOccurrence {
-  /** @exclusiveMinimum 0 */
-  user_id: number;
-  /** @minimum 0 */
-  start: number;
-  /** @exclusiveMinimum 0 */
-  end: number;
   /**
    * @minLength 1
    * @maxLength 255
    */
   display_name: string;
+  /** @exclusiveMinimum 0 */
+  end: number;
+  /** @minimum 0 */
+  start: number;
+  /** @exclusiveMinimum 0 */
+  user_id: number;
 }

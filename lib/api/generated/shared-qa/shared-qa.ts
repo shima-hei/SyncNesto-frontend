@@ -44,7 +44,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -58,11 +64,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -145,10 +153,19 @@ export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryKey
     participationId: string,
     params?: ListSharedQaItemsSharedProjectsParticipationIdQaItemsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOptions =
@@ -212,7 +229,17 @@ export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryResult =
@@ -271,7 +298,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -317,7 +352,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -347,7 +390,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -377,7 +428,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOptions(
@@ -389,7 +448,17 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -582,10 +651,19 @@ export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummar
     participationId: string,
     params?: SummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items/summary`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryOptions =
@@ -649,7 +727,17 @@ export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummar
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryResult =
@@ -711,7 +799,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -759,7 +855,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -791,7 +895,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -823,7 +935,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryOptions(
@@ -835,7 +955,17 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -869,7 +999,18 @@ export const readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet =
 
 export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryKey =
   (participationId: string, qaId: number) => {
-    return [`/shared/projects/${participationId}/qa-items/${qaId}`] as const;
+    const queryKey = [
+      `/shared/projects/${participationId}/qa-items/${qaId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryOptions =
@@ -937,7 +1078,17 @@ export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQuery
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryResult =
@@ -997,7 +1148,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1045,7 +1204,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1077,7 +1244,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1109,7 +1284,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryOptions(
@@ -1121,156 +1304,21 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostUrl =
-  (participationId: string, qaId: number) => {
-    return `/shared/projects/${participationId}/qa-items/${qaId}/answer`;
-  };
-
-/**
- * 自分が回答者の質問に回答する。
- * @summary Answer Shared Qa Item
- */
-export const answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost =
-  async (
-    participationId: string,
-    qaId: number,
-    qaAnswer: QaAnswer,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaItemRead> => {
-    return apiClient<QaItemRead>(
-      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostUrl(
-        participationId,
-        qaId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(qaAnswer),
-      },
-    );
-  };
-
-export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationKey =
-  () =>
-    [
-      "answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost",
-    ] as const;
-
-export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-        >
-      >,
-      TError,
-      AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-      >
-    >,
-    TError,
-    AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-        >
-      >,
-      AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables
-    > = (props) => {
-      const { participationId, qaId, data } = props ?? {};
-
-      return answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost(
-        participationId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-      >
-    >
-  >;
-export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationBody =
-  BodyType<QaAnswer>;
-export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables =
-  { participationId: string; qaId: number; data: BodyType<QaAnswer> };
-
-/**
- * 自分が回答者の質問に回答する。
- * @summary Answer Shared Qa Item
- */
-export const useAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-          >
-        >,
-        TError,
-        AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
-      >
-    >,
-    TError,
-    AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
 export const getAcceptSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAcceptPostUrl =
   (participationId: string, qaId: number) => {
     return `/shared/projects/${participationId}/qa-items/${qaId}/accept`;
@@ -1416,6 +1464,1359 @@ export const useAcceptSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAccept
       queryClient,
     );
   };
+export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostUrl =
+  (participationId: string, qaId: number) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/answer`;
+  };
+
+/**
+ * 自分が回答者の質問に回答する。
+ * @summary Answer Shared Qa Item
+ */
+export const answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost =
+  async (
+    participationId: string,
+    qaId: number,
+    qaAnswer: QaAnswer,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaItemRead> => {
+    return apiClient<QaItemRead>(
+      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostUrl(
+        participationId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(qaAnswer),
+      },
+    );
+  };
+
+export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationKey =
+  () =>
+    [
+      "answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost",
+    ] as const;
+
+export const getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+        >
+      >,
+      TError,
+      AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+      >
+    >,
+    TError,
+    AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+        >
+      >,
+      AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables
+    > = (props) => {
+      const { participationId, qaId, data } = props ?? {};
+
+      return answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost(
+        participationId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+      >
+    >
+  >;
+export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationBody =
+  BodyType<QaAnswer>;
+export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables =
+  { participationId: string; qaId: number; data: BodyType<QaAnswer> };
+
+/**
+ * 自分が回答者の質問に回答する。
+ * @summary Answer Shared Qa Item
+ */
+export const useAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+          >
+        >,
+        TError,
+        AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof answerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPost
+      >
+    >,
+    TError,
+    AnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getAnswerSharedQaItemSharedProjectsParticipationIdQaItemsQaIdAnswerPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetUrl =
+  (participationId: string, qaId: number) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/change-logs`;
+  };
+
+/**
+ * ゲストに見せてよい履歴だけを返す。
+ * @summary List Shared Qa Change Logs
+ */
+export const listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet =
+  async (
+    participationId: string,
+    qaId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaChangeLogList> => {
+    return apiClient<QaChangeLogList>(
+      getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetUrl(
+        participationId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryKey =
+  (participationId: string, qaId: number) => {
+    const queryKey = [
+      `/shared/projects/${participationId}/qa-items/${qaId}/change-logs`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    participationId: string,
+    qaId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryKey(
+        participationId,
+        qaId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >
+    > = ({ signal }) =>
+      listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet(
+        participationId,
+        qaId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        participationId !== null &&
+        participationId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >
+  >;
+export type ListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * ゲストに見せてよい履歴だけを返す。
+ * @summary List Shared Qa Change Logs
+ */
+export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * ゲストに見せてよい履歴だけを返す。
+ * @summary List Shared Qa Change Logs
+ */
+export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * ゲストに見せてよい履歴だけを返す。
+ * @summary List Shared Qa Change Logs
+ */
+export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * ゲストに見せてよい履歴だけを返す。
+ * @summary List Shared Qa Change Logs
+ */
+export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions(
+      participationId,
+      qaId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetUrl =
+  (participationId: string, qaId: number) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/comments`;
+  };
+
+/**
+ * 顧客向けコメントだけを返す。
+ * @summary List Shared Qa Comments
+ */
+export const listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet =
+  async (
+    participationId: string,
+    qaId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaCommentList> => {
+    return apiClient<QaCommentList>(
+      getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetUrl(
+        participationId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryKey =
+  (participationId: string, qaId: number) => {
+    const queryKey = [
+      `/shared/projects/${participationId}/qa-items/${qaId}/comments`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    participationId: string,
+    qaId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryKey(
+        participationId,
+        qaId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >
+    > = ({ signal }) =>
+      listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet(
+        participationId,
+        qaId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        participationId !== null &&
+        participationId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >
+  >;
+export type ListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 顧客向けコメントだけを返す。
+ * @summary List Shared Qa Comments
+ */
+export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客向けコメントだけを返す。
+ * @summary List Shared Qa Comments
+ */
+export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客向けコメントだけを返す。
+ * @summary List Shared Qa Comments
+ */
+export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客向けコメントだけを返す。
+ * @summary List Shared Qa Comments
+ */
+export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions(
+      participationId,
+      qaId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostUrl =
+  (participationId: string, qaId: number) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/comments`;
+  };
+
+/**
+ * 顧客向けコメントを投稿・返信する。
+ * @summary Create Shared Qa Comment
+ */
+export const createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost =
+  async (
+    participationId: string,
+    qaId: number,
+    guestQaCommentCreate: GuestQaCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaCommentRead> => {
+    return apiClient<QaCommentRead>(
+      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostUrl(
+        participationId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(guestQaCommentCreate),
+      },
+    );
+  };
+
+export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationKey =
+  () =>
+    [
+      "createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost",
+    ] as const;
+
+export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+        >
+      >,
+      TError,
+      CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+      >
+    >,
+    TError,
+    CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+        >
+      >,
+      CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables
+    > = (props) => {
+      const { participationId, qaId, data } = props ?? {};
+
+      return createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost(
+        participationId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+      >
+    >
+  >;
+export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationBody =
+  BodyType<GuestQaCommentCreate>;
+export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables =
+  {
+    participationId: string;
+    qaId: number;
+    data: BodyType<GuestQaCommentCreate>;
+  };
+
+/**
+ * 顧客向けコメントを投稿・返信する。
+ * @summary Create Shared Qa Comment
+ */
+export const useCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+          >
+        >,
+        TError,
+        CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
+      >
+    >,
+    TError,
+    CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl =
+  (participationId: string, qaId: number, imageId: string) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`;
+  };
+
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export const viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet =
+  async (
+    participationId: string,
+    qaId: number,
+    imageId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl(
+        participationId,
+        qaId,
+        imageId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey =
+  (participationId: string, qaId: number, imageId: string) => {
+    const queryKey = [
+      `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    participationId: string,
+    qaId: number,
+    imageId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey(
+        participationId,
+        qaId,
+        imageId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >
+    > = ({ signal }) =>
+      viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet(
+        participationId,
+        qaId,
+        imageId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        participationId !== null &&
+        participationId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined &&
+        imageId !== null &&
+        imageId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >
+  >;
+export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions(
+      participationId,
+      qaId,
+      imageId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getReturnSharedQaItemSharedProjectsParticipationIdQaItemsQaIdReturnPostUrl =
   (participationId: string, qaId: number) => {
     return `/shared/projects/${participationId}/qa-items/${qaId}/return`;
@@ -1706,1027 +3107,3 @@ export const useWithdrawSharedQaItemSharedProjectsParticipationIdQaItemsQaIdWith
       queryClient,
     );
   };
-export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl =
-  (participationId: string, qaId: number, imageId: string) => {
-    return `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`;
-  };
-
-/**
- * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
- * @summary View Shared Qa Image
- */
-export const viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet =
-  async (
-    participationId: string,
-    qaId: number,
-    imageId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl(
-        participationId,
-        qaId,
-        imageId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey =
-  (participationId: string, qaId: number, imageId: string) => {
-    return [
-      `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`,
-    ] as const;
-  };
-
-export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    participationId: string,
-    qaId: number,
-    imageId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey(
-        participationId,
-        qaId,
-        imageId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-        >
-      >
-    > = ({ signal }) =>
-      viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet(
-        participationId,
-        qaId,
-        imageId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        participationId !== null &&
-        participationId !== undefined &&
-        qaId !== null &&
-        qaId !== undefined &&
-        imageId !== null &&
-        imageId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-      >
-    >
-  >;
-export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
- * @summary View Shared Qa Image
- */
-export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  imageId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
- * @summary View Shared Qa Image
- */
-export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
- * @summary View Shared Qa Image
- */
-export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
- * @summary View Shared Qa Image
- */
-export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions(
-      participationId,
-      qaId,
-      imageId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetUrl =
-  (participationId: string, qaId: number) => {
-    return `/shared/projects/${participationId}/qa-items/${qaId}/comments`;
-  };
-
-/**
- * 顧客向けコメントだけを返す。
- * @summary List Shared Qa Comments
- */
-export const listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet =
-  async (
-    participationId: string,
-    qaId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaCommentList> => {
-    return apiClient<QaCommentList>(
-      getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetUrl(
-        participationId,
-        qaId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryKey =
-  (participationId: string, qaId: number) => {
-    return [
-      `/shared/projects/${participationId}/qa-items/${qaId}/comments`,
-    ] as const;
-  };
-
-export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    participationId: string,
-    qaId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryKey(
-        participationId,
-        qaId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-        >
-      >
-    > = ({ signal }) =>
-      listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet(
-        participationId,
-        qaId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        participationId !== null &&
-        participationId !== undefined &&
-        qaId !== null &&
-        qaId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-      >
-    >
-  >;
-export type ListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 顧客向けコメントだけを返す。
- * @summary List Shared Qa Comments
- */
-export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客向けコメントだけを返す。
- * @summary List Shared Qa Comments
- */
-export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客向けコメントだけを返す。
- * @summary List Shared Qa Comments
- */
-export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 顧客向けコメントだけを返す。
- * @summary List Shared Qa Comments
- */
-export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions(
-      participationId,
-      qaId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostUrl =
-  (participationId: string, qaId: number) => {
-    return `/shared/projects/${participationId}/qa-items/${qaId}/comments`;
-  };
-
-/**
- * 顧客向けコメントを投稿・返信する。
- * @summary Create Shared Qa Comment
- */
-export const createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost =
-  async (
-    participationId: string,
-    qaId: number,
-    guestQaCommentCreate: GuestQaCommentCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaCommentRead> => {
-    return apiClient<QaCommentRead>(
-      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostUrl(
-        participationId,
-        qaId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(guestQaCommentCreate),
-      },
-    );
-  };
-
-export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationKey =
-  () =>
-    [
-      "createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost",
-    ] as const;
-
-export const getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-        >
-      >,
-      TError,
-      CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-      >
-    >,
-    TError,
-    CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-        >
-      >,
-      CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables
-    > = (props) => {
-      const { participationId, qaId, data } = props ?? {};
-
-      return createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost(
-        participationId,
-        qaId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-      >
-    >
-  >;
-export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationBody =
-  BodyType<GuestQaCommentCreate>;
-export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables =
-  {
-    participationId: string;
-    qaId: number;
-    data: BodyType<GuestQaCommentCreate>;
-  };
-
-/**
- * 顧客向けコメントを投稿・返信する。
- * @summary Create Shared Qa Comment
- */
-export const useCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-          >
-        >,
-        TError,
-        CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof createSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPost
-      >
-    >,
-    TError,
-    CreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCreateSharedQaCommentSharedProjectsParticipationIdQaItemsQaIdCommentsPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetUrl =
-  (participationId: string, qaId: number) => {
-    return `/shared/projects/${participationId}/qa-items/${qaId}/change-logs`;
-  };
-
-/**
- * ゲストに見せてよい履歴だけを返す。
- * @summary List Shared Qa Change Logs
- */
-export const listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet =
-  async (
-    participationId: string,
-    qaId: number,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<QaChangeLogList> => {
-    return apiClient<QaChangeLogList>(
-      getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetUrl(
-        participationId,
-        qaId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryKey =
-  (participationId: string, qaId: number) => {
-    return [
-      `/shared/projects/${participationId}/qa-items/${qaId}/change-logs`,
-    ] as const;
-  };
-
-export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    participationId: string,
-    qaId: number,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryKey(
-        participationId,
-        qaId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-        >
-      >
-    > = ({ signal }) =>
-      listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet(
-        participationId,
-        qaId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        participationId !== null &&
-        participationId !== undefined &&
-        qaId !== null &&
-        qaId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-      >
-    >
-  >;
-export type ListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * ゲストに見せてよい履歴だけを返す。
- * @summary List Shared Qa Change Logs
- */
-export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ゲストに見せてよい履歴だけを返す。
- * @summary List Shared Qa Change Logs
- */
-export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ゲストに見せてよい履歴だけを返す。
- * @summary List Shared Qa Change Logs
- */
-export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * ゲストに見せてよい履歴だけを返す。
- * @summary List Shared Qa Change Logs
- */
-export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  participationId: string,
-  qaId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions(
-      participationId,
-      qaId,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}

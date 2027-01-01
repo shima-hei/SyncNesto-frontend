@@ -9,17 +9,17 @@
  * 設計書一覧。
  */
 export interface TestDesignSummary {
+  /** @maxLength 20000 */
+  description?: string;
+  expanded_case_count?: number;
+  id: number;
+  item_count?: number;
   /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
-  /** @maxLength 20000 */
-  description?: string;
-  id: number;
   project_id: number;
-  version: number;
   updated_at: string;
-  item_count?: number;
-  expanded_case_count?: number;
+  version: number;
 }

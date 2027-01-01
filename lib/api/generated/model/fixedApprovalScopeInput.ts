@@ -10,14 +10,14 @@ import type { ApprovalExceptionInput } from "./approvalExceptionInput";
  * 本文やactorを任意入力させず、保存済みの対象だけを指定する。
  */
 export interface FixedApprovalScopeInput {
-  release_id: string;
-  target_node_id: string;
-  preservation_id?: string | null;
-  attachments_none?: boolean;
   /** @exclusiveMinimum 0 */
   approver_id: number;
-  legacy_import_id?: string | null;
-  request_note?: string | null;
+  attachments_none?: boolean;
   /** @maxItems 1000 */
   exceptions?: ApprovalExceptionInput[];
+  legacy_import_id?: string | null;
+  preservation_id?: string | null;
+  release_id: string;
+  request_note?: string | null;
+  target_node_id: string;
 }

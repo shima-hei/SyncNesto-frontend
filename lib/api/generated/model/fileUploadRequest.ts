@@ -10,18 +10,18 @@
  */
 export interface FileUploadRequest {
   /**
-   * @minLength 1
-   * @maxLength 255
+   * @maximum 20971520
+   * @exclusiveMinimum 0
    */
-  filename: string;
+  byte_size: number;
   /**
    * @minLength 1
    * @maxLength 100
    */
   content_type: string;
   /**
-   * @maximum 20971520
-   * @exclusiveMinimum 0
+   * @minLength 1
+   * @maxLength 255
    */
-  byte_size: number;
+  filename: string;
 }

@@ -7,18 +7,18 @@
 import type { VerdictEvidence } from "./verdictEvidence";
 
 export interface VerdictCreate {
+  /** @maxItems 1000 */
+  entries?: VerdictEvidence[];
+  /** @pattern ^[a-f0-9]{64}$ */
+  expected_preview_digest: string;
+  /** @exclusiveMinimum 0 */
+  judge_id: number;
+  operation_id: string;
   plan_id: string;
   /** @exclusiveMinimum 0 */
   plan_version: number;
-  /** @exclusiveMinimum 0 */
-  judge_id: number;
-  /** @maxItems 1000 */
-  entries?: VerdictEvidence[];
   previous_request_id?: string | null;
-  reviewed_decision_id?: string | null;
   /** @maxLength 4000 */
   reason?: string;
-  operation_id: string;
-  /** @pattern ^[a-f0-9]{64}$ */
-  expected_preview_digest: string;
+  reviewed_decision_id?: string | null;
 }

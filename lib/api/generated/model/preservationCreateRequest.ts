@@ -15,7 +15,7 @@ export interface PreservationCreateRequest {
    * @maxItems 20
    */
   attachments: PreservationSource[];
-  request_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_plan_digest: string;
+  request_id: string;
 }

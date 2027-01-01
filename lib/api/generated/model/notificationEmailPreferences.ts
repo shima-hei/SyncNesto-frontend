@@ -9,8 +9,8 @@
  * 現在の宛先と結び付いた実効設定。
  */
 export interface NotificationEmailPreferences {
-  fixed_approval_email_enabled: boolean;
-  version: number;
   available: boolean;
+  fixed_approval_email_enabled: boolean;
   pause_reason?: "identity_changed" | null;
+  version: number;
 }
