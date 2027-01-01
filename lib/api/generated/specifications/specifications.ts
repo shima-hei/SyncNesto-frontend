@@ -31,6 +31,7 @@ import type {
   SpecificationCommentUpdate,
   SpecificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGetParams,
   SpecificationCreate,
+  SpecificationImplementationUpdate,
   SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetParams,
   SpecificationLinkCreate,
   SpecificationLinkRead,
@@ -116,7 +117,7 @@ export const getListSpecificationsProjectsProjectIdSpecificationsGetUrl = (
 };
 
 /**
- * 一覧を種類・名前・目的で絞り込む。
+ * 一覧を種類・名前・目的・実装状態で絞り込む。
  * @summary List Specifications
  */
 export const listSpecificationsProjectsProjectIdSpecificationsGet = async (
@@ -213,7 +214,7 @@ export type ListSpecificationsProjectsProjectIdSpecificationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 一覧を種類・名前・目的で絞り込む。
+ * 一覧を種類・名前・目的・実装状態で絞り込む。
  * @summary List Specifications
  */
 export function useListSpecificationsProjectsProjectIdSpecificationsGet<
@@ -260,7 +261,7 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 一覧を種類・名前・目的で絞り込む。
+ * 一覧を種類・名前・目的・実装状態で絞り込む。
  * @summary List Specifications
  */
 export function useListSpecificationsProjectsProjectIdSpecificationsGet<
@@ -306,7 +307,7 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 一覧を種類・名前・目的で絞り込む。
+ * 一覧を種類・名前・目的・実装状態で絞り込む。
  * @summary List Specifications
  */
 export function useListSpecificationsProjectsProjectIdSpecificationsGet<
@@ -336,7 +337,7 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 一覧を種類・名前・目的で絞り込む。
+ * 一覧を種類・名前・目的・実装状態で絞り込む。
  * @summary List Specifications
  */
 export function useListSpecificationsProjectsProjectIdSpecificationsGet<
@@ -513,6 +514,148 @@ export const useCreateSpecificationProjectsProjectIdSpecificationsPost = <
     queryClient,
   );
 };
+export const getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/specifications/implementation-status`;
+  };
+
+/**
+ * 選んだ設計の実装状態をまとめて変える。一件でも対象外なら何も変えない。
+ * @summary Update Implementation Status
+ */
+export const updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut =
+  async (
+    projectId: number,
+    specificationImplementationUpdate: SpecificationImplementationUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationListItem[]> => {
+    return apiClient<SpecificationListItem[]>(
+      getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "PUT",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(specificationImplementationUpdate),
+      },
+    );
+  };
+
+export const getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationKey =
+  () =>
+    [
+      "updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut",
+    ] as const;
+
+export const getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+        >
+      >,
+      TError,
+      UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+      >
+    >,
+    TError,
+    UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+        >
+      >,
+      UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+      >
+    >
+  >;
+export type UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationBody =
+  BodyType<SpecificationImplementationUpdate>;
+export type UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables =
+  { projectId: number; data: BodyType<SpecificationImplementationUpdate> };
+
+/**
+ * 選んだ設計の実装状態をまとめて変える。一件でも対象外なら何も変えない。
+ * @summary Update Implementation Status
+ */
+export const useUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+          >
+        >,
+        TError,
+        UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPut
+      >
+    >,
+    TError,
+    UpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateImplementationStatusProjectsProjectIdSpecificationsImplementationStatusPutMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getSpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetUrl =
   (
     projectId: number,

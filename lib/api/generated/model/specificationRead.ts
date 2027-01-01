@@ -7,6 +7,7 @@
 import type { ApiSpecification } from "./apiSpecification";
 import type { DatabaseSpecification } from "./databaseSpecification";
 import type { ScreenSpecification } from "./screenSpecification";
+import type { SpecificationReadImplementationStatus } from "./specificationReadImplementationStatus";
 import type { SpecificationReadKind } from "./specificationReadKind";
 import type { SpecificationReadStatus } from "./specificationReadStatus";
 
@@ -26,6 +27,7 @@ export interface SpecificationRead {
   project_id: number;
   kind: SpecificationReadKind;
   status: SpecificationReadStatus;
+  implementation_status?: SpecificationReadImplementationStatus;
   version: number;
   created_by: number;
   updated_by: number;

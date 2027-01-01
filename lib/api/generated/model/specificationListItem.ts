@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationListItemImplementationStatus } from "./specificationListItemImplementationStatus";
 import type { SpecificationListItemKind } from "./specificationListItemKind";
 import type { SpecificationListItemStatus } from "./specificationListItemStatus";
 
@@ -16,6 +17,7 @@ export interface SpecificationListItem {
   title: string;
   summary: string;
   status: SpecificationListItemStatus;
+  implementation_status?: SpecificationListItemImplementationStatus;
   version: number;
   updated_at: string;
 }

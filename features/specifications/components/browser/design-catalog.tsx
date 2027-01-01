@@ -48,6 +48,7 @@ export function useDesignCatalog(
     search,
     schema,
     state,
+    implementation,
     page,
     view,
     dictionaryAll,
@@ -80,6 +81,7 @@ export function useDesignCatalog(
     isScreen ? null : search,
     schema,
     state,
+    isScreen ? null : implementation,
     isScreen ? null : page,
     isScreen || view === "diagram",
     dictionaryAll,
@@ -108,6 +110,7 @@ export function useDesignCatalog(
           !isScreen && Object.hasOwn(statusLabels, state)
             ? (state as DesignNode["status"])
             : undefined,
+        implementation: isScreen ? undefined : implementation || undefined,
         page: isScreen ? 1 : page,
         page_size: pageSize,
         dictionary_columns: dictionaryAll || undefined,
