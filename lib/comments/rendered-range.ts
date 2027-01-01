@@ -204,6 +204,27 @@ export function renderedQuoteRange(root: HTMLElement, anchor: RenderedQuote) {
   return range;
 }
 
+/** 本文のDOMを変えずに、コメント済みの範囲へ目印を付ける。戻り値で外す。 */
+export function markQuoteRanges(ranges: Range[]) {
+  const highlights = globalThis.CSS?.highlights;
+  if (!highlights || typeof Highlight === "undefined" || !ranges.length)
+    return () => {};
+  const mark = highlights.get("document-comment-mark") ?? new Highlight();
+  ranges.forEach((range) => mark.add(range));
+  highlights.set("document-comment-mark", mark);
+  return () => {
+    ranges.forEach((range) => mark.delete(range));
+    if (!mark.size) highlights.delete("document-comment-mark");
+  };
+}
+
+export function isPointInRange(range: Range, x: number, y: number) {
+  return Array.from(range.getClientRects()).some(
+    (rect) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+  );
+}
+
 let highlightTimer: number | undefined;
 
 export function showQuoteRange(range: Range) {
@@ -227,7 +248,10 @@ export function showQuoteRange(range: Range) {
     }, 1800);
     return;
   }
-  highlights.set("document-review-quote", new Highlight(range));
+  const highlight = new Highlight(range);
+  // コメント済みの目印と重なっても、移動先を見分けられるようにする。
+  highlight.priority = 1;
+  highlights.set("document-review-quote", highlight);
   highlightTimer = window.setTimeout(
     () => highlights.delete("document-review-quote"),
     1800,

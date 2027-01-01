@@ -2,10 +2,12 @@
 
 import {
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -37,6 +39,8 @@ import type {
 import { scrollToRequirementContent } from "@/features/requirements/lib/scroll-to-requirement-content";
 import { cn } from "@/lib/utils";
 import {
+  isPointInRange,
+  markQuoteRanges,
   quoteRenderedRange,
   renderedQuoteRange,
   renderedText,
@@ -68,13 +72,18 @@ import { useSectionEdits } from "../../../hooks/use-section-edits";
 import { useTargetComments } from "../../../hooks/use-target-comments";
 import { sectionEditBuffer } from "../../../lib/section-edit-buffer";
 import {
+  getDocumentCommentMarks,
   getRequirementReviewAnchorKey,
   isRequirementReviewTargetAnchor,
   normalizeReviewText,
+  type DocumentCommentMark,
   type RequirementReviewTargetAnchor,
 } from "../../../lib/requirement-review-anchor";
 import { RequirementActivity } from "../../sections/requirement-activity";
-import { RequirementTargetCommentsSection } from "../../sections/requirement-target-comments-section";
+import {
+  RequirementTargetCommentsSection,
+  type CommentFocusRequest,
+} from "../../sections/requirement-target-comments-section";
 import { SectionBodyEditor } from "../../sections/section-detail/section-body-editor";
 
 type RequirementDocumentOverviewProps = {
@@ -180,6 +189,13 @@ export function RequirementDocumentOverview({
     "document",
     documentId,
   );
+  const commentMarks = useMemo(
+    () => getDocumentCommentMarks(targetComments, documentId),
+    [targetComments, documentId],
+  );
+  const [focusRequest, setFocusRequest] = useState<CommentFocusRequest | null>(
+    null,
+  );
   const sortedSections = sections
     .slice()
     .sort((left, right) => (left.sort_order ?? 0) - (right.sort_order ?? 0));
@@ -222,6 +238,15 @@ export function RequirementDocumentOverview({
     }
     setSelectedTargetAnchor(anchor);
     openComments();
+  };
+
+  const openMarkedComment = (commentId: number) => {
+    if (reanchor) return;
+    setInternalCommentRequest((request) => request + 1);
+    setActivity("comments");
+    setActivityOpened(true);
+    setCommentsOpen(true);
+    setFocusRequest({ commentId });
   };
 
   const handleTargetAnchorClick = (targetAnchor: Record<string, unknown>) => {
@@ -346,6 +371,11 @@ export function RequirementDocumentOverview({
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {outlineToggle}
+        {canComment ? (
+          <p className="ms-auto hidden text-xs text-muted-foreground pointer-fine:block">
+            本文の文章を選択すると、コメントできます。
+          </p>
+        ) : null}
         <Button
           ref={commentToggleRef}
           type="button"
@@ -603,6 +633,8 @@ export function RequirementDocumentOverview({
                   }}
                   onText={updatePreviewText}
                   onSelectTargetAnchor={selectCommentAnchor}
+                  commentMarks={commentMarks}
+                  onSelectComment={openMarkedComment}
                   className="flex flex-col gap-3"
                 >
                   <h2 className="border-b pb-2 text-xl font-semibold tracking-normal">
@@ -679,6 +711,8 @@ export function RequirementDocumentOverview({
                         )}
                         onText={updatePreviewText}
                         onSelectTargetAnchor={selectCommentAnchor}
+                        commentMarks={commentMarks}
+                        onSelectComment={openMarkedComment}
                       />
                     </>
                   )}
@@ -700,6 +734,8 @@ export function RequirementDocumentOverview({
                     requirements={unassignedRequirements}
                     onText={updatePreviewText}
                     onSelectTargetAnchor={selectCommentAnchor}
+                    commentMarks={commentMarks}
+                    onSelectComment={openMarkedComment}
                   />
                 </div>
               ) : null}
@@ -771,6 +807,7 @@ export function RequirementDocumentOverview({
                       title="コメント"
                       canComment={canComment}
                       selectedTargetAnchor={selectedTargetAnchor}
+                      focusRequest={focusRequest}
                       onTargetAnchorClick={handleTargetAnchorClick}
                       getTargetAnchorStatus={getTargetAnchorStatus}
                       onReanchor={(comment) => {
@@ -819,8 +856,8 @@ export function RequirementDocumentOverview({
                       contentClassName={cn(
                         "max-h-[55dvh] overflow-y-auto overscroll-contain",
                         outlineOpen
-                          ? "@min-[76rem]/document-overview:max-h-none"
-                          : "@min-[61rem]/document-overview:max-h-none",
+                          ? "@min-[76rem]/document-overview:max-h-[max(10rem,calc(100dvh-32rem))]"
+                          : "@min-[61rem]/document-overview:max-h-[max(10rem,calc(100dvh-32rem))]",
                       )}
                       embedded
                     />
@@ -871,6 +908,8 @@ type DocumentPreviewSectionProps = {
   }[];
   onText: (key: string, value: string) => void;
   onSelectTargetAnchor: (targetAnchor: PreviewQuote) => void;
+  commentMarks: DocumentCommentMark[];
+  onSelectComment: (commentId: number) => void;
 };
 
 function DocumentPreviewSection({
@@ -885,6 +924,8 @@ function DocumentPreviewSection({
   requirements,
   onText,
   onSelectTargetAnchor,
+  commentMarks,
+  onSelectComment,
 }: DocumentPreviewSectionProps) {
   const previewTargetType = sectionId ? "section" : "unassigned_requirements";
   const previewTargetId = sectionId ?? null;
@@ -906,6 +947,8 @@ function DocumentPreviewSection({
       }}
       onText={onText}
       onSelectTargetAnchor={onSelectTargetAnchor}
+      commentMarks={commentMarks}
+      onSelectComment={onSelectComment}
       className="flex flex-col gap-4"
     >
       <h2 className="border-b pb-2 text-xl font-semibold tracking-normal">
@@ -955,6 +998,8 @@ type ReviewablePreviewBlockProps = {
   className?: string;
   children: ReactNode;
   onSelectTargetAnchor: (targetAnchor: PreviewQuote) => void;
+  commentMarks: DocumentCommentMark[];
+  onSelectComment: (commentId: number) => void;
 };
 
 function ReviewablePreviewBlock({
@@ -963,13 +1008,30 @@ function ReviewablePreviewBlock({
   className,
   children,
   onSelectTargetAnchor,
+  commentMarks,
+  onSelectComment,
 }: ReviewablePreviewBlockProps) {
   const anchorKey = getRequirementReviewAnchorKey(anchor);
   const ref = useRef<HTMLElement>(null);
+  const markedRanges = useRef<{ commentId: number; range: Range }[]>([]);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const update = () => onText(anchorKey, renderedText(element));
+    const marks = commentMarks.filter((mark) => mark.anchorKey === anchorKey);
+    let clearMarks = () => {};
+    const update = () => {
+      const text = renderedText(element);
+      onText(anchorKey, text);
+      clearMarks();
+      markedRanges.current = marks.flatMap(({ commentId, anchor: target }) => {
+        const quote = compatiblePreviewQuote(target, text);
+        const range = quote && renderedQuoteRange(element, quote);
+        return range ? [{ commentId, range }] : [];
+      });
+      clearMarks = markQuoteRanges(
+        markedRanges.current.map(({ range }) => range),
+      );
+    };
     update();
     const observer = new MutationObserver(update);
     observer.observe(element, {
@@ -977,8 +1039,26 @@ function ReviewablePreviewBlock({
       characterData: true,
       subtree: true,
     });
-    return () => observer.disconnect();
-  }, [anchorKey, onText]);
+    return () => {
+      observer.disconnect();
+      clearMarks();
+      markedRanges.current = [];
+    };
+  }, [anchorKey, commentMarks, onText]);
+
+  // 範囲が重なるときは、より短い引用を優先する。
+  const commentAt = (event: MouseEvent<HTMLElement>) =>
+    event.target instanceof Element &&
+    event.target.closest("a, button, summary, input")
+      ? undefined
+      : markedRanges.current
+          .filter(({ range }) =>
+            isPointInRange(range, event.clientX, event.clientY),
+          )
+          .sort(
+            (left, right) =>
+              left.range.toString().length - right.range.toString().length,
+          )[0]?.commentId;
 
   const recordSelection = (element: HTMLElement) => {
     const selection = window.getSelection();
@@ -986,6 +1066,7 @@ function ReviewablePreviewBlock({
     if (!quote) return;
     onSelectTargetAnchor({ ...anchor, ...quote });
     selection?.removeAllRanges();
+    return true;
   };
 
   return (
@@ -993,7 +1074,16 @@ function ReviewablePreviewBlock({
       ref={ref}
       className={cn("scroll-mt-24 rounded-md", className)}
       data-document-preview-anchor-key={anchorKey}
-      onMouseUp={(event) => recordSelection(event.currentTarget)}
+      onMouseUp={(event) => {
+        if (recordSelection(event.currentTarget) || event.button !== 0) return;
+        if (window.getSelection()?.isCollapsed === false) return;
+        const commentId = commentAt(event);
+        if (commentId !== undefined) onSelectComment(commentId);
+      }}
+      onMouseMove={(event) => {
+        event.currentTarget.style.cursor =
+          commentAt(event) === undefined ? "" : "pointer";
+      }}
       onKeyUp={(event) => {
         if (event.key === "Shift") recordSelection(event.currentTarget);
       }}
