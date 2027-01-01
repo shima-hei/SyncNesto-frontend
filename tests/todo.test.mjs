@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
 
-function load(path) {
+function load(path, modules = {}) {
   const source = ts.transpileModule(
     fs.readFileSync(new URL(path, import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS } },
@@ -12,7 +12,7 @@ function load(path) {
   new Function("module", "exports", "require", source)(
     loaded,
     loaded.exports,
-    () => ({}),
+    (name) => modules[name] ?? {},
   );
   return loaded.exports;
 }
@@ -21,10 +21,13 @@ const {
   isSubmitEnter,
   parseTodoAssignee,
   parseTodoState,
+  todoHref,
   todoLinkTarget,
   todoProgress,
   todoUpdatePayload,
-} = load("../features/todos/lib/todo.ts");
+} = load("../features/todos/lib/todo.ts", {
+  "@/lib/smart-links/reference": load("../lib/smart-links/reference.ts"),
+});
 
 test("IMEの変換確定やShift+Enterでは登録しない", () => {
   const enter = (nativeEvent, shiftKey = false) =>
@@ -79,32 +82,46 @@ test("行の編集は変更した項目だけを送り、空欄は解除とし�
   );
 });
 
-test("関連先はタスクとQ&Aだけをリンクにする", () => {
-  assert.deepEqual(
-    todoLinkTarget(5, {
-      kind: "task",
-      id: "9",
-      container_id: null,
-      relation_type: "promoted_task",
-    }),
-    { label: "タスク化：タスク", href: "/projects/joined/5/tasks/9" },
-  );
-  assert.deepEqual(
-    todoLinkTarget(5, {
-      kind: "qa_item",
-      id: "2",
-      container_id: null,
-      relation_type: "from_qa",
-    }),
-    { label: "Q&Aから：Q&A", href: "/projects/joined/5/qa/2" },
-  );
+test("ToDoの位置を指定して一覧を開く", () => {
+  assert.equal(todoHref(5, 12), "/projects/joined/5/todos?todo=12");
+});
+
+test("関連先は種別ごとの画面へのリンクにする", () => {
+  const href = (kind, id, container_id = null, relation_type = "related") =>
+    todoLinkTarget(5, { kind, id, container_id, relation_type });
+  const base = "/projects/joined/5";
+  assert.deepEqual(href("task", "9", null, "promoted_task"), {
+    kind: "task",
+    id: "9",
+    relation: "タスク化",
+    href: `${base}/tasks/9`,
+  });
+  assert.deepEqual(href("qa_item", "2", null, "from_qa"), {
+    kind: "qa_item",
+    id: "2",
+    relation: "Q&Aから",
+    href: `${base}/qa/2`,
+  });
+  assert.deepEqual(href("specification", "17"), {
+    kind: "specification",
+    id: "17",
+    relation: null,
+    href: `${base}/specifications/17`,
+  });
   assert.equal(
+    href("requirement", "3", 8).href,
+    `${base}/requirements/8/items/3`,
+  );
+});
+
+test("開けない関連先はリンクにしない", () => {
+  const target = (kind) =>
     todoLinkTarget(5, {
-      kind: "document",
+      kind,
       id: "1",
       container_id: null,
       relation_type: "related",
-    }),
-    null,
-  );
+    });
+  for (const kind of ["requirement", "test_item", "test_case", "unknown"])
+    assert.equal(target(kind), null);
 });

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +7,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
+import { LinkedText } from "@/components/shared/smart-links/linked-text";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -19,7 +20,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { TodoAssigneeField } from "@/features/qa/components/forms/qa-answerer-field";
 import { ApiError } from "@/lib/api/error";
 import {
@@ -27,12 +27,14 @@ import {
   promoteTodoProjectsProjectIdTodosTodoIdPromoteToTaskPost as promoteTodo,
   updateTodoProjectsProjectIdTodosTodoIdPatch as updateTodo,
 } from "@/lib/api/generated/todos/todos";
-import type { TodoRead } from "@/lib/api/generated/model";
+import type { TodoLinkTarget, TodoRead } from "@/lib/api/generated/model";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
 import { useRefreshTodos, useSetTodoDone } from "../hooks/use-todos";
 import { todoLinkTarget, todoUpdatePayload } from "../lib/todo";
+import { TodoLinks } from "./todo-links";
+import { TodoNote } from "./todo-note";
 
 const CONFLICT_MESSAGE =
   "他の更新と競合しました。最新の内容を読み込みました。入力内容は残っています。";
@@ -49,11 +51,16 @@ export function TodoRow({
   todo,
   canEdit,
   canPromote,
+  context,
+  highlighted = false,
 }: {
   projectId: number;
   todo: TodoRead;
   canEdit: boolean;
   canPromote: boolean;
+  // 表示中の画面の対象。その画面自身への関連は出さない。
+  context?: TodoLinkTarget;
+  highlighted?: boolean;
 }) {
   const refresh = useRefreshTodos(projectId);
   const setTodoDone = useSetTodoDone();
@@ -112,11 +119,21 @@ export function TodoRow({
   };
 
   const links = todo.links
+    .filter((link) => link.kind !== context?.kind || link.id !== context.id)
     .map((link) => todoLinkTarget(projectId, link))
     .filter((link) => link !== null);
 
   return (
-    <li className="py-2">
+    <li
+      id={`todo-${todo.id}`}
+      tabIndex={highlighted ? -1 : undefined}
+      aria-current={highlighted ? "true" : undefined}
+      className={cn(
+        "py-2",
+        highlighted &&
+          "-mx-2 rounded-md bg-accent px-2 ring-2 ring-ring/50 outline-none",
+      )}
+    >
       <div className="flex items-start gap-3">
         <Checkbox
           className="mt-1"
@@ -134,7 +151,7 @@ export function TodoRow({
               todo.is_done && "text-muted-foreground line-through",
             )}
           >
-            {todo.title}
+            <LinkedText text={todo.title} />
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <UserDisplay name={todo.assignee?.name} emptyLabel="担当なし" />
@@ -159,21 +176,9 @@ export function TodoRow({
                 {todo.completed_by ? `（${todo.completed_by.name}）` : ""}
               </span>
             ) : null}
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-foreground underline-offset-2 hover:underline"
-              >
-                {link.label}
-              </Link>
-            ))}
           </div>
-          {todo.note && !editing ? (
-            <p className="text-xs [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
-              {todo.note}
-            </p>
-          ) : null}
+          <TodoLinks projectId={projectId} links={links} />
+          {todo.note && !editing ? <TodoNote text={todo.note} /> : null}
           {rowError ? (
             <p role="alert" className="text-xs text-(--status-danger-fg)">
               {rowError}
@@ -351,12 +356,12 @@ function TodoRowEditor({
       </div>
       <div className="grid min-w-0 gap-1.5 sm:col-span-2">
         <Label htmlFor={`${id}-note`}>メモ</Label>
-        <Textarea
+        <LinkTextarea
           id={`${id}-note`}
           value={note}
           maxLength={5000}
           rows={3}
-          onChange={(event) => setNote(event.target.value)}
+          onValueChange={setNote}
         />
       </div>
       {error ? (

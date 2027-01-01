@@ -257,6 +257,7 @@ export function QaRelatedWork({
             canEdit={canTodo}
             canPromote={canTodo && canCreateTask(currentProjectRole)}
             allowAdd={false}
+            link={{ kind: "qa_item", id: String(item.id) }}
             label="このQ&AのToDo"
             emptyMessage="このQ&AのToDoはありません。"
           />

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -27,8 +29,36 @@ export function TodosPage({ projectId }: { projectId: number }) {
   const [assigneeParam, setAssignee] = useUrlFilterState("assignee", "me");
   const state = parseTodoState(stateParam);
   const assignee = parseTodoAssignee(assigneeParam);
+  const [target, setTarget] = useUrlFilterState<number | null>("todo", null);
   // 件数はAPIが状態に関係なく返す。
   const query = useTodos(projectId, { state, assignee });
+  const listed =
+    target !== null &&
+    Boolean(query.data?.items.some((todo) => todo.id === target));
+  // 一度表示した後に削除したときは、見つからないとは案内しない。
+  const [found, setFound] = useState<number | null>(null);
+  if (listed && found !== target) setFound(target);
+  const missing =
+    target !== null &&
+    !listed &&
+    found !== target &&
+    query.isSuccess &&
+    !query.isPlaceholderData;
+
+  // 指定されたToDoへ一度だけ移動する。読み直しのたびには動かさない。
+  const shown = useRef<number | null>(null);
+  useEffect(() => {
+    if (!listed || shown.current === target) return;
+    shown.current = target;
+    const row = document.getElementById(`todo-${target}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [listed, target]);
+
+  const changeFilter = (apply: () => void) => {
+    setTarget(null);
+    apply();
+  };
   const counts = query.data;
   const progress = counts
     ? todoProgress(counts.open_count, counts.done_count)
@@ -70,7 +100,10 @@ export function TodosPage({ projectId }: { projectId: number }) {
         </div>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={state} onValueChange={(value) => setState(value)}>
+        <Tabs
+          value={state}
+          onValueChange={(value) => changeFilter(() => setState(value))}
+        >
           <TabsList
             aria-label="完了状態"
             variant="line"
@@ -91,7 +124,9 @@ export function TodosPage({ projectId }: { projectId: number }) {
             size="sm"
             aria-label="担当"
             value={assignee}
-            onValueChange={(value) => value && setAssignee(value)}
+            onValueChange={(value) =>
+              value && changeFilter(() => setAssignee(value))
+            }
           >
             {TODO_ASSIGNEES.map(({ value, label }) => (
               <ToggleGroupItem key={value} value={value}>
@@ -101,8 +136,14 @@ export function TodosPage({ projectId }: { projectId: number }) {
           </ToggleGroup>
         </div>
       </div>
+      {missing ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          開こうとしたToDoは、この一覧にありません。担当が変わったか、削除された可能性があります。
+        </p>
+      ) : null}
       <TodoList
         projectId={projectId}
+        highlightId={target}
         query={query}
         canEdit={canEdit}
         canPromote={canEdit && canCreateTask(currentProjectRole)}

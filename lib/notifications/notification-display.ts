@@ -96,7 +96,7 @@ export function notificationHref(
     case "qa_item":
       return `${base}/qa/${targetId}`;
     case "todo":
-      return `${base}/todos`;
+      return `${base}/todos?todo=${targetId}`;
     case "specification": {
       const path = `${base}/specifications/${targetId}`;
       return subject_type === "revision" && subject_id

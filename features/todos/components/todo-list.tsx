@@ -27,16 +27,18 @@ export function TodoList({
   emptyMessage,
   label,
   allowAdd = true,
+  highlightId,
 }: {
   projectId: number;
   query: ReturnType<typeof useTodos>;
   canEdit: boolean;
   canPromote: boolean;
-  // タスク詳細などから追加したToDoを関連付ける先。
+  // タスク詳細など、表示中の画面の対象。追加したToDoをここへ関連付ける。
   link?: TodoLinkTarget;
   emptyMessage: string;
   label: string;
   allowAdd?: boolean;
+  highlightId?: number | null;
 }) {
   if (query.isPending) return <Skeleton className="h-24 w-full" />;
   if (query.isError)
@@ -60,6 +62,8 @@ export function TodoList({
               todo={todo}
               canEdit={canEdit}
               canPromote={canPromote}
+              context={link}
+              highlighted={todo.id === highlightId}
             />
           ))}
         </ul>

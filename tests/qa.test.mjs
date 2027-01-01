@@ -68,7 +68,7 @@ test("期限のお知らせは操作者を出さず、Q&AとToDoへ移動する"
   for (const item of [qa, todo])
     assert.doesNotMatch(notificationMessage(item), /ユーザー/);
   assert.equal(notificationHref(qa), "/projects/joined/7/qa/8");
-  assert.equal(notificationHref(todo), "/projects/joined/7/todos");
+  assert.equal(notificationHref(todo), "/projects/joined/7/todos?todo=8");
 });
 
 const values = {
