@@ -4,11 +4,13 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationRevisionSummaryChangeKind } from "./specificationRevisionSummaryChangeKind";
 
 /**
  * 一覧では本文を返さない。
  */
 export interface SpecificationRevisionSummary {
+  change_kind?: SpecificationRevisionSummaryChangeKind;
   created_at: string;
   created_by: number;
   number: number;

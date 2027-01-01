@@ -35,8 +35,8 @@ test("画面名とURLに余剰幅を配分する", () => {
   const layout = layoutScreenColumns(visible, {}, 1550);
 
   assert.equal(layout.width, 1550);
-  assert.equal(layout.widths.get("title"), 293);
-  assert.equal(layout.widths.get("route"), 237);
+  assert.equal(layout.widths.get("title"), 256);
+  assert.equal(layout.widths.get("route"), 218);
 });
 
 test("列幅変更では表示中の左側の列を伸縮させない", () => {
@@ -75,8 +75,8 @@ test("幅が不足しても画面名と画面種別の幅を保つ", () => {
   const compact = layoutScreenColumns(visible, {}, 1070);
   const narrow = layoutScreenColumns(visible, {}, 620);
 
-  assert.equal(compact.width, 1315);
-  assert.equal(narrow.width, 1315);
+  assert.equal(compact.width, 1385);
+  assert.equal(narrow.width, 1385);
   assert.equal(narrow.widths.get("title"), 230);
   assert.equal(narrow.widths.get("screen_kind"), 130);
 });

@@ -17,6 +17,9 @@ export interface DesignOverview {
   group_counts: DesignOverviewGroupCounts;
   groups: CollectionRead[];
   impact_candidates?: SpecificationListItem[];
+  /** 実装状態ごとの件数。改修予定はplanned、未設定はunsetで、implementedは改修予定を含まない */
+  implementation_counts?: DesignCount[];
+  implementation_needed?: SpecificationListItem[];
   linked_requirements: number;
   pending: SpecificationListItem[];
   recent: SpecificationListItem[];

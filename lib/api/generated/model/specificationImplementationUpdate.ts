@@ -5,12 +5,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SpecificationImplementationUpdateImplementationStatus } from "./specificationImplementationUpdateImplementationStatus";
+import type { SpecificationImplementationUpdateVersions } from "./specificationImplementationUpdateVersions";
 
 /**
  * 選んだ設計の実装状態をまとめて変える。nullは未設定に戻す。
  */
 export interface SpecificationImplementationUpdate {
   implementation_status: SpecificationImplementationUpdateImplementationStatus;
+  /** 1件を実装済みにするとき、最新より前の版を今の実装として記録する場合に指定する */
+  implemented_version?: number | null;
   /**
    * @minItems 1
    * @maxItems 100
@@ -18,4 +21,6 @@ export interface SpecificationImplementationUpdate {
    * @items.maximum 2147483647
    */
   specification_ids: number[];
+  /** 設計IDごとの、利用者が確認した最新版。1件でも違えば全件を変えない */
+  versions?: SpecificationImplementationUpdateVersions;
 }

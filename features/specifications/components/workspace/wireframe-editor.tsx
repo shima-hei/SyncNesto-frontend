@@ -38,6 +38,8 @@ import {
   wireframePartDefinition,
   wireframeSubtree,
 } from "../../lib/wireframe-parts";
+import { markOutlines, type LayoutMark } from "../../lib/html-diff";
+import type { WireframeMarks } from "../../lib/wireframe-diff";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { specificationHref } from "../../lib/specification";
 import {
@@ -123,7 +125,22 @@ function dimensions(
   };
 }
 
-function componentPreview(item: WireframeComponent, text: string) {
+/** 縮小して並べても見えるよう、表示の倍率に合わせて枠を太くする。 */
+const markStyle = (
+  mark: LayoutMark | undefined,
+  zoom: number,
+): CSSProperties | undefined =>
+  mark && {
+    outline: `${Math.max(2, 1.5 / zoom)}px ${markOutlines[mark]}`,
+    outlineOffset: 1,
+  };
+
+function componentPreview(
+  item: WireframeComponent,
+  text: string,
+  cells: WireframeMarks["cells"] | undefined,
+  zoom: number,
+) {
   switch (item.kind) {
     case "heading":
       return <strong className="text-lg">{text}</strong>;
@@ -176,7 +193,17 @@ function componentPreview(item: WireframeComponent, text: string) {
                 )}
               >
                 {row.map((cell, column) => (
-                  <td key={column} className="border-r border-slate-300 p-1">
+                  <td
+                    key={column}
+                    className="border-r border-slate-300 p-1"
+                    style={{
+                      ...markStyle(
+                        cells?.get(`${item.id}/${index}/${column}`),
+                        zoom,
+                      ),
+                      outlineOffset: -2,
+                    }}
+                  >
                     {cell}
                   </td>
                 ))}
@@ -250,6 +277,8 @@ export function WireframeEditor({
     onField?: (id: string) => void;
     onEvent?: (id: string) => void;
     fitRequest?: number;
+    /** 版の違いとして付ける枠。 */
+    marks?: WireframeMarks;
   };
   layoutOnly?: boolean;
 }) {
@@ -690,6 +719,9 @@ export function WireframeEditor({
           ...(layout === "grid"
             ? { gridColumn: `span ${current.column_span ?? 1}` }
             : {}),
+          ...(inherited
+            ? undefined
+            : markStyle(designPreview?.marks?.parts.get(item.id ?? ""), zoom)),
         };
         const handle = (resize: boolean) => (
           <button
@@ -789,7 +821,12 @@ export function WireframeEditor({
               </div>
             ) : (
               <div className="flex h-full items-center overflow-hidden p-1">
-                {componentPreview(item, value || title)}
+                {componentPreview(
+                  item,
+                  value || title,
+                  inherited ? undefined : designPreview?.marks?.cells,
+                  zoom,
+                )}
               </div>
             )}
             {(designPreview?.showNumbers ?? showNumbers) && fieldIndex >= 0 && (

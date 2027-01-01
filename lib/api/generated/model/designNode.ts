@@ -15,6 +15,8 @@ import type { ScreenThumbnailLayer } from "./screenThumbnailLayer";
  * 詳細文書を含めずに図・一覧を表示する。
  */
 export interface DesignNode {
+  /** 実装済みの版から変わった項目の数。1以上が改修予定 */
+  change_count?: number;
   collection_id?: string | null;
   column_count?: number | null;
   dictionary_columns?: DictionaryColumns | null;
@@ -24,6 +26,7 @@ export interface DesignNode {
   id: number;
   identifier?: string;
   implementation_status?: DesignNodeImplementationStatus;
+  implemented_version?: number | null;
   kind: DesignNodeKind;
   logical_relation_count?: number | null;
   pending_count?: number;
