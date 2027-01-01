@@ -44,6 +44,7 @@ import {
   eventLabel,
   detailLabel,
   detailValue,
+  resourceLabel,
   type AuditFilters,
 } from "../lib/audit-log";
 
@@ -60,7 +61,7 @@ const fields = [
   ["to", "終了日", "date", ""],
   ["actor", "操作者", "name", ""],
   ["project", "案件", "name", ""],
-  ["event", "操作種別", "text", "例：task.updated"],
+  ["event", "操作種別", "text", "例：タスク更新"],
 ] as const;
 const auditColumns = listColumns<
   AuditLogRead,
@@ -83,11 +84,7 @@ const auditColumns = listColumns<
     width: 240,
     required: true,
     text: (row) =>
-      [
-        eventLabel(row.event_type),
-        eventLabel(row.event_type) !== row.event_type && row.event_type,
-        row.source === "mcp" ? "MCP" : "",
-      ]
+      [eventLabel(row.event_type), row.source === "mcp" ? "MCP" : ""]
         .filter(Boolean)
         .join(" "),
     render: (row) => (
@@ -95,9 +92,6 @@ const auditColumns = listColumns<
         <div className="max-w-64 whitespace-normal break-words">
           {eventLabel(row.event_type)}
         </div>
-        {eventLabel(row.event_type) !== row.event_type && (
-          <div className="text-xs text-muted-foreground">{row.event_type}</div>
-        )}
         {row.source === "mcp" ? <Badge variant="secondary">MCP</Badge> : null}
       </div>
     ),
@@ -128,8 +122,7 @@ const auditColumns = listColumns<
       [
         project(row),
         row.project_id !== null ? "案件ID " + row.project_id : "",
-        row.resource_type ?? "対象なし",
-        row.resource_id !== null ? "#" + row.resource_id : "",
+        resourceLabel(row.resource_type, row.resource_id),
       ]
         .filter(Boolean)
         .join(" "),
@@ -140,8 +133,7 @@ const auditColumns = listColumns<
         </div>
         <div className="text-xs text-muted-foreground">
           {row.project_id !== null ? `案件ID ${row.project_id} · ` : ""}
-          {row.resource_type ?? "対象なし"}
-          {row.resource_id !== null ? ` #${row.resource_id}` : ""}
+          {resourceLabel(row.resource_type, row.resource_id)}
         </div>
       </div>
     ),
@@ -197,6 +189,7 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
   };
   const appliedText = (key: keyof AuditFilters) => {
     const value = applied[key].trim();
+    if (key === "event") return eventLabel(value);
     if (key !== "actor" && key !== "project") return value;
     return (
       names[key].find((option) => String(option.id) === value)?.name ??
@@ -270,9 +263,7 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
         </FieldGroup>
         <datalist id={`${id}-events`}>
           {Object.entries(EVENT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+            <option key={value} value={label} />
           ))}
         </datalist>
         <div className="flex flex-wrap items-center gap-2">
@@ -412,7 +403,9 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
                 {eventLabel(selected.event_type) !== selected.event_type && (
                   <>
                     <br />
-                    {selected.event_type}
+                    <span className="text-xs text-muted-foreground">
+                      記録上の種別名：{selected.event_type}
+                    </span>
                   </>
                 )}
               </dd>
@@ -427,10 +420,7 @@ function AuditLogsContent({ searchKey }: { searchKey: string }) {
               <dd className="break-words">{project(selected)}</dd>
               <dt className="text-muted-foreground">対象</dt>
               <dd>
-                {selected.resource_type ?? "なし"}
-                {selected.resource_id !== null
-                  ? ` #${selected.resource_id}`
-                  : ""}
+                {resourceLabel(selected.resource_type, selected.resource_id)}
               </dd>
               <dt className="text-muted-foreground">実行元</dt>
               <dd>{selected.source === "mcp" ? "MCP" : "アプリ・運用処理"}</dd>

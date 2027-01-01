@@ -67,7 +67,7 @@ export function SystemHomePage() {
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold">組織から管理する</h2>
             <p className="text-sm text-muted-foreground">
-              組織の状態とOwnerを確認し、所属ユーザーへ進みます。
+              組織の状態と所有者を確認し、所属ユーザーへ進みます。
             </p>
           </div>
           <Button asChild variant="outline">

@@ -385,7 +385,7 @@ function RoleSelect({
   const { tenant } = useTenant();
   return (
     <Field>
-      <FieldLabel htmlFor="member-role">組織Role</FieldLabel>
+      <FieldLabel htmlFor="member-role">組織内の役割</FieldLabel>
       <Select value={value} onValueChange={(value) => onChange(value as Role)}>
         <SelectTrigger id="member-role">
           <SelectValue />
