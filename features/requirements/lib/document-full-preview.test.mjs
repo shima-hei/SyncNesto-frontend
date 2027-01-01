@@ -20,7 +20,7 @@ async function load(file) {
 const { composeDocumentPreview, isDocumentPreviewComplete } = await load(
   "./document-full-preview.ts",
 );
-const { documentPreviewSourceSearch } = await load(
+const { documentPreviewSourceSearch, shouldCloseOutline } = await load(
   "./document-preview-navigation.ts",
 );
 const section = (id, sort_order) => ({
@@ -133,4 +133,39 @@ test("復帰は元の選択/検索条件を保ち、章/未所属REQへの移動
   assert.equal(req.get("reviewTarget"), "requirement");
   assert.equal(req.get("supportPanel"), "open");
   assert.equal(req.get("page"), "3");
+});
+
+test("一時表示の目次だけを通常の章移動で閉じ、別タブ操作や章の編集中は保つ", () => {
+  const jump = {
+    button: 0,
+    defaultPrevented: false,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+  };
+  const temporary = { compact: true, editingOutline: false };
+  assert.equal(shouldCloseOutline(jump, temporary), true);
+  assert.equal(
+    shouldCloseOutline(jump, { ...temporary, compact: false }),
+    false,
+  );
+  assert.equal(
+    shouldCloseOutline(jump, { ...temporary, editingOutline: true }),
+    false,
+  );
+  for (const key of [
+    "altKey",
+    "ctrlKey",
+    "metaKey",
+    "shiftKey",
+    "defaultPrevented",
+  ]) {
+    assert.equal(
+      shouldCloseOutline({ ...jump, [key]: true }, temporary),
+      false,
+      key,
+    );
+  }
+  assert.equal(shouldCloseOutline({ ...jump, button: 1 }, temporary), false);
 });
