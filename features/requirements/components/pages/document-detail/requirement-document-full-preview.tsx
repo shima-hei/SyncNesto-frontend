@@ -3,6 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import styles from "./requirement-document-full-preview.module.css";
+import { sectionTargetClass } from "@/components/shared/navigation/section-links";
+import { useDocumentOutline } from "./document-outline";
 import { cn } from "@/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -43,6 +45,12 @@ export function RequirementDocumentFullPreview({
   onReturn: (source?: PreviewSource) => void;
 }) {
   const toggleId = useId();
+  const {
+    containerRef,
+    compact,
+    toggle: outlineToggle,
+    navProps,
+  } = useDocumentOutline(64);
   const search = useSearchParams();
   const [includeUnsaved, setIncludeUnsaved] = useState(false);
   const { scope, edits, unsaved } = useSectionEdits(projectId, document.id);
@@ -80,10 +88,12 @@ export function RequirementDocumentFullPreview({
   const loading = sectionsQuery.isLoading || query.isPending || hasNextPage;
   const failed = Boolean(sectionsQuery.error || error);
   const total = query.data?.pages[0]?.total ?? 0;
+  const loadedCount = `全${requirements.length}件の要件を読込済み`;
 
   return (
     <div
       id="full-document-preview"
+      ref={containerRef}
       className={cn(
         styles.root,
         "@container/full-preview flex min-w-0 flex-col gap-4 scroll-mt-20",
@@ -182,17 +192,29 @@ export function RequirementDocumentFullPreview({
             "grid min-w-0 gap-6 @min-[64rem]/full-preview:grid-cols-[14rem_minmax(0,1fr)] @min-[64rem]/full-preview:items-start",
           )}
         >
+          {compact ? (
+            <div
+              data-print-hidden
+              className="flex flex-wrap items-center gap-2"
+            >
+              {groups.length > 0 ? outlineToggle : null}
+              <span className="text-xs text-muted-foreground">
+                {loadedCount}
+              </span>
+            </div>
+          ) : null}
           <nav
+            {...navProps}
             data-print-hidden
             aria-label="全文プレビューの目次"
-            className="min-w-0 @min-[64rem]/full-preview:sticky @min-[64rem]/full-preview:top-20 @min-[64rem]/full-preview:max-h-[calc(100dvh-6rem)] @min-[64rem]/full-preview:overflow-y-auto"
+            className="max-h-[50dvh] min-w-0 overflow-y-auto @min-[64rem]/full-preview:sticky @min-[64rem]/full-preview:top-20 @min-[64rem]/full-preview:max-h-[calc(100dvh-6rem)]"
           >
-            <p className="mb-2 text-sm font-medium">目次</p>
+            {!compact && <p className="mb-2 text-sm font-medium">目次</p>}
             <ul className="flex flex-col gap-2 text-sm">
               {groups.map((group) => (
                 <li key={group.id ?? "unassigned"} className="min-w-0">
                   <a
-                    className="break-words underline underline-offset-4"
+                    className="rounded-sm break-words underline underline-offset-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     href={`#full-preview-section-${group.id ?? "unassigned"}`}
                   >
                     {group.title}
@@ -213,9 +235,11 @@ export function RequirementDocumentFullPreview({
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs text-muted-foreground">
-              全{requirements.length}件の要件を読込済み
-            </p>
+            {!compact && (
+              <p className="mt-4 text-xs text-muted-foreground">
+                {loadedCount}
+              </p>
+            )}
           </nav>
           <article
             aria-label="全文プレビュー本文"
@@ -245,7 +269,11 @@ export function RequirementDocumentFullPreview({
               <section
                 key={group.id ?? "unassigned"}
                 id={`full-preview-section-${group.id ?? "unassigned"}`}
-                className="flex min-w-0 scroll-mt-24 flex-col gap-4"
+                tabIndex={-1}
+                className={cn(
+                  "flex min-w-0 scroll-mt-24 flex-col gap-4",
+                  sectionTargetClass,
+                )}
               >
                 <h3 className="border-b pb-2 text-xl font-semibold">
                   {group.title}

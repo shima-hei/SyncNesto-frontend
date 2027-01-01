@@ -18,10 +18,7 @@
     "@vercel/cli-config": {
       "zod": "^4.6.6"
     },
-    "source-map-js": "^1.2.2",
-    "mermaid": {
-      "katex": "0.18.2"
-    }
+    "source-map-js": "^1.2.2"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",
@@ -31,7 +28,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "lucide-react": "^1.96.0",
-    "mermaid": "12.4.1",
+    "mermaid": "13.0.0",
     "next": "16.5.3",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.10.1",

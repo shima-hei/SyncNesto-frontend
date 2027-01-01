@@ -50,7 +50,8 @@ import {
   invalidateRequirementChangeLogs,
   invalidateRequirementTargetComments,
 } from "../../../lib/requirement-cache";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { sectionTargetClass } from "@/components/shared/navigation/section-links";
+import { useDocumentOutline } from "./document-outline";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { ActivityPanel } from "@/components/shared/detail/activity-panel";
@@ -107,13 +108,14 @@ export function RequirementDocumentOverview({
   const [activity, setActivity] = useState("comments");
   const { user } = useAuth();
   const paneWidth = useCommentPaneWidth(user?.id);
-  const isMobile = useIsMobile();
-  const [outlinePreference, setOutlinePreference] = useState<boolean | null>(
-    null,
-  );
-  const outlineOpen = outlinePreference ?? !isMobile;
   const [addingChapter, setAddingChapter] = useState(false);
   const [reorderOpen, setReorderOpen] = useState(false);
+  const {
+    containerRef,
+    open: outlineOpen,
+    toggle: outlineToggle,
+    navProps,
+  } = useDocumentOutline(48, addingChapter || reorderOpen);
   const [chapterTitle, setChapterTitle] = useState("");
   const { scope, edits } = useSectionEdits(projectId, documentId);
   const { moveRequirementSection, isPending: reordering } =
@@ -302,7 +304,10 @@ export function RequirementDocumentOverview({
   };
 
   return (
-    <div className="@container/document-overview flex min-w-0 flex-col gap-4">
+    <div
+      ref={containerRef}
+      className="@container/document-overview flex min-w-0 flex-col gap-4"
+    >
       {requirementsQuery.error && (
         <DataLoadError
           error={requirementsQuery.error}
@@ -340,20 +345,7 @@ export function RequirementDocumentOverview({
         />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-expanded={outlineOpen}
-          aria-controls={`${commentsId}-outline`}
-          onClick={() => setOutlinePreference(!outlineOpen)}
-        >
-          <ChevronDownIcon
-            data-icon="inline-start"
-            className={outlineOpen ? undefined : "-rotate-90"}
-          />
-          目次
-        </Button>
+        {outlineToggle}
         <Button
           ref={commentToggleRef}
           type="button"
@@ -389,8 +381,7 @@ export function RequirementDocumentOverview({
       >
         <nav
           aria-label="本文の目次"
-          id={`${commentsId}-outline`}
-          hidden={!outlineOpen}
+          {...navProps}
           className="min-w-0 @min-[48rem]/document-overview:sticky @min-[48rem]/document-overview:top-20 @min-[48rem]/document-overview:max-h-[calc(100dvh-6rem)] @min-[48rem]/document-overview:overflow-y-auto @min-[48rem]/document-overview:border-e @min-[48rem]/document-overview:pe-3"
         >
           <ol className="flex max-h-40 flex-col gap-1 overflow-y-auto @min-[48rem]/document-overview:max-h-none">
@@ -593,7 +584,11 @@ export function RequirementDocumentOverview({
                 </dl>
               </details>
 
-              <div id="document-purpose" className="scroll-mt-24">
+              <div
+                id="document-purpose"
+                tabIndex={-1}
+                className={cn("scroll-mt-24", sectionTargetClass)}
+              >
                 <ReviewablePreviewBlock
                   anchor={{
                     scope: "document_preview",
@@ -625,7 +620,11 @@ export function RequirementDocumentOverview({
 
               {sortedSections.map((section) => (
                 <div
-                  className="flex min-w-0 scroll-mt-24 flex-col gap-2"
+                  tabIndex={-1}
+                  className={cn(
+                    "flex min-w-0 scroll-mt-24 flex-col gap-2",
+                    sectionTargetClass,
+                  )}
                   key={section.id}
                   id={`chapter-${section.id}`}
                 >
@@ -686,7 +685,11 @@ export function RequirementDocumentOverview({
                 </div>
               ))}
               {unassignedRequirements.length ? (
-                <div id="unassigned-requirements" className="scroll-mt-24">
+                <div
+                  id="unassigned-requirements"
+                  tabIndex={-1}
+                  className={cn("scroll-mt-24", sectionTargetClass)}
+                >
                   <DocumentPreviewSection
                     returnLink={returnLink}
                     documentPath={documentPath}
