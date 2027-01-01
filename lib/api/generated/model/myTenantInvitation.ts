@@ -9,8 +9,8 @@
  * ログイン中の本人に届いている招待。
  */
 export interface MyTenantInvitation {
-  id: string;
-  organization_name: string;
-  invited_by_name: string;
   expires_at: string;
+  id: string;
+  invited_by_name: string;
+  organization_name: string;
 }

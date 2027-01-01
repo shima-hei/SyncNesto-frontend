@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListSpecificationsProjectsProjectIdSpecificationsGetImplementation } from "./listSpecificationsProjectsProjectIdSpecificationsGetImplementation";
 import type { ListSpecificationsProjectsProjectIdSpecificationsGetKind } from "./listSpecificationsProjectsProjectIdSpecificationsGetKind";
 
 export type ListSpecificationsProjectsProjectIdSpecificationsGetParams = {
@@ -17,4 +18,5 @@ export type ListSpecificationsProjectsProjectIdSpecificationsGetParams = {
    * @maximum 100
    */
   page_size?: number;
+  implementation?: ListSpecificationsProjectsProjectIdSpecificationsGetImplementation;
 };

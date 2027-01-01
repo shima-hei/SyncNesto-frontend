@@ -11,9 +11,9 @@ import type { ApprovalNextActionSourceKind } from "./approvalNextActionSourceKin
  * 現在の対象/権限を確認した既存画面への入口。
  */
 export interface ApprovalNextAction {
-  kind: ApprovalNextActionKind;
-  source_kind?: ApprovalNextActionSourceKind;
-  source_id?: number | null;
   document_id?: number | null;
+  kind: ApprovalNextActionKind;
   publication_id?: string | null;
+  source_id?: number | null;
+  source_kind?: ApprovalNextActionSourceKind;
 }

@@ -10,11 +10,11 @@ import type { MfaRecoveryApprovalVerificationMethod } from "./mfaRecoveryApprova
  * 身分証や秘密は受け付けず、本人確認方法の分類を監査する。
  */
 export interface MfaRecoveryApproval {
-  verification_method: MfaRecoveryApprovalVerificationMethod;
   identity_confirmed: true;
   /**
    * @minLength 10
    * @maxLength 500
    */
   reason: string;
+  verification_method: MfaRecoveryApprovalVerificationMethod;
 }

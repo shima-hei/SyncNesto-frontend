@@ -11,23 +11,23 @@ import type { RequirementFormalApprovalException } from "./requirementFormalAppr
  * 公開本文と承認条件の確認結果を固定する。
  */
 export interface GuestRequirementFormalApprovalCreate {
-  publication_id: string;
+  confirmed_content: true;
+  due_on?: string | null;
+  /** @maxItems 100 */
+  exceptions?: RequirementFormalApprovalException[];
+  /** @pattern ^[a-f0-9]{64}$ */
+  expected_digest: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_public_digest: string;
   /** @maxItems 25 */
   grant_ids?: string[];
-  sharing?: PublicationShareInput | null;
+  note?: string | null;
   /**
    * @maxItems 24
    * @items.exclusiveMinimum 0
    */
   participant_ids?: number[];
-  due_on?: string | null;
-  note?: string | null;
-  /** @maxItems 100 */
-  exceptions?: RequirementFormalApprovalException[];
+  publication_id: string;
   request_key: string;
-  /** @pattern ^[a-f0-9]{64}$ */
-  expected_digest: string;
-  confirmed_content: true;
+  sharing?: PublicationShareInput | null;
 }

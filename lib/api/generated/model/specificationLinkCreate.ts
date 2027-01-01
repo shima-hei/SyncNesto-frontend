@@ -7,10 +7,10 @@
 import type { SpecificationLinkCreateTargetType } from "./specificationLinkCreateTargetType";
 
 export interface SpecificationLinkCreate {
-  target_type: SpecificationLinkCreateTargetType;
   /**
    * @minLength 1
    * @maxLength 50
    */
   target_id: string;
+  target_type: SpecificationLinkCreateTargetType;
 }

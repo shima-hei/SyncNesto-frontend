@@ -7,8 +7,8 @@
 import type { ProjectActivity } from "./projectActivity";
 
 export interface ProjectActivityListRead {
+  has_more: boolean;
   items: ProjectActivity[];
   page: number;
   page_size: number;
-  has_more: boolean;
 }

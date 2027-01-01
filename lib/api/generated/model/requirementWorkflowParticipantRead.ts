@@ -10,9 +10,9 @@ import type { RequirementWorkflowParticipantReadStatus } from "./requirementWork
  * 担当者の実際の回答状況。
  */
 export interface RequirementWorkflowParticipantRead {
-  user_id: number;
   name: string | null;
-  status: RequirementWorkflowParticipantReadStatus;
-  response_note: string | null;
   responded_at: string | null;
+  response_note: string | null;
+  status: RequirementWorkflowParticipantReadStatus;
+  user_id: number;
 }

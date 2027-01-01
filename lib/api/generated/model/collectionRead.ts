@@ -11,6 +11,8 @@ import type { CollectionReadKind } from "./collectionReadKind";
  * 版付きの設計コレクション。
  */
 export interface CollectionRead {
+  configuration?: CollectionReadConfiguration;
+  id: string;
   kind: CollectionReadKind;
   /**
    * @minLength 1
@@ -18,8 +20,6 @@ export interface CollectionRead {
    */
   name: string;
   parent_id?: string | null;
-  configuration?: CollectionReadConfiguration;
   /** @minimum 0 */
   version?: number;
-  id: string;
 }

@@ -11,12 +11,12 @@ import type { QaUserRead } from "./qaUserRead";
  * CSVの1行を検証した結果。``line`` は見出しを1行目とする行番号。
  */
 export interface QaImportRow {
-  line: number;
-  title: string;
-  question: string;
-  category: string | null;
   answerer: QaUserRead | null;
+  category: string | null;
   due_date: string | null;
-  visibility: QaImportRowVisibility;
   errors: string[];
+  line: number;
+  question: string;
+  title: string;
+  visibility: QaImportRowVisibility;
 }

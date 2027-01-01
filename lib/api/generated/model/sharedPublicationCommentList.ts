@@ -10,9 +10,9 @@ import type { SharedPublicationCommentRead } from "./sharedPublicationCommentRea
  * 閲覧可能な固定版のスレッドまたは返信ページ。
  */
 export interface SharedPublicationCommentList {
-  items: SharedPublicationCommentRead[];
-  total: number;
   can_post: boolean;
   download_allowed?: boolean;
   expires_at?: string | null;
+  items: SharedPublicationCommentRead[];
+  total: number;
 }

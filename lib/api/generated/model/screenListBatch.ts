@@ -7,11 +7,11 @@
 import type { ScreenListEdit } from "./screenListEdit";
 
 export interface ScreenListBatch {
-  request_id: string;
   /**
    * @minItems 1
    * @maxItems 100
    */
   edits: ScreenListEdit[];
   new_group_name?: string | null;
+  request_id: string;
 }

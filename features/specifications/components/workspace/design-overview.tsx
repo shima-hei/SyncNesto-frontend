@@ -20,6 +20,7 @@ import {
   specificationHref,
   statusLabels,
 } from "../../lib/specification";
+import { DesignDeprecatedBadge } from "./design-implementation-status";
 import { DesignStatusBadge } from "./design-status-badge";
 import { DesignReviewQueue } from "./design-review-requests";
 
@@ -98,7 +99,10 @@ export function DesignOverview({ projectId }: { projectId: number }) {
       >
         {item.title}
       </Link>
-      <DesignStatusBadge status={item.status} />
+      <span className="flex flex-wrap justify-end gap-1">
+        <DesignDeprecatedBadge status={item.implementation_status} />
+        <DesignStatusBadge status={item.status} />
+      </span>
     </li>
   );
   return (
@@ -242,6 +246,11 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                   >
                     {item.title}
                   </Link>
+                  <span className="ms-auto shrink-0 empty:hidden">
+                    <DesignDeprecatedBadge
+                      status={item.implementation_status}
+                    />
+                  </span>
                   <time
                     dateTime={item.updated_at}
                     className="shrink-0 text-xs text-muted-foreground"

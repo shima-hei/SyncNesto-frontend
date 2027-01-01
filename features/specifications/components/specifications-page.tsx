@@ -95,6 +95,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
+import { DesignDeprecatedBadge } from "./workspace/design-implementation-status";
 import { DesignStatusBadge } from "./workspace/design-status-badge";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
@@ -317,6 +318,9 @@ function renderRelationshipInspectorView(
                 <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                   {specificationCode(active)} · 第{active.version}版 ·{" "}
                   <DesignStatusBadge status={active.status} />
+                  <DesignDeprecatedBadge
+                    status={active.implementation_status}
+                  />
                 </p>
                 <h3
                   className="text-sm font-semibold wrap-anywhere"

@@ -8,14 +8,14 @@ import type { ApiCandidate } from "./apiCandidate";
 import type { ApiUseRead } from "./apiUseRead";
 
 export interface ApiUses {
+  api: ApiCandidate;
+  approved_screen_count?: number;
   items: ApiUseRead[];
-  total: number;
   page: number;
   page_size: number;
-  screen_count: number;
   pending_count: number;
   requirement_count?: number;
   reviewing_screen_count?: number;
-  approved_screen_count?: number;
-  api: ApiCandidate;
+  screen_count: number;
+  total: number;
 }

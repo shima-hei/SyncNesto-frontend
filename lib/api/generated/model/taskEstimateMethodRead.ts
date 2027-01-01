@@ -7,6 +7,6 @@
 import type { TaskEstimateMethodReadMethod } from "./taskEstimateMethodReadMethod";
 
 export interface TaskEstimateMethodRead {
-  task_id: number;
   method: TaskEstimateMethodReadMethod;
+  task_id: number;
 }

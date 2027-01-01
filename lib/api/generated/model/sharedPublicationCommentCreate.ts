@@ -11,17 +11,17 @@ import type { SharedCommentMentionOccurrence } from "./sharedCommentMentionOccur
  * 本文、返信先、固定本文内の位置と共有投稿の付随情報。
  */
 export interface SharedPublicationCommentCreate {
-  request_id: string;
+  anchor?: RequirementReviewAnchor | null;
+  /** @maxItems 4 */
+  attachment_ids?: string[];
   /**
    * @minLength 1
    * @maxLength 4000
    */
   body: string;
-  parent_id?: string | null;
-  node_id?: string | null;
-  anchor?: RequirementReviewAnchor | null;
-  /** @maxItems 4 */
-  attachment_ids?: string[];
   /** @maxItems 100 */
   mentions?: SharedCommentMentionOccurrence[];
+  node_id?: string | null;
+  parent_id?: string | null;
+  request_id: string;
 }

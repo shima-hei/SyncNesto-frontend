@@ -11,22 +11,22 @@ import type { SharedRequirementFormalApprovalReadStatus } from "./sharedRequirem
  * 本人に許可された承認対象と現在も閲覧できる比較版。
  */
 export interface SharedRequirementFormalApprovalRead {
-  id: string;
-  publication_id: string;
-  title: string;
-  version_label: string;
-  status: SharedRequirementFormalApprovalReadStatus;
-  scope_kind: SharedRequirementFormalApprovalReadScopeKind;
-  due_on: string | null;
-  created_at: string;
-  expires_at: string;
-  responded: boolean;
-  public_project_name?: string | null;
-  captured_at?: string | null;
-  note: string | null;
-  version: number;
-  can_decide: boolean;
-  public_digest: string;
-  previous_publication_id: string | null;
   authorization_revision: string;
+  can_decide: boolean;
+  captured_at?: string | null;
+  created_at: string;
+  due_on: string | null;
+  expires_at: string;
+  id: string;
+  note: string | null;
+  previous_publication_id: string | null;
+  public_digest: string;
+  public_project_name?: string | null;
+  publication_id: string;
+  responded: boolean;
+  scope_kind: SharedRequirementFormalApprovalReadScopeKind;
+  status: SharedRequirementFormalApprovalReadStatus;
+  title: string;
+  version: number;
+  version_label: string;
 }

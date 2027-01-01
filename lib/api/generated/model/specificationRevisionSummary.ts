@@ -9,7 +9,7 @@
  * 一覧では本文を返さない。
  */
 export interface SpecificationRevisionSummary {
-  number: number;
-  created_by: number;
   created_at: string;
+  created_by: number;
+  number: number;
 }

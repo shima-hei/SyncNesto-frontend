@@ -12,15 +12,15 @@ import type { DesignImpactItemStatus } from "./designImpactItemStatus";
  * 確認する設計・タスク・要件・テストと変更の理由。
  */
 export interface DesignImpactItem {
+  change?: DesignImpactDifference | null;
+  container_id?: number | null;
+  detail: string;
   key: string;
   level: DesignImpactItemLevel;
-  title: string;
-  target_type: string;
-  target_id: string;
-  container_id?: number | null;
-  target_version?: number | null;
-  target_paths?: string[];
-  detail: string;
   status?: DesignImpactItemStatus;
-  change?: DesignImpactDifference | null;
+  target_id: string;
+  target_paths?: string[];
+  target_type: string;
+  target_version?: number | null;
+  title: string;
 }

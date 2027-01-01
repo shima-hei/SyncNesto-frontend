@@ -9,11 +9,11 @@
  * 外部判断依頼の確認時版と取消理由。
  */
 export interface GuestRequirementDecisionCancel {
-  /** @minimum 1 */
-  version: number;
   /**
    * @minLength 1
    * @maxLength 1000
    */
   reason: string;
+  /** @minimum 1 */
+  version: number;
 }

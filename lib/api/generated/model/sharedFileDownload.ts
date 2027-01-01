@@ -9,12 +9,12 @@
  * メモリ内の1操作で使う、実期限付きのGET URL。
  */
 export interface SharedFileDownload {
-  url: string;
+  authorization_revision: string;
+  expires_at: string;
   /**
    * @minimum 1
    * @maximum 60
    */
   expires_in: number;
-  expires_at: string;
-  authorization_revision: string;
+  url: string;
 }

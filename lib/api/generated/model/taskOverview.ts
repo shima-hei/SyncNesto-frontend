@@ -6,8 +6,8 @@
  */
 
 export interface TaskOverview {
-  total: number;
+  blocked: number;
   done: number;
   overdue: number;
-  blocked: number;
+  total: number;
 }

@@ -10,13 +10,13 @@ import type { TrashKind } from "./trashKind";
  * 本文・ファイルキーを含めない削除概要。
  */
 export interface TrashItem {
-  kind: TrashKind;
-  id: string;
-  title: string;
+  blocked_reason?: string | null;
+  can_restore: boolean;
   container_id?: number | null;
   deleted_at: string;
   expires_at: string | null;
+  id: string;
+  kind: TrashKind;
+  title: string;
   version: number | null;
-  can_restore: boolean;
-  blocked_reason?: string | null;
 }

@@ -9,6 +9,6 @@
  * 本人プロフィール更新リクエストで受け取るschema。
  */
 export interface UserProfileUpdate {
-  version: number;
   name?: string | null;
+  version: number;
 }

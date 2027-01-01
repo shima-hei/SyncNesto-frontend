@@ -9,6 +9,6 @@
  * タスクへ昇格する。
  */
 export interface TodoPromote {
-  version: number;
   task_type?: string;
+  version: number;
 }

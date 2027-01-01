@@ -6,11 +6,11 @@
  */
 
 export interface ApiMergeApply {
+  /** @pattern ^[0-9a-f]{64}$ */
+  fingerprint: string;
+  request_id: string;
   /** @exclusiveMinimum 0 */
   source_id: number;
   /** @exclusiveMinimum 0 */
   target_id: number;
-  /** @pattern ^[0-9a-f]{64}$ */
-  fingerprint: string;
-  request_id: string;
 }

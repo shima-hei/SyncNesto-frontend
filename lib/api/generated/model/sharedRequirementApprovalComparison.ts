@@ -10,9 +10,9 @@ import type { SharedRequirementApprovalChange } from "./sharedRequirementApprova
  * 二つの許可に結び付けた公開版の差分一覧。
  */
 export interface SharedRequirementApprovalComparison {
-  previous_publication_id: string;
-  previous_authorization_revision: string;
   authorization_revision: string;
   items: SharedRequirementApprovalChange[];
+  previous_authorization_revision: string;
+  previous_publication_id: string;
   total: number;
 }

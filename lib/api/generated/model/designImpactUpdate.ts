@@ -10,9 +10,9 @@ import type { DesignImpactUpdateStatus } from "./designImpactUpdateStatus";
  * 最新の設計版に紐付けて確認結果を保存する。
  */
 export interface DesignImpactUpdate {
-  /** @minimum 1 */
-  source_version: number;
   /** @pattern ^[a-f0-9]{64}$ */
   key: string;
+  /** @minimum 1 */
+  source_version: number;
   status: DesignImpactUpdateStatus;
 }

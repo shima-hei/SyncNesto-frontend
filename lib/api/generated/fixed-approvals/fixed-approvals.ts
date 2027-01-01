@@ -49,7 +49,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -63,11 +69,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -96,25 +104,327 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
-export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetUrl =
-  (projectId: number, approvalId: string) => {
-    return `/projects/${projectId}/fixed-approvals/${approvalId}/next-actions`;
+export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/approval-migrations`;
   };
 
 /**
- * 現在の権限で利用できる既存画面への次操作を返す。
- * @summary Read Approval Next Actions
+ * 選択した旧記録を取り込み、必要なら未判断依頼を一括切替する。
+ * @summary Migrate Legacy Approval
  */
-export const readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet =
+export const migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost =
   async (
     projectId: number,
-    approvalId: string,
+    legacyApprovalCreate: LegacyApprovalCreate,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<ApprovalNextActions> => {
-    return apiClient<ApprovalNextActions>(
-      getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetUrl(
+  ): Promise<LegacyApprovalImportRead> => {
+    return apiClient<LegacyApprovalImportRead>(
+      getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostUrl(
         projectId,
-        approvalId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(legacyApprovalCreate),
+      },
+    );
+  };
+
+export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationKey =
+  () =>
+    ["migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost"] as const;
+
+export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+        >
+      >,
+      TError,
+      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+      >
+    >,
+    TError,
+    MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+        >
+      >,
+      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+      >
+    >
+  >;
+export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationBody =
+  BodyType<LegacyApprovalCreate>;
+export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables =
+  { projectId: number; data: BodyType<LegacyApprovalCreate> };
+
+/**
+ * 選択した旧記録を取り込み、必要なら未判断依頼を一括切替する。
+ * @summary Migrate Legacy Approval
+ */
+export const useMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+        >
+      >,
+      TError,
+      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
+    >
+  >,
+  TError,
+  MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/approval-migrations/preview`;
+  };
+
+/**
+ * 旧記録の実操作者と、対象本文が証明できるかを確認する。
+ * @summary Preview Legacy Approval Migration
+ */
+export const previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost =
+  async (
+    projectId: number,
+    legacyApprovalPreviewInput: LegacyApprovalPreviewInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<LegacyApprovalPreview> => {
+    return apiClient<LegacyApprovalPreview>(
+      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(legacyApprovalPreviewInput),
+      },
+    );
+  };
+
+export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationKey =
+  () =>
+    [
+      "previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost",
+    ] as const;
+
+export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+        >
+      >,
+      TError,
+      PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+        >
+      >,
+      PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+      >
+    >
+  >;
+export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationBody =
+  BodyType<LegacyApprovalPreviewInput>;
+export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<LegacyApprovalPreviewInput> };
+
+/**
+ * 旧記録の実操作者と、対象本文が証明できるかを確認する。
+ * @summary Preview Legacy Approval Migration
+ */
+export const usePreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+          >
+        >,
+        TError,
+        PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
+      >
+    >,
+    TError,
+    PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetUrl =
+  (
+    projectId: number,
+    importId: string,
+    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/approval-migrations/${importId}?${stringifiedParams}`
+      : `/projects/${projectId}/approval-migrations/${importId}`;
+  };
+
+/**
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
+ */
+export const readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet =
+  async (
+    projectId: number,
+    importId: string,
+    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<LegacyApprovalImportRead> => {
+    return apiClient<LegacyApprovalImportRead>(
+      getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetUrl(
+        projectId,
+        importId,
+        params,
       ),
       {
         ...options,
@@ -123,30 +433,45 @@ export const readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNex
     );
   };
 
-export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryKey =
-  (projectId: number, approvalId: string) => {
-    return [
-      `/projects/${projectId}/fixed-approvals/${approvalId}/next-actions`,
+export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryKey =
+  (
+    projectId: number,
+    importId: string,
+    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/approval-migrations/${importId}`,
+      ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions =
+export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     projectId: number,
-    approvalId: string,
+    importId: string,
+    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
             >
           >,
           TError,
@@ -160,21 +485,23 @@ export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalId
 
     const queryKey =
       queryOptions?.queryKey ??
-      getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryKey(
+      getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryKey(
         projectId,
-        approvalId,
+        importId,
+        params,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
         >
       >
     > = ({ signal }) =>
-      readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet(
+      readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet(
         projectId,
-        approvalId,
+        importId,
+        params,
         { signal, ...requestOptions },
       );
 
@@ -184,51 +511,64 @@ export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalId
       enabled:
         projectId !== null &&
         projectId !== undefined &&
-        approvalId !== null &&
-        approvalId !== undefined,
+        importId !== null &&
+        importId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryResult =
+export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
       >
     >
   >;
-export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryError =
+export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 現在の権限で利用できる既存画面への次操作を返す。
- * @summary Read Approval Next Actions
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
  */
-export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
+export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
-      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  approvalId: string,
+  importId: string,
+  params:
+    | undefined
+    | ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
           >
         >,
         TError,
@@ -239,13 +579,13 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
             >
           >
         >,
@@ -255,28 +595,37 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の権限で利用できる既存画面への次操作を返す。
- * @summary Read Approval Next Actions
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
  */
-export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
+export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
-      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  approvalId: string,
+  importId: string,
+  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
           >
         >,
         TError,
@@ -287,13 +636,13 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
             >
           >
         >,
@@ -303,28 +652,37 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の権限で利用できる既存画面への次操作を返す。
- * @summary Read Approval Next Actions
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
  */
-export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
+export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
-      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  approvalId: string,
+  importId: string,
+  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
           >
         >,
         TError,
@@ -335,28 +693,37 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 現在の権限で利用できる既存画面への次操作を返す。
- * @summary Read Approval Next Actions
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
  */
-export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
+export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
-      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  approvalId: string,
+  importId: string,
+  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
           >
         >,
         TError,
@@ -367,19 +734,1234 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions(
+    getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions(
       projectId,
-      approvalId,
+      importId,
+      params,
       options,
     );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetUrl = (
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/fixed-approvals?${stringifiedParams}`
+    : `/projects/${projectId}/fixed-approvals`;
+};
+
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
+export const listFixedApprovalsProjectsProjectIdFixedApprovalsGet = async (
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<FixedApprovalHistoryPage> => {
+  return apiClient<FixedApprovalHistoryPage>(
+    getListFixedApprovalsProjectsProjectIdFixedApprovalsGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryKey = (
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+) => {
+  const queryKey = [
+    `/projects/${projectId}/fixed-approvals`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+      >
+    > = ({ signal }) =>
+      listFixedApprovalsProjectsProjectIdFixedApprovalsGet(projectId, params, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >
+  >;
+export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
+export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
+  TData = Awaited<
+    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    undefined | ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
+export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
+  TData = Awaited<
+    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
+export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
+  TData = Awaited<
+    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
+};
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
+export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
+  TData = Awaited<
+    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/fixed-approvals`;
+};
+
+/**
+ * 確認した内容への依頼だけを冪等に保存する。
+ * @summary Create Fixed Approval
+ */
+export const createFixedApprovalProjectsProjectIdFixedApprovalsPost = async (
+  projectId: number,
+  fixedApprovalCreate: FixedApprovalCreate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<FixedApprovalRead> => {
+  return apiClient<FixedApprovalRead>(
+    getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(fixedApprovalCreate),
+    },
+  );
+};
+
+export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationKey =
+  () => ["createFixedApprovalProjectsProjectIdFixedApprovalsPost"] as const;
+
+export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
+        >
+      >,
+      TError,
+      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
+    >,
+    TError,
+    CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
+        >
+      >,
+      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createFixedApprovalProjectsProjectIdFixedApprovalsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
+    >
+  >;
+export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationBody =
+  BodyType<FixedApprovalCreate>;
+export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables =
+  { projectId: number; data: BodyType<FixedApprovalCreate> };
+
+/**
+ * 確認した内容への依頼だけを冪等に保存する。
+ * @summary Create Fixed Approval
+ */
+export const useCreateFixedApprovalProjectsProjectIdFixedApprovalsPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
+        >
+      >,
+      TError,
+      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
+  >,
+  TError,
+  CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetUrl =
+  (
+    projectId: number,
+    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/fixed-approvals/approver-candidates?${stringifiedParams}`
+      : `/projects/${projectId}/fixed-approvals/approver-candidates`;
+  };
+
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
+export const listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet =
+  async (
+    projectId: number,
+    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApprovalCandidates> => {
+    return apiClient<ApprovalCandidates>(
+      getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryKey =
+  (
+    projectId: number,
+    params?: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/fixed-approvals/approver-candidates`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >
+    > = ({ signal }) =>
+      listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >
+  >;
+export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
+export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
+export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
+export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
+export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetUrl =
+  (
+    projectId: number,
+    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/fixed-approvals/basis?${stringifiedParams}`
+      : `/projects/${projectId}/fixed-approvals/basis`;
+  };
+
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
+export const readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet =
+  async (
+    projectId: number,
+    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApprovalBasisPage> => {
+    return apiClient<ApprovalBasisPage>(
+      getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryKey =
+  (
+    projectId: number,
+    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/fixed-approvals/basis`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >
+    > = ({ signal }) =>
+      readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >
+  >;
+export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
+export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    | undefined
+    | ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
+export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
+export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
+export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -524,1031 +2106,6 @@ export const usePreviewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPost =
       queryClient,
     );
   };
-export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostUrl = (
-  projectId: number,
-) => {
-  return `/projects/${projectId}/fixed-approvals`;
-};
-
-/**
- * 確認した内容への依頼だけを冪等に保存する。
- * @summary Create Fixed Approval
- */
-export const createFixedApprovalProjectsProjectIdFixedApprovalsPost = async (
-  projectId: number,
-  fixedApprovalCreate: FixedApprovalCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<FixedApprovalRead> => {
-  return apiClient<FixedApprovalRead>(
-    getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostUrl(projectId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(fixedApprovalCreate),
-    },
-  );
-};
-
-export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationKey =
-  () => ["createFixedApprovalProjectsProjectIdFixedApprovalsPost"] as const;
-
-export const getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
-        >
-      >,
-      TError,
-      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
-    >,
-    TError,
-    CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
-        >
-      >,
-      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return createFixedApprovalProjectsProjectIdFixedApprovalsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
-    >
-  >;
-export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationBody =
-  BodyType<FixedApprovalCreate>;
-export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables =
-  { projectId: number; data: BodyType<FixedApprovalCreate> };
-
-/**
- * 確認した内容への依頼だけを冪等に保存する。
- * @summary Create Fixed Approval
- */
-export const useCreateFixedApprovalProjectsProjectIdFixedApprovalsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost
-        >
-      >,
-      TError,
-      CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<typeof createFixedApprovalProjectsProjectIdFixedApprovalsPost>
-  >,
-  TError,
-  CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetUrl = (
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/fixed-approvals?${stringifiedParams}`
-    : `/projects/${projectId}/fixed-approvals`;
-};
-
-/**
- * 新旧の依頼を、許可された集合と件数だけで一覧する。
- * @summary List Fixed Approvals
- */
-export const listFixedApprovalsProjectsProjectIdFixedApprovalsGet = async (
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<FixedApprovalHistoryPage> => {
-  return apiClient<FixedApprovalHistoryPage>(
-    getListFixedApprovalsProjectsProjectIdFixedApprovalsGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryKey = (
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-) => {
-  return [
-    `/projects/${projectId}/fixed-approvals`,
-    ...(params ? [params] : []),
-  ] as const;
-};
-
-export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-      >
-    > = ({ signal }) =>
-      listFixedApprovalsProjectsProjectIdFixedApprovalsGet(projectId, params, {
-        signal,
-        ...requestOptions,
-      });
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-    >
-  >;
-export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 新旧の依頼を、許可された集合と件数だけで一覧する。
- * @summary List Fixed Approvals
- */
-export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
-  TData = Awaited<
-    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    undefined | ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 新旧の依頼を、許可された集合と件数だけで一覧する。
- * @summary List Fixed Approvals
- */
-export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
-  TData = Awaited<
-    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 新旧の依頼を、許可された集合と件数だけで一覧する。
- * @summary List Fixed Approvals
- */
-export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
-  TData = Awaited<
-    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 新旧の依頼を、許可された集合と件数だけで一覧する。
- * @summary List Fixed Approvals
- */
-export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
-  TData = Awaited<
-    ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetUrl =
-  (
-    projectId: number,
-    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/fixed-approvals/basis?${stringifiedParams}`
-      : `/projects/${projectId}/fixed-approvals/basis`;
-  };
-
-/**
- * 個別合意の根拠と例外を、集合hash付きのページで取得する。
- * @summary Read Fixed Approval Basis
- */
-export const readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet =
-  async (
-    projectId: number,
-    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<ApprovalBasisPage> => {
-    return apiClient<ApprovalBasisPage>(
-      getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryKey =
-  (
-    projectId: number,
-    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/fixed-approvals/basis`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-        >
-      >
-    > = ({ signal }) =>
-      readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-      >
-    >
-  >;
-export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 個別合意の根拠と例外を、集合hash付きのページで取得する。
- * @summary Read Fixed Approval Basis
- */
-export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params:
-    | undefined
-    | ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 個別合意の根拠と例外を、集合hash付きのページで取得する。
- * @summary Read Fixed Approval Basis
- */
-export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 個別合意の根拠と例外を、集合hash付きのページで取得する。
- * @summary Read Fixed Approval Basis
- */
-export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 個別合意の根拠と例外を、集合hash付きのページで取得する。
- * @summary Read Fixed Approval Basis
- */
-export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
-  TData = Awaited<
-    ReturnType<
-      typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetUrl =
-  (
-    projectId: number,
-    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/fixed-approvals/approver-candidates?${stringifiedParams}`
-      : `/projects/${projectId}/fixed-approvals/approver-candidates`;
-  };
-
-/**
- * 全対象を読めて判断できる、別の本人だけを候補にする。
- * @summary List Fixed Approval Candidates
- */
-export const listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet =
-  async (
-    projectId: number,
-    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<ApprovalCandidates> => {
-    return apiClient<ApprovalCandidates>(
-      getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetUrl(
-        projectId,
-        params,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryKey =
-  (
-    projectId: number,
-    params?: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/fixed-approvals/approver-candidates`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-        >
-      >
-    > = ({ signal }) =>
-      listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-      >
-    >
-  >;
-export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 全対象を読めて判断できる、別の本人だけを候補にする。
- * @summary List Fixed Approval Candidates
- */
-export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 全対象を読めて判断できる、別の本人だけを候補にする。
- * @summary List Fixed Approval Candidates
- */
-export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 全対象を読めて判断できる、別の本人だけを候補にする。
- * @summary List Fixed Approval Candidates
- */
-export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 全対象を読めて判断できる、別の本人だけを候補にする。
- * @summary List Fixed Approval Candidates
- */
-export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
-  TData = Awaited<
-    ReturnType<
-      typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetUrl =
   (projectId: number, approvalId: string) => {
     return `/projects/${projectId}/fixed-approvals/${approvalId}`;
@@ -1578,7 +2135,18 @@ export const readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet =
 
 export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryKey =
   (projectId: number, approvalId: string) => {
-    return [`/projects/${projectId}/fixed-approvals/${approvalId}`] as const;
+    const queryKey = [
+      `/projects/${projectId}/fixed-approvals/${approvalId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryOptions =
@@ -1646,7 +2214,17 @@ export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryResult =
@@ -1706,7 +2284,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1754,7 +2340,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1786,7 +2380,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1818,7 +2420,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryOptions(
@@ -1830,11 +2440,170 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostUrl =
+  (projectId: number, approvalId: string) => {
+    return `/projects/${projectId}/fixed-approvals/${approvalId}/cancel`;
+  };
+
+/**
+ * 未判断の依頼を、理由付きで取消す。
+ * @summary Cancel Fixed Approval
+ */
+export const cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost =
+  async (
+    projectId: number,
+    approvalId: string,
+    approvalCancelInput: ApprovalCancelInput,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<FixedApprovalRead> => {
+    return apiClient<FixedApprovalRead>(
+      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostUrl(
+        projectId,
+        approvalId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(approvalCancelInput),
+      },
+    );
+  };
+
+export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationKey =
+  () =>
+    [
+      "cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost",
+    ] as const;
+
+export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+        >
+      >,
+      TError,
+      CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+      >
+    >,
+    TError,
+    CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+        >
+      >,
+      CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables
+    > = (props) => {
+      const { projectId, approvalId, data } = props ?? {};
+
+      return cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost(
+        projectId,
+        approvalId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+      >
+    >
+  >;
+export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationBody =
+  BodyType<ApprovalCancelInput>;
+export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables =
+  {
+    projectId: number;
+    approvalId: string;
+    data: BodyType<ApprovalCancelInput>;
+  };
+
+/**
+ * 未判断の依頼を、理由付きで取消す。
+ * @summary Cancel Fixed Approval
+ */
+export const useCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+          >
+        >,
+        TError,
+        CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
+      >
+    >,
+    TError,
+    CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getPreviewFixedApprovalDecisionProjectsProjectIdFixedApprovalsApprovalIdDecisionPreviewPostUrl =
   (projectId: number, approvalId: string) => {
     return `/projects/${projectId}/fixed-approvals/${approvalId}/decision-preview`;
@@ -2121,476 +2890,25 @@ export const useDecideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDeci
       queryClient,
     );
   };
-export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostUrl =
+export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetUrl =
   (projectId: number, approvalId: string) => {
-    return `/projects/${projectId}/fixed-approvals/${approvalId}/cancel`;
+    return `/projects/${projectId}/fixed-approvals/${approvalId}/next-actions`;
   };
 
 /**
- * 未判断の依頼を、理由付きで取消す。
- * @summary Cancel Fixed Approval
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
  */
-export const cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost =
+export const readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet =
   async (
     projectId: number,
     approvalId: string,
-    approvalCancelInput: ApprovalCancelInput,
     options?: Parameters<typeof apiClient>[1],
-  ): Promise<FixedApprovalRead> => {
-    return apiClient<FixedApprovalRead>(
-      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostUrl(
+  ): Promise<ApprovalNextActions> => {
+    return apiClient<ApprovalNextActions>(
+      getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetUrl(
         projectId,
         approvalId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(approvalCancelInput),
-      },
-    );
-  };
-
-export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationKey =
-  () =>
-    [
-      "cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost",
-    ] as const;
-
-export const getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-        >
-      >,
-      TError,
-      CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-      >
-    >,
-    TError,
-    CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-        >
-      >,
-      CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables
-    > = (props) => {
-      const { projectId, approvalId, data } = props ?? {};
-
-      return cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost(
-        projectId,
-        approvalId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-      >
-    >
-  >;
-export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationBody =
-  BodyType<ApprovalCancelInput>;
-export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables =
-  {
-    projectId: number;
-    approvalId: string;
-    data: BodyType<ApprovalCancelInput>;
-  };
-
-/**
- * 未判断の依頼を、理由付きで取消す。
- * @summary Cancel Fixed Approval
- */
-export const useCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-          >
-        >,
-        TError,
-        CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost
-      >
-    >,
-    TError,
-    CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/approval-migrations/preview`;
-  };
-
-/**
- * 旧記録の実操作者と、対象本文が証明できるかを確認する。
- * @summary Preview Legacy Approval Migration
- */
-export const previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost =
-  async (
-    projectId: number,
-    legacyApprovalPreviewInput: LegacyApprovalPreviewInput,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<LegacyApprovalPreview> => {
-    return apiClient<LegacyApprovalPreview>(
-      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(legacyApprovalPreviewInput),
-      },
-    );
-  };
-
-export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationKey =
-  () =>
-    [
-      "previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost",
-    ] as const;
-
-export const getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-        >
-      >,
-      TError,
-      PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-        >
-      >,
-      PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-      >
-    >
-  >;
-export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationBody =
-  BodyType<LegacyApprovalPreviewInput>;
-export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables =
-  { projectId: number; data: BodyType<LegacyApprovalPreviewInput> };
-
-/**
- * 旧記録の実操作者と、対象本文が証明できるかを確認する。
- * @summary Preview Legacy Approval Migration
- */
-export const usePreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-          >
-        >,
-        TError,
-        PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost
-      >
-    >,
-    TError,
-    PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostUrl =
-  (projectId: number) => {
-    return `/projects/${projectId}/approval-migrations`;
-  };
-
-/**
- * 選択した旧記録を取り込み、必要なら未判断依頼を一括切替する。
- * @summary Migrate Legacy Approval
- */
-export const migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost =
-  async (
-    projectId: number,
-    legacyApprovalCreate: LegacyApprovalCreate,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<LegacyApprovalImportRead> => {
-    return apiClient<LegacyApprovalImportRead>(
-      getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostUrl(
-        projectId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(legacyApprovalCreate),
-      },
-    );
-  };
-
-export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationKey =
-  () =>
-    ["migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost"] as const;
-
-export const getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-        >
-      >,
-      TError,
-      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-      >
-    >,
-    TError,
-    MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-        >
-      >,
-      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables
-    > = (props) => {
-      const { projectId, data } = props ?? {};
-
-      return migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost(
-        projectId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-      >
-    >
-  >;
-export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationBody =
-  BodyType<LegacyApprovalCreate>;
-export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables =
-  { projectId: number; data: BodyType<LegacyApprovalCreate> };
-
-/**
- * 選択した旧記録を取り込み、必要なら未判断依頼を一括切替する。
- * @summary Migrate Legacy Approval
- */
-export const useMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-        >
-      >,
-      TError,
-      MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost
-    >
-  >,
-  TError,
-  MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
-export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetUrl =
-  (
-    projectId: number,
-    importId: string,
-    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
-  ) => {
-    const normalizedParams = new URLSearchParams();
-
-    Object.entries(params || {}).forEach(([key, value]) => {
-      if (value !== undefined) {
-        normalizedParams.append(key, value === null ? "null" : String(value));
-      }
-    });
-
-    const stringifiedParams = normalizedParams.toString();
-
-    return stringifiedParams.length > 0
-      ? `/projects/${projectId}/approval-migrations/${importId}?${stringifiedParams}`
-      : `/projects/${projectId}/approval-migrations/${importId}`;
-  };
-
-/**
- * 取り込んだ証拠を元対象の削除後もページ取得する。
- * @summary Read Legacy Approval Import
- */
-export const readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet =
-  async (
-    projectId: number,
-    importId: string,
-    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<LegacyApprovalImportRead> => {
-    return apiClient<LegacyApprovalImportRead>(
-      getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetUrl(
-        projectId,
-        importId,
-        params,
       ),
       {
         ...options,
@@ -2599,36 +2917,39 @@ export const readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportId
     );
   };
 
-export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryKey =
-  (
-    projectId: number,
-    importId: string,
-    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/approval-migrations/${importId}`,
-      ...(params ? [params] : []),
+export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryKey =
+  (projectId: number, approvalId: string) => {
+    const queryKey = [
+      `/projects/${projectId}/fixed-approvals/${approvalId}/next-actions`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
-export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions =
+export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions =
   <
     TData = Awaited<
       ReturnType<
-        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
       >
     >,
     TError = ErrorType<HTTPValidationError>,
   >(
     projectId: number,
-    importId: string,
-    params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+    approvalId: string,
     options?: {
       query?: Partial<
         UseQueryOptions<
           Awaited<
             ReturnType<
-              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
             >
           >,
           TError,
@@ -2642,23 +2963,21 @@ export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImpor
 
     const queryKey =
       queryOptions?.queryKey ??
-      getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryKey(
+      getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryKey(
         projectId,
-        importId,
-        params,
+        approvalId,
       );
 
     const queryFn: QueryFunction<
       Awaited<
         ReturnType<
-          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
         >
       >
     > = ({ signal }) =>
-      readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet(
+      readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet(
         projectId,
-        importId,
-        params,
+        approvalId,
         { signal, ...requestOptions },
       );
 
@@ -2668,54 +2987,61 @@ export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImpor
       enabled:
         projectId !== null &&
         projectId !== undefined &&
-        importId !== null &&
-        importId !== undefined,
+        approvalId !== null &&
+        approvalId !== undefined,
       ...queryOptions,
     } as UseQueryOptions<
       Awaited<
         ReturnType<
-          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
         >
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
-export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryResult =
+export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryResult =
   NonNullable<
     Awaited<
       ReturnType<
-        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
       >
     >
   >;
-export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryError =
+export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 取り込んだ証拠を元対象の削除後もページ取得する。
- * @summary Read Legacy Approval Import
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
  */
-export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
+export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
-      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  importId: string,
-  params:
-    | undefined
-    | ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  approvalId: string,
   options: {
     query: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
           >
         >,
         TError,
@@ -2726,13 +3052,13 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
         DefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
             >
           >
         >,
@@ -2742,29 +3068,36 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 取り込んだ証拠を元対象の削除後もページ取得する。
- * @summary Read Legacy Approval Import
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
  */
-export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
+export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
-      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  importId: string,
-  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  approvalId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
           >
         >,
         TError,
@@ -2775,13 +3108,13 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
         UndefinedInitialDataOptions<
           Awaited<
             ReturnType<
-              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
             >
           >,
           TError,
           Awaited<
             ReturnType<
-              typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+              typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
             >
           >
         >,
@@ -2791,29 +3124,36 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 取り込んだ証拠を元対象の削除後もページ取得する。
- * @summary Read Legacy Approval Import
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
  */
-export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
+export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
-      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  importId: string,
-  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  approvalId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
           >
         >,
         TError,
@@ -2824,29 +3164,36 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
- * 取り込んだ証拠を元対象の削除後もページ取得する。
- * @summary Read Legacy Approval Import
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
  */
-export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
+export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
-      typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
     >
   >,
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
-  importId: string,
-  params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
+  approvalId: string,
   options?: {
     query?: Partial<
       UseQueryOptions<
         Awaited<
           ReturnType<
-            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
           >
         >,
         TError,
@@ -2857,20 +3204,37 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
-    getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions(
+    getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions(
       projectId,
-      importId,
-      params,
+      approvalId,
       options,
     );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

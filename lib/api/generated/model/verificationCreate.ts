@@ -6,11 +6,11 @@
  */
 
 export interface VerificationCreate {
-  /** @exclusiveMinimum 0 */
-  source_requirement_id: number;
-  release_id: string;
-  target_node_id: string;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_release_digest: string;
+  release_id: string;
   request_id: string;
+  /** @exclusiveMinimum 0 */
+  source_requirement_id: number;
+  target_node_id: string;
 }

@@ -6,11 +6,11 @@
  */
 
 export interface OverviewAttention {
-  kind: string;
   code: string;
-  title: string;
+  design_id?: number | null;
+  document_id?: number | null;
+  kind: string;
   state: string;
   target_id: string;
-  document_id?: number | null;
-  design_id?: number | null;
+  title: string;
 }

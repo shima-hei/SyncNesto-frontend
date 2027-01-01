@@ -10,9 +10,9 @@ import type { RequirementReviewThreadEventReadAction } from "./requirementReview
  * 返信・操作の事実、本文、実行者。
  */
 export interface RequirementReviewThreadEventRead {
-  id: number;
-  actor_id: number;
   action: RequirementReviewThreadEventReadAction;
+  actor_id: number;
   body: string | null;
   created_at: string;
+  id: number;
 }

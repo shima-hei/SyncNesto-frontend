@@ -10,8 +10,8 @@
  */
 export interface TaskRequirementSummary {
   id: number;
-  requirement_code: string;
-  title: string;
   relation_id: number;
   relation_type: string;
+  requirement_code: string;
+  title: string;
 }

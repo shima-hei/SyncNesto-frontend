@@ -9,13 +9,13 @@
  * 要件本文に一致する合意根拠、または不足・例外。
  */
 export interface ApprovalBasisRead {
-  node_id: string;
-  source_id: number;
-  source_version: number | null;
-  title: string;
-  subject_digest: string;
-  state: string;
   agreed_approval_id?: string | null;
   agreed_event_id?: string | null;
+  node_id: string;
   reason?: string | null;
+  source_id: number;
+  source_version: number | null;
+  state: string;
+  subject_digest: string;
+  title: string;
 }

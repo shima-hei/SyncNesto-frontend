@@ -7,7 +7,8 @@ export const setCurrentUserCache = (
   queryClient: QueryClient,
   user: CurrentUserRead | null,
 ) => {
-  queryClient.setQueryData(getCurrentUserKey(), user);
+  // 未ログインはnullで保持する。生成されたキーの型はnullを含まないため明示する。
+  queryClient.setQueryData<CurrentUserRead | null>(getCurrentUserKey(), user);
 };
 
 export const invalidateCurrentUser = (queryClient: QueryClient) => {

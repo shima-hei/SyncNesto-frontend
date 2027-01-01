@@ -9,10 +9,10 @@
  * 要件タスク関連読み取り時に返すschema。
  */
 export interface RequirementTaskRelationRead {
+  created_at: string;
+  created_by?: number | null;
   id: number;
+  relation_type: string;
   requirement_id: number;
   task_id: number;
-  relation_type: string;
-  created_by?: number | null;
-  created_at: string;
 }

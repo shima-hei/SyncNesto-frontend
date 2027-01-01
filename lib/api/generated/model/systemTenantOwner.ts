@@ -9,7 +9,7 @@
  * 組織の有効なOwner。
  */
 export interface SystemTenantOwner {
-  user_id: number;
   display_name: string;
   email: string;
+  user_id: number;
 }

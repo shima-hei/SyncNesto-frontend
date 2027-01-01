@@ -8,19 +8,19 @@ import type { VerdictSummaryResult } from "./verdictSummaryResult";
 import type { VerdictSummaryStatus } from "./verdictSummaryStatus";
 
 export interface VerdictSummary {
-  id: string;
-  source_requirement_id: number;
-  plan_id: string;
-  plan_version: number;
-  subject_digest: string;
-  status: VerdictSummaryStatus;
-  version: number;
-  result: VerdictSummaryResult;
-  judge_id: number;
-  judge_name: string;
-  requester_name: string;
   created_at: string;
   decided_at: string | null;
+  id: string;
+  judge_id: number;
+  judge_name: string;
+  plan_id: string;
+  plan_version: number;
   previous_request_id: string | null;
+  requester_name: string;
+  result: VerdictSummaryResult;
   reviewed_decision_id: string | null;
+  source_requirement_id: number;
+  status: VerdictSummaryStatus;
+  subject_digest: string;
+  version: number;
 }

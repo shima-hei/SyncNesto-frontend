@@ -63,7 +63,12 @@ export const demoCsrfDemoCsrfGet = async (
 };
 
 export const getDemoCsrfDemoCsrfGetQueryKey = () => {
-  return [`/demo/csrf`] as const;
+  const queryKey = [`/demo/csrf`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    ErrorType<unknown>
+  >;
 };
 
 export const getDemoCsrfDemoCsrfGetQueryOptions = <
@@ -91,7 +96,13 @@ export const getDemoCsrfDemoCsrfGetQueryOptions = <
     Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+      TError
+    >;
+  };
 };
 
 export type DemoCsrfDemoCsrfGetQueryResult = NonNullable<
@@ -127,7 +138,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -157,7 +172,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -179,7 +198,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -201,18 +224,120 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 } {
   const queryOptions = getDemoCsrfDemoCsrfGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getResetDemoDemoResetPostUrl = () => {
+  return `/demo/reset`;
+};
+
+/**
+ * 旧環境のアクセスを失効させ、回収後に新しい環境を発行する。
+ * @summary Reset Demo
+ */
+export const resetDemoDemoResetPost = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DemoStatus> => {
+  return apiClient<DemoStatus>(getResetDemoDemoResetPostUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getResetDemoDemoResetPostMutationKey = () =>
+  ["resetDemoDemoResetPost"] as const;
+
+export const getResetDemoDemoResetPostMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getResetDemoDemoResetPostMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
+    void
+  > = () => {
+    return resetDemoDemoResetPost(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetDemoDemoResetPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetDemoDemoResetPost>>
+>;
+
+export type ResetDemoDemoResetPostMutationError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 旧環境のアクセスを失効させ、回収後に新しい環境を発行する。
+ * @summary Reset Demo
+ */
+export const useResetDemoDemoResetPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getResetDemoDemoResetPostMutationOptions(options),
+    queryClient,
+  );
+};
 export const getStartDemoDemoStartPostUrl = () => {
   return `/demo/start`;
 };
@@ -323,7 +448,12 @@ export const demoStatusDemoStatusGet = async (
 };
 
 export const getDemoStatusDemoStatusGetQueryKey = () => {
-  return [`/demo/status`] as const;
+  const queryKey = [`/demo/status`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getDemoStatusDemoStatusGetQueryOptions = <
@@ -352,7 +482,13 @@ export const getDemoStatusDemoStatusGetQueryOptions = <
     Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+      TError
+    >;
+  };
 };
 
 export type DemoStatusDemoStatusGetQueryResult = NonNullable<
@@ -388,7 +524,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -418,7 +558,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -440,7 +584,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -462,107 +610,24 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 } {
   const queryOptions = getDemoStatusDemoStatusGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getResetDemoDemoResetPostUrl = () => {
-  return `/demo/reset`;
-};
-
-/**
- * 旧環境のアクセスを失効させ、回収後に新しい環境を発行する。
- * @summary Reset Demo
- */
-export const resetDemoDemoResetPost = async (
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DemoStatus> => {
-  return apiClient<DemoStatus>(getResetDemoDemoResetPostUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getResetDemoDemoResetPostMutationKey = () =>
-  ["resetDemoDemoResetPost"] as const;
-
-export const getResetDemoDemoResetPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getResetDemoDemoResetPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
-    void
-  > = () => {
-    return resetDemoDemoResetPost(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ResetDemoDemoResetPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof resetDemoDemoResetPost>>
->;
-
-export type ResetDemoDemoResetPostMutationError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 旧環境のアクセスを失効させ、回収後に新しい環境を発行する。
- * @summary Reset Demo
- */
-export const useResetDemoDemoResetPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof resetDemoDemoResetPost>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getResetDemoDemoResetPostMutationOptions(options),
-    queryClient,
-  );
-};

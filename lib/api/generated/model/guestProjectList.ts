@@ -11,7 +11,7 @@ import type { GuestProjectRead } from "./guestProjectRead";
  */
 export interface GuestProjectList {
   items: GuestProjectRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

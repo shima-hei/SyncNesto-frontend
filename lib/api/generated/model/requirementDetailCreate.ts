@@ -10,6 +10,6 @@ import type { RequirementDetailCreateDetailJson } from "./requirementDetailCreat
  * 要件詳細作成リクエストで受け取るschema。
  */
 export interface RequirementDetailCreate {
-  detail_type: string;
   detail_json: RequirementDetailCreateDetailJson;
+  detail_type: string;
 }

@@ -10,13 +10,13 @@ import type { SystemUserMembershipReadRoleKey } from "./systemUserMembershipRead
  * ユーザーの組織別所属。削除済み所属は含めない。
  */
 export interface SystemUserMembershipRead {
+  department: string | null;
+  display_name: string;
+  position: string | null;
+  role_key: SystemUserMembershipReadRoleKey;
+  status: string;
   tenant_id: number;
   tenant_name: string;
   tenant_slug: string;
   tenant_status: string;
-  role_key: SystemUserMembershipReadRoleKey;
-  status: string;
-  display_name: string;
-  department: string | null;
-  position: string | null;
 }

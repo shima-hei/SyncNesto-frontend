@@ -11,7 +11,7 @@ import type { ProjectListItem } from "./projectListItem";
  */
 export interface ProjectListResponse {
   items: ProjectListItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

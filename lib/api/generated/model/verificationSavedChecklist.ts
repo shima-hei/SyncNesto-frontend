@@ -8,7 +8,7 @@ import type { VerificationCoverage } from "./verificationCoverage";
 import type { VerificationRow } from "./verificationRow";
 
 export interface VerificationSavedChecklist {
+  coverage?: VerificationCoverage | null;
   /** @maxItems 100 */
   rows?: VerificationRow[];
-  coverage?: VerificationCoverage | null;
 }

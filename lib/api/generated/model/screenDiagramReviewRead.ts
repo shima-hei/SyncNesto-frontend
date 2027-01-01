@@ -7,7 +7,7 @@
 import type { ScreenDiagramCommentRead } from "./screenDiagramCommentRead";
 
 export interface ScreenDiagramReviewRead {
-  diagram_revision: string;
   comments: ScreenDiagramCommentRead[];
+  diagram_revision: string;
   total: number;
 }

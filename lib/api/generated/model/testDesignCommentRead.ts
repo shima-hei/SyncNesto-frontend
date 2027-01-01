@@ -13,24 +13,24 @@ import type { TestDesignCommentReadTargetStatus } from "./testDesignCommentReadT
  * 対象状態を含むコメント表示情報。
  */
 export interface TestDesignCommentRead {
-  images?: CommentImageRead[];
-  /** @maxItems 100 */
-  mentions?: CommentMentionOccurrence[];
-  id: number;
-  design_id: number;
-  target_type: string;
-  target_id: string | null;
-  field: string | null;
-  target_snapshot: TestDesignCommentReadTargetSnapshot;
-  target_status: TestDesignCommentReadTargetStatus;
-  parent_comment_id: number | null;
-  body: string;
+  author_avatar_url?: string | null;
   author_id: number;
   author_name: string | null;
-  author_avatar_url?: string | null;
-  is_resolved: boolean;
-  version: number;
+  body: string;
   created_at: string;
-  updated_at: string;
   deleted_at: string | null;
+  design_id: number;
+  field: string | null;
+  id: number;
+  images?: CommentImageRead[];
+  is_resolved: boolean;
+  /** @maxItems 100 */
+  mentions?: CommentMentionOccurrence[];
+  parent_comment_id: number | null;
+  target_id: string | null;
+  target_snapshot: TestDesignCommentReadTargetSnapshot;
+  target_status: TestDesignCommentReadTargetStatus;
+  target_type: string;
+  updated_at: string;
+  version: number;
 }

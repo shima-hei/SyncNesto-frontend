@@ -11,12 +11,12 @@ import type { UserType } from "./userType";
  * password は平文で受け取るが、DBには保存せず hashed_password に変換して保存する。
  */
 export interface UserCreate {
+  department?: string | null;
   email: string;
+  is_active?: boolean;
   name: string;
   password: string;
-  department?: string | null;
   position?: string | null;
-  user_type?: UserType;
-  is_active?: boolean;
   system_role_keys?: string[];
+  user_type?: UserType;
 }

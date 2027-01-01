@@ -10,11 +10,11 @@ import type { TestCaseUpdateStatus } from "./testCaseUpdateStatus";
  * ケースごとの結果とメモ。
  */
 export interface TestCaseUpdate {
-  /** @minimum 1 */
-  version: number;
-  status: TestCaseUpdateStatus;
   /** @maxLength 20000 */
   actual_result?: string;
   /** @maxLength 20000 */
   notes?: string;
+  status: TestCaseUpdateStatus;
+  /** @minimum 1 */
+  version: number;
 }

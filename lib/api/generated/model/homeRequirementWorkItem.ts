@@ -11,14 +11,14 @@ import type { HomeRequirementWorkItemStatus } from "./homeRequirementWorkItemSta
  * 本人が次に操作する依頼または修正指摘。
  */
 export interface HomeRequirementWorkItem {
+  due_on: string | null;
   id: string;
-  request_id: string;
+  kind: HomeRequirementWorkItemKind;
+  node_id: string | null;
   project_id: number;
   project_name: string;
-  version_label: string;
-  title: string;
-  kind: HomeRequirementWorkItemKind;
+  request_id: string;
   status: HomeRequirementWorkItemStatus;
-  due_on: string | null;
-  node_id: string | null;
+  title: string;
+  version_label: string;
 }

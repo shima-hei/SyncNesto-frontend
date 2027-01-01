@@ -10,17 +10,17 @@ import type { TraceFacet } from "./traceFacet";
  * 一覧では本文・議論・実行履歴を取得しない。
  */
 export interface RequirementTraceRow {
-  id: number;
-  document_id: number;
-  document_code: string;
-  document_title: string;
-  requirement_code: string;
-  title: string;
-  version: number;
-  status: string;
+  agreement_state?: "not_evaluated";
   designs: TraceFacet;
+  document_code: string;
+  document_id: number;
+  document_title: string;
+  execution_state?: "not_evaluated";
+  id: number;
+  requirement_code: string;
+  status: string;
   tasks: TraceFacet;
   test_items: TraceFacet;
-  agreement_state?: "not_evaluated";
-  execution_state?: "not_evaluated";
+  title: string;
+  version: number;
 }

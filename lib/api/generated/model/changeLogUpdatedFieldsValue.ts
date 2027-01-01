@@ -10,6 +10,6 @@ import type { ChangeLogUpdatedFieldsValueSnapshot } from "./changeLogUpdatedFiel
  * 複数フィールド更新時の変更項目とスナップショットを返すschema。
  */
 export interface ChangeLogUpdatedFieldsValue {
-  updated_fields?: string[];
   snapshot: ChangeLogUpdatedFieldsValueSnapshot;
+  updated_fields?: string[];
 }

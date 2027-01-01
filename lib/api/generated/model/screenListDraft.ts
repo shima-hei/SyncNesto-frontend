@@ -7,7 +7,7 @@
 import type { ScreenSpecification } from "./screenSpecification";
 
 export interface ScreenListDraft {
+  content: ScreenSpecification;
   /** @maxLength 10000 */
   summary?: string;
-  content: ScreenSpecification;
 }

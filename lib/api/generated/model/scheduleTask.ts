@@ -9,11 +9,11 @@
  * 日程表示に必要なTaskの最小属性。
  */
 export interface ScheduleTask {
+  due_date: string | null;
   id: number;
+  progress_percent: number;
+  start_date: string | null;
+  status: string;
   task_code: string;
   title: string;
-  start_date: string | null;
-  due_date: string | null;
-  status: string;
-  progress_percent: number;
 }

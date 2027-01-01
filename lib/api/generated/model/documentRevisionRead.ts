@@ -9,10 +9,10 @@
  * 過去版の全文。
  */
 export interface DocumentRevisionRead {
+  body: string;
+  created_at: string;
+  created_by: number;
   id: number;
   number: number;
   title: string;
-  body: string;
-  created_by: number;
-  created_at: string;
 }

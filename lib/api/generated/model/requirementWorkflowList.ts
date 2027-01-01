@@ -11,7 +11,7 @@ import type { RequirementWorkflowRead } from "./requirementWorkflowRead";
  */
 export interface RequirementWorkflowList {
   items: RequirementWorkflowRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

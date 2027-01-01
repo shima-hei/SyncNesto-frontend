@@ -37,7 +37,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -51,11 +57,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -125,10 +133,19 @@ export const getSharedApprovalRequestsSharedPublicationsApprovalRequestsGetQuery
   (
     params?: SharedApprovalRequestsSharedPublicationsApprovalRequestsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/approval-requests`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedApprovalRequestsSharedPublicationsApprovalRequestsGetQueryOptions =
@@ -184,7 +201,17 @@ export const getSharedApprovalRequestsSharedPublicationsApprovalRequestsGetQuery
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedApprovalRequestsSharedPublicationsApprovalRequestsGetQueryResult =
@@ -245,7 +272,15 @@ export function useSharedApprovalRequestsSharedPublicationsApprovalRequestsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在見られる、自分への判断依頼だけを一覧する。
@@ -292,7 +327,15 @@ export function useSharedApprovalRequestsSharedPublicationsApprovalRequestsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在見られる、自分への判断依頼だけを一覧する。
@@ -323,7 +366,15 @@ export function useSharedApprovalRequestsSharedPublicationsApprovalRequestsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在見られる、自分への判断依頼だけを一覧する。
@@ -354,7 +405,15 @@ export function useSharedApprovalRequestsSharedPublicationsApprovalRequestsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedApprovalRequestsSharedPublicationsApprovalRequestsGetQueryOptions(
@@ -365,7 +424,17 @@ export function useSharedApprovalRequestsSharedPublicationsApprovalRequestsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedApprovalRequestsSharedPublicationsApprovalRequestsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -399,9 +468,18 @@ export const readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsAp
 
 export const getReadSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGetQueryKey =
   (publicationId: string, approvalId: string) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/approval-requests/${approvalId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGetQueryOptions =
@@ -469,7 +547,17 @@ export const getReadSharedApprovalSharedPublicationsPublicationIdApprovalRequest
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGetQueryResult =
@@ -529,7 +617,15 @@ export function useReadSharedApprovalSharedPublicationsPublicationIdApprovalRequ
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人資格で公開された今回の履歴だけを取得する。
@@ -577,7 +673,15 @@ export function useReadSharedApprovalSharedPublicationsPublicationIdApprovalRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人資格で公開された今回の履歴だけを取得する。
@@ -609,7 +713,15 @@ export function useReadSharedApprovalSharedPublicationsPublicationIdApprovalRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人資格で公開された今回の履歴だけを取得する。
@@ -641,7 +753,15 @@ export function useReadSharedApprovalSharedPublicationsPublicationIdApprovalRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGetQueryOptions(
@@ -653,7 +773,17 @@ export function useReadSharedApprovalSharedPublicationsPublicationIdApprovalRequ
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedApprovalSharedPublicationsPublicationIdApprovalRequestsApprovalIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -709,10 +839,19 @@ export const getSharedApprovalBasesSharedPublicationsPublicationIdApprovalReques
     approvalId: string,
     params?: SharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/approval-requests/${approvalId}/bases`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGetQueryOptions =
@@ -783,7 +922,17 @@ export const getSharedApprovalBasesSharedPublicationsPublicationIdApprovalReques
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGetQueryResult =
@@ -846,7 +995,15 @@ export function useSharedApprovalBasesSharedPublicationsPublicationIdApprovalReq
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 他の人の履歴を含まない固定した合意根拠・例外を取得する。
@@ -895,7 +1052,15 @@ export function useSharedApprovalBasesSharedPublicationsPublicationIdApprovalReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 他の人の履歴を含まない固定した合意根拠・例外を取得する。
@@ -928,7 +1093,15 @@ export function useSharedApprovalBasesSharedPublicationsPublicationIdApprovalReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 他の人の履歴を含まない固定した合意根拠・例外を取得する。
@@ -961,7 +1134,15 @@ export function useSharedApprovalBasesSharedPublicationsPublicationIdApprovalReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGetQueryOptions(
@@ -974,7 +1155,17 @@ export function useSharedApprovalBasesSharedPublicationsPublicationIdApprovalReq
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedApprovalBasesSharedPublicationsPublicationIdApprovalRequestsApprovalIdBasesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

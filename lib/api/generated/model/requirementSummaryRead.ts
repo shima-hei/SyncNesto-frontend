@@ -15,10 +15,10 @@ import type { RequirementRevisionRead } from "./requirementRevisionRead";
  * 要件詳細画面用の集約レスポンスschema。
  */
 export interface RequirementSummaryRead {
-  requirement: RequirementRead;
+  comments: RequirementCommentRead[];
   details: RequirementDetailRead[];
   links: RequirementLinkRead[];
-  comments: RequirementCommentRead[];
+  requirement: RequirementRead;
   reviews: RequirementReviewRead[];
   revisions: RequirementRevisionRead[];
 }

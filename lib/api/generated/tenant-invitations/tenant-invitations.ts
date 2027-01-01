@@ -37,7 +37,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -51,11 +57,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -105,7 +113,12 @@ export const listInvitationsTenantsCurrentInvitationsGet = async (
 };
 
 export const getListInvitationsTenantsCurrentInvitationsGetQueryKey = () => {
-  return [`/tenants/current/invitations`] as const;
+  const queryKey = [`/tenants/current/invitations`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListInvitationsTenantsCurrentInvitationsGetQueryOptions = <
@@ -138,7 +151,13 @@ export const getListInvitationsTenantsCurrentInvitationsGetQueryOptions = <
     Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListInvitationsTenantsCurrentInvitationsGetQueryResult =
@@ -182,7 +201,11 @@ export function useListInvitationsTenantsCurrentInvitationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 返答待ちと辞退の招待を一覧する。
@@ -218,7 +241,11 @@ export function useListInvitationsTenantsCurrentInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 返答待ちと辞退の招待を一覧する。
@@ -242,7 +269,11 @@ export function useListInvitationsTenantsCurrentInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 返答待ちと辞退の招待を一覧する。
@@ -266,7 +297,11 @@ export function useListInvitationsTenantsCurrentInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListInvitationsTenantsCurrentInvitationsGetQueryOptions(options);
@@ -274,7 +309,13 @@ export function useListInvitationsTenantsCurrentInvitationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInvitationsTenantsCurrentInvitationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -385,6 +426,140 @@ export const useCreateInvitationTenantsCurrentInvitationsPost = <
 > => {
   return useMutation(
     getCreateInvitationTenantsCurrentInvitationsPostMutationOptions(options),
+    queryClient,
+  );
+};
+export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteUrl =
+  (invitationId: string) => {
+    return `/tenants/current/invitations/${invitationId}`;
+  };
+
+/**
+ * 招待を取り消す。
+ * @summary Cancel Invitation
+ */
+export const cancelInvitationTenantsCurrentInvitationsInvitationIdDelete =
+  async (
+    invitationId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteUrl(
+        invitationId,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationKey =
+  () =>
+    ["cancelInvitationTenantsCurrentInvitationsInvitationIdDelete"] as const;
+
+export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+        >
+      >,
+      TError,
+      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+      >
+    >,
+    TError,
+    CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+        >
+      >,
+      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables
+    > = (props) => {
+      const { invitationId } = props ?? {};
+
+      return cancelInvitationTenantsCurrentInvitationsInvitationIdDelete(
+        invitationId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+      >
+    >
+  >;
+
+export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables =
+  { invitationId: string };
+
+/**
+ * 招待を取り消す。
+ * @summary Cancel Invitation
+ */
+export const useCancelInvitationTenantsCurrentInvitationsInvitationIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+        >
+      >,
+      TError,
+      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<
+      typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
+    >
+  >,
+  TError,
+  CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationOptions(
+      options,
+    ),
     queryClient,
   );
 };
@@ -522,140 +697,6 @@ export const useResendInvitationTenantsCurrentInvitationsInvitationIdResendPost 
       queryClient,
     );
   };
-export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteUrl =
-  (invitationId: string) => {
-    return `/tenants/current/invitations/${invitationId}`;
-  };
-
-/**
- * 招待を取り消す。
- * @summary Cancel Invitation
- */
-export const cancelInvitationTenantsCurrentInvitationsInvitationIdDelete =
-  async (
-    invitationId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteUrl(
-        invitationId,
-      ),
-      {
-        ...options,
-        method: "DELETE",
-      },
-    );
-  };
-
-export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationKey =
-  () =>
-    ["cancelInvitationTenantsCurrentInvitationsInvitationIdDelete"] as const;
-
-export const getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-        >
-      >,
-      TError,
-      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-      >
-    >,
-    TError,
-    CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-        >
-      >,
-      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables
-    > = (props) => {
-      const { invitationId } = props ?? {};
-
-      return cancelInvitationTenantsCurrentInvitationsInvitationIdDelete(
-        invitationId,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-      >
-    >
-  >;
-
-export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables =
-  { invitationId: string };
-
-/**
- * 招待を取り消す。
- * @summary Cancel Invitation
- */
-export const useCancelInvitationTenantsCurrentInvitationsInvitationIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-        >
-      >,
-      TError,
-      CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<
-    ReturnType<
-      typeof cancelInvitationTenantsCurrentInvitationsInvitationIdDelete
-    >
-  >,
-  TError,
-  CancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCancelInvitationTenantsCurrentInvitationsInvitationIdDeleteMutationOptions(
-      options,
-    ),
-    queryClient,
-  );
-};
 export const getListMyInvitationsTenantsInvitationsGetUrl = () => {
   return `/tenants/invitations`;
 };
@@ -677,7 +718,12 @@ export const listMyInvitationsTenantsInvitationsGet = async (
 };
 
 export const getListMyInvitationsTenantsInvitationsGetQueryKey = () => {
-  return [`/tenants/invitations`] as const;
+  const queryKey = [`/tenants/invitations`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListMyInvitationsTenantsInvitationsGetQueryOptions = <
@@ -708,7 +754,13 @@ export const getListMyInvitationsTenantsInvitationsGetQueryOptions = <
     Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListMyInvitationsTenantsInvitationsGetQueryResult = NonNullable<
@@ -745,7 +797,11 @@ export function useListMyInvitationsTenantsInvitationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 本人に届いている招待を一覧する。
@@ -775,7 +831,11 @@ export function useListMyInvitationsTenantsInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 本人に届いている招待を一覧する。
@@ -797,7 +857,11 @@ export function useListMyInvitationsTenantsInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+    TError
+  >;
 };
 /**
  * 本人に届いている招待を一覧する。
@@ -819,7 +883,11 @@ export function useListMyInvitationsTenantsInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListMyInvitationsTenantsInvitationsGetQueryOptions(options);
@@ -827,7 +895,13 @@ export function useListMyInvitationsTenantsInvitationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyInvitationsTenantsInvitationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1096,6 +1170,148 @@ export const useDeclineInvitationTenantsInvitationsInvitationIdDeclinePost = <
     queryClient,
   );
 };
+export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostUrl =
+  (invitationId: string) => {
+    return `/tenants/invitations/${invitationId}/decline-by-mail`;
+  };
+
+/**
+ * メールを受け取った本人が、ログインせずに辞退する。
+ * @summary Decline Invitation By Mail
+ */
+export const declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost =
+  async (
+    invitationId: string,
+    tenantInvitationToken: TenantInvitationToken,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostUrl(
+        invitationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(tenantInvitationToken),
+      },
+    );
+  };
+
+export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationKey =
+  () =>
+    [
+      "declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost",
+    ] as const;
+
+export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+        >
+      >,
+      TError,
+      DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+      >
+    >,
+    TError,
+    DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+        >
+      >,
+      DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables
+    > = (props) => {
+      const { invitationId, data } = props ?? {};
+
+      return declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost(
+        invitationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+      >
+    >
+  >;
+export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationBody =
+  BodyType<TenantInvitationToken>;
+export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables =
+  { invitationId: string; data: BodyType<TenantInvitationToken> };
+
+/**
+ * メールを受け取った本人が、ログインせずに辞退する。
+ * @summary Decline Invitation By Mail
+ */
+export const useDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+          >
+        >,
+        TError,
+        DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
+      >
+    >,
+    TError,
+    DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getInspectInvitationTenantsInvitationsInvitationIdInspectPostUrl =
   (invitationId: string) => {
     return `/tenants/invitations/${invitationId}/inspect`;
@@ -1374,148 +1590,6 @@ export const useRegisterWithInvitationTenantsInvitationsInvitationIdRegisterPost
   > => {
     return useMutation(
       getRegisterWithInvitationTenantsInvitationsInvitationIdRegisterPostMutationOptions(
-        options,
-      ),
-      queryClient,
-    );
-  };
-export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostUrl =
-  (invitationId: string) => {
-    return `/tenants/invitations/${invitationId}/decline-by-mail`;
-  };
-
-/**
- * メールを受け取った本人が、ログインせずに辞退する。
- * @summary Decline Invitation By Mail
- */
-export const declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost =
-  async (
-    invitationId: string,
-    tenantInvitationToken: TenantInvitationToken,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostUrl(
-        invitationId,
-      ),
-      {
-        ...options,
-        method: "POST",
-        headers: getHeaders(
-          { "Content-Type": "application/json" },
-          options?.headers,
-        ),
-        body: JSON.stringify(tenantInvitationToken),
-      },
-    );
-  };
-
-export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationKey =
-  () =>
-    [
-      "declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost",
-    ] as const;
-
-export const getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<
-          typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-        >
-      >,
-      TError,
-      DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<
-      ReturnType<
-        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-      >
-    >,
-    TError,
-    DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<
-          typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-        >
-      >,
-      DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables
-    > = (props) => {
-      const { invitationId, data } = props ?? {};
-
-      return declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost(
-        invitationId,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-      >
-    >
-  >;
-export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationBody =
-  BodyType<TenantInvitationToken>;
-export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables =
-  { invitationId: string; data: BodyType<TenantInvitationToken> };
-
-/**
- * メールを受け取った本人が、ログインせずに辞退する。
- * @summary Decline Invitation By Mail
- */
-export const useDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
-    options?: {
-      mutation?: UseMutationOptions<
-        Awaited<
-          ReturnType<
-            typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-          >
-        >,
-        TError,
-        DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
-        TContext
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-    queryClient?: QueryClient,
-  ): UseMutationResult<
-    Awaited<
-      ReturnType<
-        typeof declineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPost
-      >
-    >,
-    TError,
-    DeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationVariables,
-    TContext
-  > => {
-    return useMutation(
-      getDeclineInvitationByMailTenantsInvitationsInvitationIdDeclineByMailPostMutationOptions(
         options,
       ),
       queryClient,

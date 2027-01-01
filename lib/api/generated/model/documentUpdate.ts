@@ -9,13 +9,13 @@
  * 本文全体と読み込んだ版を指定する更新。
  */
 export interface DocumentUpdate {
+  /** @maxLength 100000 */
+  body?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 100000 */
-  body?: string;
   /** @minimum 1 */
   version: number;
 }

@@ -44,7 +44,7 @@ export function MyInvitationsPage({ userName }: { userName: string }) {
       title="組織への招待"
       description={`${userName}さんに届いている招待です。参加すると、招待した組織の案件を利用できるようになります。`}
       loginHref="/"
-      loginLabel="HOMEへ"
+      loginLabel="ホームへ"
     >
       {invitations.isPending ? (
         <Skeleton className="h-32" />

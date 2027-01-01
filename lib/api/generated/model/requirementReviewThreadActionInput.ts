@@ -10,8 +10,8 @@ import type { RequirementReviewThreadActionInputAction } from "./requirementRevi
  * 返信または修正指摘の状態変更。
  */
 export interface RequirementReviewThreadActionInput {
-  /** @exclusiveMinimum 0 */
-  version: number;
   action: RequirementReviewThreadActionInputAction;
   body?: string | null;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

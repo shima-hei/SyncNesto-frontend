@@ -10,10 +10,10 @@ import type { UserType } from "./userType";
  * ユーザー選択や担当者表示で返す軽量schema。
  */
 export interface UserSummary {
-  email: string;
-  name: string;
-  id: number;
   avatar_url?: string | null;
-  user_type: UserType;
+  email: string;
+  id: number;
   is_active: boolean;
+  name: string;
+  user_type: UserType;
 }

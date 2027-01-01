@@ -32,7 +32,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -46,11 +52,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -102,7 +110,16 @@ export const getNotificationEmailPreferencesNotificationPreferencesGet = async (
 
 export const getGetNotificationEmailPreferencesNotificationPreferencesGetQueryKey =
   () => {
-    return [`/notification-preferences`] as const;
+    const queryKey = [`/notification-preferences`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getNotificationEmailPreferencesNotificationPreferencesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetNotificationEmailPreferencesNotificationPreferencesGetQueryOptions =
@@ -153,7 +170,17 @@ export const getGetNotificationEmailPreferencesNotificationPreferencesGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getNotificationEmailPreferencesNotificationPreferencesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetNotificationEmailPreferencesNotificationPreferencesGetQueryResult =
@@ -209,7 +236,15 @@ export function useGetNotificationEmailPreferencesNotificationPreferencesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getNotificationEmailPreferencesNotificationPreferencesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分の設定だけを取得する。
@@ -253,7 +288,15 @@ export function useGetNotificationEmailPreferencesNotificationPreferencesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getNotificationEmailPreferencesNotificationPreferencesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分の設定だけを取得する。
@@ -281,7 +324,15 @@ export function useGetNotificationEmailPreferencesNotificationPreferencesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getNotificationEmailPreferencesNotificationPreferencesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分の設定だけを取得する。
@@ -309,7 +360,15 @@ export function useGetNotificationEmailPreferencesNotificationPreferencesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getNotificationEmailPreferencesNotificationPreferencesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetNotificationEmailPreferencesNotificationPreferencesGetQueryOptions(
@@ -319,7 +378,17 @@ export function useGetNotificationEmailPreferencesNotificationPreferencesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getNotificationEmailPreferencesNotificationPreferencesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

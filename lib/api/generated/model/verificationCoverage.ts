@@ -6,8 +6,8 @@
  */
 
 export interface VerificationCoverage {
-  subject_digest: string;
-  rows_digest: string;
   actor_id: number;
   confirmed_at: string;
+  rows_digest: string;
+  subject_digest: string;
 }

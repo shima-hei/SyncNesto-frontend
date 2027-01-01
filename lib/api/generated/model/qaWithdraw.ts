@@ -9,10 +9,10 @@
  * 取り下げる。
  */
 export interface QaWithdraw {
-  version: number;
   /**
    * @minLength 1
    * @maxLength 2000
    */
   reason: string;
+  version: number;
 }

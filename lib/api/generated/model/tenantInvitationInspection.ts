@@ -10,9 +10,9 @@ import type { TenantInvitationInspectionNextStep } from "./tenantInvitationInspe
  * メールを受け取った本人に、招待元と次の操作だけを返す。
  */
 export interface TenantInvitationInspection {
-  organization_name: string;
-  invited_by_name: string;
   email: string;
   expires_at: string;
+  invited_by_name: string;
   next_step: TenantInvitationInspectionNextStep;
+  organization_name: string;
 }

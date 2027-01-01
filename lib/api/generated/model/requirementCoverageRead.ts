@@ -9,7 +9,7 @@
  * 関連テスト項目の有無を表すトレーサビリティ情報。
  */
 export interface RequirementCoverageRead {
-  requirement_id: number;
-  linked_item_count: number;
   has_tests: boolean;
+  linked_item_count: number;
+  requirement_id: number;
 }

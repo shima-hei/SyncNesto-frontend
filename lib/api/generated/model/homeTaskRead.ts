@@ -9,14 +9,14 @@
  * HOMEに必要なタスク識別情報だけを返す。
  */
 export interface HomeTaskRead {
+  due_date: string | null;
   id: number;
+  priority: string;
+  project_code: string;
   project_id: number;
   project_name: string;
-  project_code: string;
+  start_date: string | null;
+  status: string;
   task_code: string;
   title: string;
-  status: string;
-  priority: string;
-  start_date: string | null;
-  due_date: string | null;
 }

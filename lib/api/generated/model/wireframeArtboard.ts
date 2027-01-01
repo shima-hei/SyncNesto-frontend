@@ -11,23 +11,23 @@ import type { WireframeComponent } from "./wireframeComponent";
  * サイズ・状態の異なるワイヤーフレーム。
  */
 export interface WireframeArtboard {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
+  /** @maxItems 200 */
+  components?: WireframeComponent[];
   /** @maxLength 5000 */
   description?: string;
   /**
    * @minimum 240
    * @maximum 3840
    */
-  width?: number;
+  height?: number;
+  id?: string;
+  layout?: WireframeArtboardLayout;
+  /** @maxLength 200 */
+  name?: string;
+  state_id?: string | null;
   /**
    * @minimum 240
    * @maximum 3840
    */
-  height?: number;
-  layout?: WireframeArtboardLayout;
-  state_id?: string | null;
-  /** @maxItems 200 */
-  components?: WireframeComponent[];
+  width?: number;
 }

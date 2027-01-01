@@ -9,13 +9,13 @@
  * 不具合側から表示する関連ケース。
  */
 export interface IssueTestCaseRead {
-  link_id: number;
   case_id: string;
   design_id: number;
   design_name: string;
   item_code: string;
   item_content: string;
+  link_id: number;
+  origin_execution_id: string | null;
   pattern_code: string | null;
   status: string;
-  origin_execution_id: string | null;
 }

@@ -10,17 +10,17 @@ import type { PhaseListItemColor } from "./phaseListItemColor";
  * 工程に所属する全タスクの予定期間を返す。
  */
 export interface PhaseListItem {
-  id: number;
-  project_id: number;
-  name: string;
-  sort_order: number;
-  version: number;
   archived_at: string | null;
   color?: PhaseListItemColor;
-  description?: string | null;
-  reserve_minutes?: number | null;
-  task_count?: number;
-  planned_start_date?: string | null;
-  planned_end_date?: string | null;
   completed_task_count?: number;
+  description?: string | null;
+  id: number;
+  name: string;
+  planned_end_date?: string | null;
+  planned_start_date?: string | null;
+  project_id: number;
+  reserve_minutes?: number | null;
+  sort_order: number;
+  task_count?: number;
+  version: number;
 }

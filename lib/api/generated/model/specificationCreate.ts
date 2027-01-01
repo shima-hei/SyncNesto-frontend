@@ -12,12 +12,12 @@ import type { ScreenSpecification } from "./screenSpecification";
  * 名前だけから下書きを開始できる構造化文書。
  */
 export interface SpecificationCreate {
+  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
+  /** @maxLength 10000 */
+  summary?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 10000 */
-  summary?: string;
-  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
 }

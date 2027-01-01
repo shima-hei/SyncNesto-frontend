@@ -8,7 +8,7 @@ import type { ApiCandidate } from "./apiCandidate";
 
 export interface ApiCandidates {
   items: ApiCandidate[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

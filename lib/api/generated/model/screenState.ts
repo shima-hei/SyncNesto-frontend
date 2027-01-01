@@ -11,22 +11,22 @@ import type { ScreenStateDisplay } from "./screenStateDisplay";
  * 設計対象システムの画面状態と利用者区分。
  */
 export interface ScreenState {
-  id?: string;
+  access?: ScreenStateAccess;
   /** @maxLength 200 */
-  name?: string;
+  audience?: string;
+  audience_id?: string | null;
   /** @maxLength 5000 */
   description?: string;
   /** @maxLength 1000 */
   destination?: string;
-  /** @maxLength 200 */
-  audience?: string;
-  audience_id?: string | null;
+  display?: ScreenStateDisplay;
   event_id?: string | null;
+  field_id?: string | null;
+  id?: string;
   /** @maxLength 1000 */
   message?: string;
-  field_id?: string | null;
-  display?: ScreenStateDisplay;
-  access?: ScreenStateAccess;
+  /** @maxLength 200 */
+  name?: string;
   /** @maxLength 1000 */
   value?: string;
 }

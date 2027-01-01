@@ -9,16 +9,16 @@
  * 要件へ反映する。未決事項の「要件へ昇格」と同じ入力。省略時はQ&Aの件名と質問・回答を使う。
  */
 export interface QaRequirementCreate {
-  version: number;
+  acceptance_criteria?: string | null;
+  category?: string | null;
+  description?: string | null;
+  owner_id?: number | null;
+  priority?: string;
+  rationale?: string | null;
   requirement_type?: string;
   section_id?: number | null;
-  category?: string | null;
-  title?: string | null;
-  description?: string | null;
-  rationale?: string | null;
-  acceptance_criteria?: string | null;
-  priority?: string;
-  status?: string;
   source?: string | null;
-  owner_id?: number | null;
+  status?: string;
+  title?: string | null;
+  version: number;
 }

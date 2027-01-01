@@ -11,11 +11,11 @@ import type { LegacyApprovalCreateMode } from "./legacyApprovalCreateMode";
  * preview以後の旧行・ログ変更を検知して取り込む。
  */
 export interface LegacyApprovalCreate {
+  /** @pattern ^[a-f0-9]{64}$ */
+  expected_preview_digest: string;
   /** @exclusiveMinimum 0 */
   legacy_approval_id: number;
   mode: LegacyApprovalCreateMode;
   new_request?: FixedApprovalScopeInput | null;
   request_id: string;
-  /** @pattern ^[a-f0-9]{64}$ */
-  expected_preview_digest: string;
 }

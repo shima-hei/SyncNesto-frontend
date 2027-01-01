@@ -7,10 +7,10 @@
 import type { PhaseAssignment } from "./phaseAssignment";
 
 export interface PhaseArchiveMove {
+  destination: PhaseAssignment;
   /**
    * @minLength 64
    * @maxLength 64
    */
   snapshot: string;
-  destination: PhaseAssignment;
 }

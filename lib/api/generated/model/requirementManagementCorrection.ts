@@ -10,11 +10,11 @@ import type { RequirementManagementCorrectionStatus } from "./requirementManagem
  * 未決事項と同じ画面で確認するレビュー指摘。
  */
 export interface RequirementManagementCorrection {
-  id: string;
-  request_id: string;
-  node_id: string;
-  version_label: string;
-  title: string;
   assignee_name: string | null;
+  id: string;
+  node_id: string;
+  request_id: string;
   status: RequirementManagementCorrectionStatus;
+  title: string;
+  version_label: string;
 }

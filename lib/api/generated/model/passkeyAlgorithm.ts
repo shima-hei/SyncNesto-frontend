@@ -9,6 +9,6 @@
  * WebAuthn標準の公開鍵アルゴリズム。
  */
 export interface PasskeyAlgorithm {
-  type: "public-key";
   alg: number;
+  type: "public-key";
 }

@@ -10,8 +10,8 @@ import type { HomeProjectRead } from "./homeProjectRead";
  * 参加案件の総数と件数を制限したサマリー。
  */
 export interface HomeProjectsRead {
-  today: string;
-  timezone: string;
-  total: number;
   items: HomeProjectRead[];
+  timezone: string;
+  today: string;
+  total: number;
 }

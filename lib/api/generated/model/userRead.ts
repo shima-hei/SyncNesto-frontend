@@ -11,17 +11,17 @@ import type { UserType } from "./userType";
  * ユーザー読み取り時に返すschema。
  */
 export interface UserRead {
-  email: string;
-  name: string;
-  id: number;
-  version: number;
-  department?: string | null;
-  position?: string | null;
   avatar_url?: string | null;
-  user_type: UserType;
+  created_by?: number | null;
+  department?: string | null;
+  email: string;
+  id: number;
   is_active: boolean;
   last_login_at?: string | null;
-  created_by?: number | null;
-  updated_by?: number | null;
+  name: string;
+  position?: string | null;
   system_roles?: RoleRead[];
+  updated_by?: number | null;
+  user_type: UserType;
+  version: number;
 }

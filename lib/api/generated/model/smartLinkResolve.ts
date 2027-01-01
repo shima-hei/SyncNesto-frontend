@@ -10,10 +10,10 @@ import type { SmartLinkReference } from "./smartLinkReference";
  * 同時に表示される参照をまとめて解決する。
  */
 export interface SmartLinkResolve {
+  preview?: boolean;
   /**
    * @minItems 1
    * @maxItems 40
    */
   references: SmartLinkReference[];
-  preview?: boolean;
 }

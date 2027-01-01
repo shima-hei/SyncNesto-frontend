@@ -11,6 +11,6 @@ import type { MfaFactorRead } from "./mfaFactorRead";
  */
 export interface MfaStatus {
   factors: MfaFactorRead[];
-  recovery_codes_remaining: number;
   recent: boolean;
+  recovery_codes_remaining: number;
 }

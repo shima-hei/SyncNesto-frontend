@@ -11,11 +11,11 @@ import type { ProjectObjectiveReadState } from "./projectObjectiveReadState";
  * 閲覧権限がないときは参照の存在も返さない。
  */
 export interface ProjectObjectiveRead {
+  can_create_document?: boolean;
+  can_edit_document?: boolean;
+  can_manage_source?: boolean;
+  document?: ObjectiveDocument | null;
   enabled: boolean;
   state: ProjectObjectiveReadState;
   version?: number | null;
-  document?: ObjectiveDocument | null;
-  can_manage_source?: boolean;
-  can_edit_document?: boolean;
-  can_create_document?: boolean;
 }

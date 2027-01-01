@@ -10,13 +10,13 @@
  */
 export interface PasswordResetConfirm {
   /**
-   * @minLength 32
-   * @maxLength 128
-   */
-  token: string;
-  /**
    * @minLength 12
    * @maxLength 128
    */
   password: string;
+  /**
+   * @minLength 32
+   * @maxLength 128
+   */
+  token: string;
 }

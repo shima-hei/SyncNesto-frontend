@@ -8,21 +8,21 @@ import type { SmartLinkPreview } from "./smartLinkPreview";
 import type { SmartLinkReadKind } from "./smartLinkReadKind";
 
 export interface SmartLinkRead {
-  kind: (typeof SmartLinkReadKind)[keyof typeof SmartLinkReadKind];
+  code?: string;
+  container_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 36
    */
   id: string;
+  kind: (typeof SmartLinkReadKind)[keyof typeof SmartLinkReadKind];
+  preview?: SmartLinkPreview | null;
   /**
    * @maximum 2147483647
    * @exclusiveMinimum 0
    */
   project_id: number;
-  container_id?: number | null;
-  title: string;
-  code?: string;
   project_name: string;
   specification_kind?: string | null;
-  preview?: SmartLinkPreview | null;
+  title: string;
 }

@@ -11,19 +11,19 @@ import type { RequirementFormalApprovalException } from "./requirementFormalAppr
  * 文書全体の公開版に対し、社内・外部の承認者を指定する。
  */
 export interface GuestRequirementFormalApprovalInput {
-  publication_id: string;
+  due_on?: string | null;
+  /** @maxItems 100 */
+  exceptions?: RequirementFormalApprovalException[];
   /** @pattern ^[a-f0-9]{64}$ */
   expected_public_digest: string;
   /** @maxItems 25 */
   grant_ids?: string[];
-  sharing?: PublicationShareInput | null;
+  note?: string | null;
   /**
    * @maxItems 24
    * @items.exclusiveMinimum 0
    */
   participant_ids?: number[];
-  due_on?: string | null;
-  note?: string | null;
-  /** @maxItems 100 */
-  exceptions?: RequirementFormalApprovalException[];
+  publication_id: string;
+  sharing?: PublicationShareInput | null;
 }

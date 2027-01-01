@@ -7,9 +7,9 @@
 import type { TaskEstimateRevisionRead } from "./taskEstimateRevisionRead";
 
 export interface TaskEstimateBaselineRead {
-  id: number;
-  estimate: TaskEstimateRevisionRead;
-  confirmed_by: number | null;
   confirmed_at: string;
+  confirmed_by: number | null;
+  estimate: TaskEstimateRevisionRead;
+  id: number;
   reason: string | null;
 }

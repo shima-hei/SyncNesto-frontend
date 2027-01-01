@@ -11,12 +11,12 @@ import type { PublicationRecipient } from "./publicationRecipient";
  * 判断依頼を伴わない資料共有には固有の操作IDを指定する。
  */
 export interface PublicationPublish {
+  confirmed_full_content: true;
   expected_state: PublicationPublishExpectedState;
-  /** @minimum 1 */
-  publication_version: number;
   /** @pattern ^[a-f0-9]{64}$ */
   public_digest: string;
-  confirmed_full_content: true;
+  /** @minimum 1 */
+  publication_version: number;
   /**
    * @minItems 1
    * @maxItems 20

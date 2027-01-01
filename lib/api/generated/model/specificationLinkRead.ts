@@ -8,14 +8,14 @@ import type { SpecificationLinkReadTargetKind } from "./specificationLinkReadTar
 import type { SpecificationLinkReadTargetType } from "./specificationLinkReadTargetType";
 
 export interface SpecificationLinkRead {
-  target_type: SpecificationLinkReadTargetType;
+  container_id?: number | null;
+  id?: number | null;
   /**
    * @minLength 1
    * @maxLength 50
    */
   target_id: string;
-  id?: number | null;
-  title: string;
-  container_id?: number | null;
   target_kind?: SpecificationLinkReadTargetKind;
+  target_type: SpecificationLinkReadTargetType;
+  title: string;
 }

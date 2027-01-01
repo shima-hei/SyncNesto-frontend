@@ -11,7 +11,7 @@ import type { ArtifactReleaseSummary } from "./artifactReleaseSummary";
  */
 export interface ArtifactReleaseList {
   items: ArtifactReleaseSummary[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

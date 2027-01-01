@@ -9,9 +9,9 @@
  * 本人の未完了件数と案件全体のタスク状況。
  */
 export interface HomeProjectTaskSummary {
-  my_open_count: number;
-  overdue_count: number;
   done_count: number;
-  total_count: number;
+  my_open_count: number;
   next_due_date: string | null;
+  overdue_count: number;
+  total_count: number;
 }

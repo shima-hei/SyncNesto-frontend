@@ -5,12 +5,14 @@ import type {
   CollectionRead,
   ScreenListMember,
 } from "@/lib/api/generated/model";
+import { implementationFilterLabels } from "../../lib/implementation-status";
 import { statusLabels } from "../../lib/specification";
 import { screenKinds } from "../../lib/workspace";
 
 export type ScreenListFilterValues = {
   screenKind: string;
   status: string;
+  implementation: string;
   assignee: string;
   group: string;
   unclassified: boolean;
@@ -19,6 +21,7 @@ export type ScreenListFilterValues = {
 export const emptyScreenListFilters: ScreenListFilterValues = {
   screenKind: "",
   status: "",
+  implementation: "",
   assignee: "",
   group: "",
   unclassified: false,
@@ -55,6 +58,11 @@ export function ScreenListFilters({
       key: "status",
       title: "レビュー・承認状態",
       values: Object.entries(statusLabels),
+    },
+    {
+      key: "implementation",
+      title: "実装状態",
+      values: Object.entries(implementationFilterLabels),
     },
     {
       key: "group",

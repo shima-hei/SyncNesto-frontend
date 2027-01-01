@@ -11,7 +11,7 @@ import type { RequirementReviewThreadRead } from "./requirementReviewThreadRead"
  */
 export interface RequirementReviewThreadList {
   items: RequirementReviewThreadRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

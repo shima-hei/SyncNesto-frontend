@@ -10,11 +10,11 @@ import type { WireframePartPinLayerIds } from "./wireframePartPinLayerIds";
  * 配置先の画面に保存する部品の版と、原本から画面内へのID対応。
  */
 export interface WireframePartPin {
+  layer_ids: WireframePartPinLayerIds;
   part_id: string;
   /**
    * @minimum 1
    * @maximum 2147483647
    */
   version: number;
-  layer_ids: WireframePartPinLayerIds;
 }

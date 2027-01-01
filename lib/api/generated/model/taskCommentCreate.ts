@@ -10,10 +10,10 @@ import type { CommentMentionOccurrence } from "./commentMentionOccurrence";
  * Webからコメントと画像を作成する。
  */
 export interface TaskCommentCreate {
+  body: string;
   /** @maxItems 4 */
   image_ids?: string[];
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
   parent_comment_id?: number | null;
-  body: string;
 }

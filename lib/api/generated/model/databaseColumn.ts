@@ -11,23 +11,23 @@ import type { DatabaseColumnIdentity } from "./databaseColumnIdentity";
  * 論理属性・物理カラム・値の制約。
  */
 export interface DatabaseColumn {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
+  data_type?: DatabaseColumnDataType;
+  default_value?: string | null;
   /** @maxLength 5000 */
   description?: string;
-  /** @maxLength 63 */
-  physical_name?: string;
-  /** @maxLength 100 */
-  logical_type?: string;
+  generated_expression?: string | null;
+  id?: string;
+  identity?: DatabaseColumnIdentity;
+  length?: number | null;
   /** @maxLength 3000 */
   logical_constraint?: string;
-  data_type?: DatabaseColumnDataType;
-  length?: number | null;
+  /** @maxLength 100 */
+  logical_type?: string;
+  /** @maxLength 200 */
+  name?: string;
+  nullable?: boolean;
+  /** @maxLength 63 */
+  physical_name?: string;
   precision?: number | null;
   scale?: number | null;
-  nullable?: boolean;
-  default_value?: string | null;
-  identity?: DatabaseColumnIdentity;
-  generated_expression?: string | null;
 }

@@ -11,12 +11,48 @@ import type { WireframeLayerLayout } from "./wireframeLayerLayout";
  * ワイヤーフレームと共通部品で使う再帰配置。
  */
 export interface WireframeLayer {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
+  /**
+   * @minimum 1
+   * @maximum 20
+   */
+  column_span?: number;
+  /**
+   * @minimum 1
+   * @maximum 20
+   */
+  columns?: number;
   /** @maxLength 5000 */
   description?: string;
+  /**
+   * @minimum 0
+   * @maximum 200
+   */
+  gap?: number;
+  /**
+   * @minimum 12
+   * @maximum 10000
+   */
+  height?: number;
+  hidden?: boolean;
+  id?: string;
   kind?: WireframeLayerKind;
+  layout?: WireframeLayerLayout;
+  locked?: boolean;
+  /** @maxLength 200 */
+  name?: string;
+  /**
+   * @minimum 0
+   * @maximum 200
+   */
+  padding?: number;
+  parent_id?: string | null;
+  /** @maxItems 30 */
+  table_rows?: string[][];
+  /**
+   * @minimum 12
+   * @maximum 10000
+   */
+  width?: number;
   /**
    * @minimum 0
    * @maximum 10000
@@ -27,40 +63,4 @@ export interface WireframeLayer {
    * @maximum 10000
    */
   y?: number;
-  /**
-   * @minimum 12
-   * @maximum 10000
-   */
-  width?: number;
-  /**
-   * @minimum 12
-   * @maximum 10000
-   */
-  height?: number;
-  hidden?: boolean;
-  locked?: boolean;
-  parent_id?: string | null;
-  layout?: WireframeLayerLayout;
-  /**
-   * @minimum 0
-   * @maximum 200
-   */
-  gap?: number;
-  /**
-   * @minimum 0
-   * @maximum 200
-   */
-  padding?: number;
-  /**
-   * @minimum 1
-   * @maximum 20
-   */
-  columns?: number;
-  /**
-   * @minimum 1
-   * @maximum 20
-   */
-  column_span?: number;
-  /** @maxItems 30 */
-  table_rows?: string[][];
 }

@@ -9,10 +9,10 @@
  * 要件定義セクション更新リクエストで受け取るschema。
  */
 export interface RequirementSectionUpdate {
-  version: number;
-  title?: string | null;
-  section_type?: string | null;
   content?: string | null;
+  section_type?: string | null;
   sort_order?: number | null;
   status?: string | null;
+  title?: string | null;
+  version: number;
 }

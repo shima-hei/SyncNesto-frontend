@@ -12,11 +12,11 @@ import type { TraceCapabilities } from "./traceCapabilities";
  * 案件/本人の読取結果だけをページ化する。
  */
 export interface RequirementTracePage {
+  capabilities?: TraceCapabilities;
   enabled: boolean;
-  state: RequirementTracePageState;
+  items?: RequirementTraceRow[];
   page: number;
   page_size: number;
+  state: RequirementTracePageState;
   total?: number | null;
-  items?: RequirementTraceRow[];
-  capabilities?: TraceCapabilities;
 }

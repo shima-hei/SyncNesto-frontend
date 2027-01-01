@@ -10,8 +10,8 @@ import type { TestDesignNameRead } from "./testDesignNameRead";
  * 処理を止めた行。権限がある版競合の場合だけ現行値を返す。
  */
 export interface TestDesignRenameFailure {
-  id: number;
   code: string;
-  message: string;
   current?: TestDesignNameRead | null;
+  id: number;
+  message: string;
 }

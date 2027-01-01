@@ -10,7 +10,7 @@ import type { AccountActionPurpose } from "./accountActionPurpose";
  * 受信者が押すボタンと有効期限だけを返す。
  */
 export interface AccountActionInspection {
-  purpose: AccountActionPurpose;
   expires_at: string;
   new_email: string | null;
+  purpose: AccountActionPurpose;
 }

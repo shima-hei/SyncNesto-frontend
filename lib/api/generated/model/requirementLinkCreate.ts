@@ -9,8 +9,8 @@
  * 要件リンク作成リクエストで受け取るschema。
  */
 export interface RequirementLinkCreate {
-  linked_type: string;
   linked_id: string;
+  linked_type: string;
   linked_url?: string | null;
   status?: string;
 }

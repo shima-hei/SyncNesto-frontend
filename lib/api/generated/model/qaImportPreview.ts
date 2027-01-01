@@ -7,8 +7,8 @@
 import type { QaImportRow } from "./qaImportRow";
 
 export interface QaImportPreview {
+  invalid: number;
   rows: QaImportRow[];
   total: number;
   valid: number;
-  invalid: number;
 }

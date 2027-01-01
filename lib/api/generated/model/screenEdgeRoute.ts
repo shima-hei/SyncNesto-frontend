@@ -9,11 +9,11 @@ import type { ScreenEdgeRouteSourcePort } from "./screenEdgeRouteSourcePort";
 import type { ScreenEdgeRouteTargetPort } from "./screenEdgeRouteTargetPort";
 
 export interface ScreenEdgeRoute {
-  source_port: ScreenEdgeRouteSourcePort;
-  target_port: ScreenEdgeRouteTargetPort;
   /**
    * @minItems 2
    * @maxItems 80
    */
   points: DiagramPoint[];
+  source_port: ScreenEdgeRouteSourcePort;
+  target_port: ScreenEdgeRouteTargetPort;
 }

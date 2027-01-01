@@ -11,13 +11,13 @@ import type { RequirementTargetCommentCreateTargetAnchor } from "./requirementTa
  * 要件定義対象コメント作成リクエストで受け取るschema。
  */
 export interface RequirementTargetCommentCreate {
+  body: string;
   /** @maxItems 4 */
   image_ids?: string[];
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
-  target_type: string;
-  target_id: number;
-  target_anchor?: RequirementTargetCommentCreateTargetAnchor;
   parent_comment_id?: number | null;
-  body: string;
+  target_anchor?: RequirementTargetCommentCreateTargetAnchor;
+  target_id: number;
+  target_type: string;
 }

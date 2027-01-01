@@ -9,16 +9,16 @@
  * 要件定義セクション読み取り時に返すschema。
  */
 export interface RequirementSectionRead {
-  title: string;
-  section_type: string;
   content?: string | null;
+  created_at: string;
+  created_by?: number | null;
+  document_id: number;
+  id: number;
+  section_type: string;
   sort_order?: number;
   status?: string;
-  id: number;
-  document_id: number;
-  version: number;
-  created_by?: number | null;
-  updated_by?: number | null;
-  created_at: string;
+  title: string;
   updated_at: string;
+  updated_by?: number | null;
+  version: number;
 }

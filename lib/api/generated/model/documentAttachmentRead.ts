@@ -9,9 +9,9 @@
  * S3 keyと署名URLを一覧レスポンスへ含めない。
  */
 export interface DocumentAttachmentRead {
-  id: string;
-  filename: string;
-  content_type: string;
   byte_size: number;
+  content_type: string;
   created_at: string;
+  filename: string;
+  id: string;
 }

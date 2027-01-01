@@ -10,17 +10,17 @@ import type { HomeQaTodoItemKind } from "./homeQaTodoItemKind";
  * 今日やることに混ぜるToDoとQ&A。
  */
 export interface HomeQaTodoItem {
-  kind: HomeQaTodoItemKind;
+  can_update: boolean;
+  code: string | null;
+  due_date: string | null;
   id: number;
+  is_overdue: boolean;
+  kind: HomeQaTodoItemKind;
+  project_code: string;
   project_id: number;
   project_name: string;
-  project_code: string;
-  code: string | null;
-  title: string;
   status: string;
-  due_date: string | null;
-  is_overdue: boolean;
-  waiting_user_name: string | null;
+  title: string;
   version: number | null;
-  can_update: boolean;
+  waiting_user_name: string | null;
 }

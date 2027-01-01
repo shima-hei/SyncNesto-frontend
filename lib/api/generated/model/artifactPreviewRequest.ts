@@ -11,8 +11,8 @@ import type { ArtifactSource } from "./artifactSource";
  * 本文ではなく対象と版だけを受け取る。
  */
 export interface ArtifactPreviewRequest {
-  source: ArtifactSource;
   /** @maxItems 100 */
   included_sources?: ArtifactSource[];
   projection_version?: ArtifactPreviewRequestProjectionVersion;
+  source: ArtifactSource;
 }

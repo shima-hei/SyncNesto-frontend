@@ -9,24 +9,24 @@
  * 表示用HTMLと分離して保存する原本。画像は添付済みの相対識別子を使う。
  */
 export interface HtmlMockup {
-  id?: string;
-  /** @maxLength 200 */
-  name?: string;
-  /** @maxLength 5000 */
-  description?: string;
-  /** @maxLength 100000 */
-  html?: string;
   /** @maxLength 50000 */
   css?: string;
-  /**
-   * @minimum 240
-   * @maximum 3840
-   */
-  width?: number;
+  /** @maxLength 5000 */
+  description?: string;
   /**
    * @minimum 240
    * @maximum 3840
    */
   height?: number;
+  /** @maxLength 100000 */
+  html?: string;
+  id?: string;
+  /** @maxLength 200 */
+  name?: string;
   state_id?: string | null;
+  /**
+   * @minimum 240
+   * @maximum 3840
+   */
+  width?: number;
 }

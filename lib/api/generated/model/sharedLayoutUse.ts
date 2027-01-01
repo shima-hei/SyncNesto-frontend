@@ -6,7 +6,7 @@
  */
 
 export interface SharedLayoutUse {
+  layout_version: number;
   screen_id: number;
   screen_title: string;
-  layout_version: number;
 }

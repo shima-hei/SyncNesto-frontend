@@ -9,8 +9,8 @@
  * 案件の絞り込みを反映した、種類ごとの件数。
  */
 export interface MyWorkKindCounts {
-  task: number;
-  todo: number;
   qa: number;
   review: number;
+  task: number;
+  todo: number;
 }

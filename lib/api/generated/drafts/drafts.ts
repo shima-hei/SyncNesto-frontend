@@ -36,7 +36,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -50,11 +56,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -118,7 +126,12 @@ export const listDraftsDraftsGet = async (
 export const getListDraftsDraftsGetQueryKey = (
   params?: ListDraftsDraftsGetParams,
 ) => {
-  return [`/drafts`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/drafts`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListDraftsDraftsGetQueryOptions = <
@@ -151,7 +164,13 @@ export const getListDraftsDraftsGetQueryOptions = <
     Awaited<ReturnType<typeof listDraftsDraftsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListDraftsDraftsGetQueryResult = NonNullable<
@@ -188,7 +207,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -219,7 +242,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -242,7 +269,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -265,529 +296,28 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListDraftsDraftsGetQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getReadDraftDraftsDraftIdGetUrl = (draftId: number) => {
-  return `/drafts/${draftId}`;
-};
-
-/**
- * 現在のユーザーの下書きを取得する。
- * @summary Read Draft
- */
-export const readDraftDraftsDraftIdGet = async (
-  draftId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DraftRead> => {
-  return apiClient<DraftRead>(getReadDraftDraftsDraftIdGetUrl(draftId), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getReadDraftDraftsDraftIdGetQueryKey = (draftId: number) => {
-  return [`/drafts/${draftId}`] as const;
-};
-
-export const getReadDraftDraftsDraftIdGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  draftId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getReadDraftDraftsDraftIdGetQueryKey(draftId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
-  > = ({ signal }) =>
-    readDraftDraftsDraftIdGet(draftId, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: draftId !== null && draftId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ReadDraftDraftsDraftIdGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
->;
-export type ReadDraftDraftsDraftIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 現在のユーザーの下書きを取得する。
- * @summary Read Draft
- */
-export function useReadDraftDraftsDraftIdGet<
-  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  draftId: number,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在のユーザーの下書きを取得する。
- * @summary Read Draft
- */
-export function useReadDraftDraftsDraftIdGet<
-  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  draftId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-          TError,
-          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在のユーザーの下書きを取得する。
- * @summary Read Draft
- */
-export function useReadDraftDraftsDraftIdGet<
-  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  draftId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 現在のユーザーの下書きを取得する。
- * @summary Read Draft
- */
-export function useReadDraftDraftsDraftIdGet<
-  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-  TError = ErrorType<HTTPValidationError>,
->(
-  draftId: number,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getReadDraftDraftsDraftIdGetQueryOptions(
-    draftId,
-    options,
-  );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getDeleteDraftDraftsDraftIdDeleteUrl = (draftId: number) => {
-  return `/drafts/${draftId}`;
-};
-
-/**
- * 現在のユーザーの下書きを削除する。
- * @summary Delete Draft
- */
-export const deleteDraftDraftsDraftIdDelete = async (
-  draftId: number,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<void> => {
-  return apiClient<void>(getDeleteDraftDraftsDraftIdDeleteUrl(draftId), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteDraftDraftsDraftIdDeleteMutationKey = () =>
-  ["deleteDraftDraftsDraftIdDelete"] as const;
-
-export const getDeleteDraftDraftsDraftIdDeleteMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
-    TError,
-    DeleteDraftDraftsDraftIdDeleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
-  TError,
-  DeleteDraftDraftsDraftIdDeleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteDraftDraftsDraftIdDeleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
-    DeleteDraftDraftsDraftIdDeleteMutationVariables
-  > = (props) => {
-    const { draftId } = props ?? {};
-
-    return deleteDraftDraftsDraftIdDelete(draftId, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteDraftDraftsDraftIdDeleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>
->;
-
-export type DeleteDraftDraftsDraftIdDeleteMutationError =
-  ErrorType<HTTPValidationError>;
-export type DeleteDraftDraftsDraftIdDeleteMutationVariables = {
-  draftId: number;
-};
-
-/**
- * 現在のユーザーの下書きを削除する。
- * @summary Delete Draft
- */
-export const useDeleteDraftDraftsDraftIdDelete = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
-      TError,
-      DeleteDraftDraftsDraftIdDeleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
-  TError,
-  DeleteDraftDraftsDraftIdDeleteMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteDraftDraftsDraftIdDeleteMutationOptions(options),
-    queryClient,
-  );
-};
-export const getUpsertDraftDraftsScopeKeyPutUrl = (scopeKey: string) => {
-  return `/drafts/${scopeKey}`;
-};
-
-/**
- * scope_key単位で下書きを作成または更新する。
- * @summary Upsert Draft
- */
-export const upsertDraftDraftsScopeKeyPut = async (
-  scopeKey: string,
-  draftUpsert: DraftUpsert,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DraftRead> => {
-  return apiClient<DraftRead>(getUpsertDraftDraftsScopeKeyPutUrl(scopeKey), {
-    ...options,
-    method: "PUT",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(draftUpsert),
-  });
-};
-
-export const getUpsertDraftDraftsScopeKeyPutMutationKey = () =>
-  ["upsertDraftDraftsScopeKeyPut"] as const;
-
-export const getUpsertDraftDraftsScopeKeyPutMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
-    TError,
-    UpsertDraftDraftsScopeKeyPutMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
-  TError,
-  UpsertDraftDraftsScopeKeyPutMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUpsertDraftDraftsScopeKeyPutMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
-    UpsertDraftDraftsScopeKeyPutMutationVariables
-  > = (props) => {
-    const { scopeKey, data } = props ?? {};
-
-    return upsertDraftDraftsScopeKeyPut(scopeKey, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpsertDraftDraftsScopeKeyPutMutationResult = NonNullable<
-  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>
->;
-export type UpsertDraftDraftsScopeKeyPutMutationBody = BodyType<DraftUpsert>;
-export type UpsertDraftDraftsScopeKeyPutMutationError =
-  ErrorType<HTTPValidationError>;
-export type UpsertDraftDraftsScopeKeyPutMutationVariables = {
-  scopeKey: string;
-  data: BodyType<DraftUpsert>;
-};
-
-/**
- * scope_key単位で下書きを作成または更新する。
- * @summary Upsert Draft
- */
-export const useUpsertDraftDraftsScopeKeyPut = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
-      TError,
-      UpsertDraftDraftsScopeKeyPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
-  TError,
-  UpsertDraftDraftsScopeKeyPutMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUpsertDraftDraftsScopeKeyPutMutationOptions(options),
-    queryClient,
-  );
-};
-export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl = (
-  scopeKey: string,
-) => {
-  return `/drafts/conditional/${scopeKey}`;
-};
-
-/**
- * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
- * @summary Save Draft If Current
- */
-export const saveDraftIfCurrentDraftsConditionalScopeKeyPut = async (
-  scopeKey: string,
-  conditionalDraftWrite: ConditionalDraftWrite,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DraftRead> => {
-  return apiClient<DraftRead>(
-    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl(scopeKey),
-    {
-      ...options,
-      method: "PUT",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(conditionalDraftWrite),
-    },
-  );
-};
-
-export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey =
-  () => ["saveDraftIfCurrentDraftsConditionalScopeKeyPut"] as const;
-
-export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions =
-  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
-      >,
-      TError,
-      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  }): UseMutationOptions<
-    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
-    TError,
-    SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
-    TContext
-  > => {
-    const mutationKey =
-      getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey();
-    const { mutation: mutationOptions, request: requestOptions } = options
-      ? options.mutation &&
-        "mutationKey" in options.mutation &&
-        options.mutation.mutationKey
-        ? options
-        : { ...options, mutation: { ...options.mutation, mutationKey } }
-      : { mutation: { mutationKey }, request: undefined };
-
-    const mutationFn: MutationFunction<
-      Awaited<
-        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
-      >,
-      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables
-    > = (props) => {
-      const { scopeKey, data } = props ?? {};
-
-      return saveDraftIfCurrentDraftsConditionalScopeKeyPut(
-        scopeKey,
-        data,
-        requestOptions,
-      );
-    };
-
-    return { mutationFn, ...mutationOptions };
-  };
-
-export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>
-  >;
-export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationBody =
-  BodyType<ConditionalDraftWrite>;
-export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationError =
-  ErrorType<HTTPValidationError>;
-export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables = {
-  scopeKey: string;
-  data: BodyType<ConditionalDraftWrite>;
-};
-
-/**
- * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
- * @summary Save Draft If Current
- */
-export const useSaveDraftIfCurrentDraftsConditionalScopeKeyPut = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<
-        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
-      >,
-      TError,
-      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
-  TError,
-  SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions(options),
-    queryClient,
-  );
-};
 export const getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteUrl = (
   draftId: number,
   params: DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteParams,
@@ -931,6 +461,550 @@ export const useDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete = <
     getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationOptions(
       options,
     ),
+    queryClient,
+  );
+};
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl = (
+  scopeKey: string,
+) => {
+  return `/drafts/conditional/${scopeKey}`;
+};
+
+/**
+ * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
+ * @summary Save Draft If Current
+ */
+export const saveDraftIfCurrentDraftsConditionalScopeKeyPut = async (
+  scopeKey: string,
+  conditionalDraftWrite: ConditionalDraftWrite,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DraftRead> => {
+  return apiClient<DraftRead>(
+    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl(scopeKey),
+    {
+      ...options,
+      method: "PUT",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(conditionalDraftWrite),
+    },
+  );
+};
+
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey =
+  () => ["saveDraftIfCurrentDraftsConditionalScopeKeyPut"] as const;
+
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      TError,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
+    TError,
+    SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables
+    > = (props) => {
+      const { scopeKey, data } = props ?? {};
+
+      return saveDraftIfCurrentDraftsConditionalScopeKeyPut(
+        scopeKey,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>
+  >;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationBody =
+  BodyType<ConditionalDraftWrite>;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables = {
+  scopeKey: string;
+  data: BodyType<ConditionalDraftWrite>;
+};
+
+/**
+ * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
+ * @summary Save Draft If Current
+ */
+export const useSaveDraftIfCurrentDraftsConditionalScopeKeyPut = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      TError,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
+  TError,
+  SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteDraftDraftsDraftIdDeleteUrl = (draftId: number) => {
+  return `/drafts/${draftId}`;
+};
+
+/**
+ * 現在のユーザーの下書きを削除する。
+ * @summary Delete Draft
+ */
+export const deleteDraftDraftsDraftIdDelete = async (
+  draftId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(getDeleteDraftDraftsDraftIdDeleteUrl(draftId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDraftDraftsDraftIdDeleteMutationKey = () =>
+  ["deleteDraftDraftsDraftIdDelete"] as const;
+
+export const getDeleteDraftDraftsDraftIdDeleteMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
+    TError,
+    DeleteDraftDraftsDraftIdDeleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
+  TError,
+  DeleteDraftDraftsDraftIdDeleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteDraftDraftsDraftIdDeleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
+    DeleteDraftDraftsDraftIdDeleteMutationVariables
+  > = (props) => {
+    const { draftId } = props ?? {};
+
+    return deleteDraftDraftsDraftIdDelete(draftId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDraftDraftsDraftIdDeleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>
+>;
+
+export type DeleteDraftDraftsDraftIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteDraftDraftsDraftIdDeleteMutationVariables = {
+  draftId: number;
+};
+
+/**
+ * 現在のユーザーの下書きを削除する。
+ * @summary Delete Draft
+ */
+export const useDeleteDraftDraftsDraftIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
+      TError,
+      DeleteDraftDraftsDraftIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDraftDraftsDraftIdDelete>>,
+  TError,
+  DeleteDraftDraftsDraftIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteDraftDraftsDraftIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getReadDraftDraftsDraftIdGetUrl = (draftId: number) => {
+  return `/drafts/${draftId}`;
+};
+
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
+export const readDraftDraftsDraftIdGet = async (
+  draftId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DraftRead> => {
+  return apiClient<DraftRead>(getReadDraftDraftsDraftIdGetUrl(draftId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadDraftDraftsDraftIdGetQueryKey = (draftId: number) => {
+  const queryKey = [`/drafts/${draftId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
+};
+
+export const getReadDraftDraftsDraftIdGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  draftId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadDraftDraftsDraftIdGetQueryKey(draftId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
+  > = ({ signal }) =>
+    readDraftDraftsDraftIdGet(draftId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: draftId !== null && draftId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+      TError
+    >;
+  };
+};
+
+export type ReadDraftDraftsDraftIdGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
+>;
+export type ReadDraftDraftsDraftIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
+export function useReadDraftDraftsDraftIdGet<
+  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  draftId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
+};
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
+export function useReadDraftDraftsDraftIdGet<
+  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  draftId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
+};
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
+export function useReadDraftDraftsDraftIdGet<
+  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  draftId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
+};
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
+export function useReadDraftDraftsDraftIdGet<
+  TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  draftId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
+} {
+  const queryOptions = getReadDraftDraftsDraftIdGetQueryOptions(
+    draftId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpsertDraftDraftsScopeKeyPutUrl = (scopeKey: string) => {
+  return `/drafts/${scopeKey}`;
+};
+
+/**
+ * scope_key単位で下書きを作成または更新する。
+ * @summary Upsert Draft
+ */
+export const upsertDraftDraftsScopeKeyPut = async (
+  scopeKey: string,
+  draftUpsert: DraftUpsert,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DraftRead> => {
+  return apiClient<DraftRead>(getUpsertDraftDraftsScopeKeyPutUrl(scopeKey), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(draftUpsert),
+  });
+};
+
+export const getUpsertDraftDraftsScopeKeyPutMutationKey = () =>
+  ["upsertDraftDraftsScopeKeyPut"] as const;
+
+export const getUpsertDraftDraftsScopeKeyPutMutationOptions = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
+    TError,
+    UpsertDraftDraftsScopeKeyPutMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
+  TError,
+  UpsertDraftDraftsScopeKeyPutMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpsertDraftDraftsScopeKeyPutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
+    UpsertDraftDraftsScopeKeyPutMutationVariables
+  > = (props) => {
+    const { scopeKey, data } = props ?? {};
+
+    return upsertDraftDraftsScopeKeyPut(scopeKey, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertDraftDraftsScopeKeyPutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>
+>;
+export type UpsertDraftDraftsScopeKeyPutMutationBody = BodyType<DraftUpsert>;
+export type UpsertDraftDraftsScopeKeyPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpsertDraftDraftsScopeKeyPutMutationVariables = {
+  scopeKey: string;
+  data: BodyType<DraftUpsert>;
+};
+
+/**
+ * scope_key単位で下書きを作成または更新する。
+ * @summary Upsert Draft
+ */
+export const useUpsertDraftDraftsScopeKeyPut = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
+      TError,
+      UpsertDraftDraftsScopeKeyPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof upsertDraftDraftsScopeKeyPut>>,
+  TError,
+  UpsertDraftDraftsScopeKeyPutMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpsertDraftDraftsScopeKeyPutMutationOptions(options),
     queryClient,
   );
 };

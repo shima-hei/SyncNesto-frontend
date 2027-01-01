@@ -11,22 +11,22 @@ import type { RequirementFormalApprovalException } from "./requirementFormalAppr
  * 確認した承認前条件と再送キーを指定する。
  */
 export interface RequirementFormalApprovalCreate {
+  confirmed_content: true;
   /** @exclusiveMinimum 0 */
   document_version: number;
+  due_on?: string | null;
+  /** @maxItems 100 */
+  exceptions?: RequirementFormalApprovalException[];
+  /** @pattern ^[0-9a-f]{64}$ */
+  expected_digest: string;
+  /** @maxItems 20 */
+  included_sources?: ArtifactSource[];
+  note?: string | null;
   /**
    * @minItems 1
    * @maxItems 25
    * @items.exclusiveMinimum 0
    */
   participant_ids: number[];
-  due_on?: string | null;
-  note?: string | null;
-  /** @maxItems 20 */
-  included_sources?: ArtifactSource[];
-  /** @maxItems 100 */
-  exceptions?: RequirementFormalApprovalException[];
   request_key: string;
-  /** @pattern ^[0-9a-f]{64}$ */
-  expected_digest: string;
-  confirmed_content: true;
 }

@@ -12,11 +12,11 @@ import type { FixedApprovalPreviewTargetKind } from "./fixedApprovalPreviewTarge
  * 本文を再編集させず、対象・根拠・例外の構成を提示する。
  */
 export interface FixedApprovalPreview {
-  title: string;
-  target_kind: FixedApprovalPreviewTargetKind;
-  source_id: number;
-  scope_manifest: FixedApprovalPreviewScopeManifest;
-  scope_digest: string;
-  preview_digest: string;
   basis_counts: FixedApprovalPreviewBasisCounts;
+  preview_digest: string;
+  scope_digest: string;
+  scope_manifest: FixedApprovalPreviewScopeManifest;
+  source_id: number;
+  target_kind: FixedApprovalPreviewTargetKind;
+  title: string;
 }

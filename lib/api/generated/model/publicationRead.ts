@@ -12,8 +12,8 @@ import type { PublicationReadState } from "./publicationReadState";
  * 社内準備版の詳細。相手向け本文はcontentだけで完結する。
  */
 export interface PublicationRead {
-  state?: PublicationReadState;
-  publication_version?: number;
   content: PublicationContentMetadata;
   internal_origin: PublicationInternalOrigin;
+  publication_version?: number;
+  state?: PublicationReadState;
 }

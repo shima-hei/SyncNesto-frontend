@@ -11,11 +11,11 @@ import type { HomeRequirementWorkItem } from "./homeRequirementWorkItem";
  * 現在の権限で操作できる依頼のページ。
  */
 export interface HomeRequirementWorkRead {
-  today: string;
-  timezone: string;
   due_counts: HomeDueCounts;
   items: HomeRequirementWorkItem[];
-  total: number;
   page: number;
   page_size: number;
+  timezone: string;
+  today: string;
+  total: number;
 }

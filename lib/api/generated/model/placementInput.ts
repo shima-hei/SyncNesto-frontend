@@ -9,8 +9,11 @@
  * 図ごとの座標または配置解除。
  */
 export interface PlacementInput {
+  hidden?: boolean;
   /** @minimum 1 */
   specification_id: number;
+  /** @minimum 0 */
+  version?: number;
   /**
    * @minimum 0
    * @maximum 100000
@@ -21,7 +24,4 @@ export interface PlacementInput {
    * @maximum 100000
    */
   y: number;
-  hidden?: boolean;
-  /** @minimum 0 */
-  version?: number;
 }

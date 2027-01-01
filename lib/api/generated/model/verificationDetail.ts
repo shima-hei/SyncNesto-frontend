@@ -9,16 +9,16 @@ import type { VerificationDetailFixedSubject } from "./verificationDetailFixedSu
 import type { VerificationRevisionRead } from "./verificationRevisionRead";
 
 export interface VerificationDetail {
-  id: string;
-  source_requirement_id: number;
-  title: string;
-  current_version: number;
+  can_prepare: boolean;
+  comparison: VerificationDetailComparison;
   created_at: string;
-  updated_at: string;
+  current_version: number;
+  fixed_subject: VerificationDetailFixedSubject;
+  id: string;
+  revision: VerificationRevisionRead;
+  source_requirement_id: number;
   subject_digest: string;
   target_version_label?: string | null;
-  fixed_subject: VerificationDetailFixedSubject;
-  comparison: VerificationDetailComparison;
-  can_prepare: boolean;
-  revision: VerificationRevisionRead;
+  title: string;
+  updated_at: string;
 }

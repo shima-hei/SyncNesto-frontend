@@ -10,20 +10,20 @@ import type { EvidenceEntryUse } from "./evidenceEntryUse";
 import type { EvidenceFile } from "./evidenceFile";
 
 export interface EvidenceEntry {
-  id: string;
-  row_id: string;
-  kind: EvidenceEntryKind;
-  execution_id?: string | null;
-  use?: EvidenceEntryUse;
-  reconfirmed?: boolean;
-  /** @maxLength 4000 */
-  reason?: string;
-  /** @maxLength 4000 */
-  checked_content?: string;
   /** @maxLength 8000 */
   actual_result?: string;
-  result?: EvidenceEntryResult;
-  reported_at?: string | null;
+  /** @maxLength 4000 */
+  checked_content?: string;
+  execution_id?: string | null;
   /** @maxItems 20 */
   files?: EvidenceFile[];
+  id: string;
+  kind: EvidenceEntryKind;
+  /** @maxLength 4000 */
+  reason?: string;
+  reconfirmed?: boolean;
+  reported_at?: string | null;
+  result?: EvidenceEntryResult;
+  row_id: string;
+  use?: EvidenceEntryUse;
 }

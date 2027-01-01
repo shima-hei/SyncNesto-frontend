@@ -8,8 +8,8 @@ import type { GanttOrderMovePlacement } from "./ganttOrderMovePlacement";
 
 export interface GanttOrderMove {
   /** @exclusiveMinimum 0 */
-  item_id: number;
-  /** @exclusiveMinimum 0 */
   anchor_id: number;
+  /** @exclusiveMinimum 0 */
+  item_id: number;
   placement: GanttOrderMovePlacement;
 }

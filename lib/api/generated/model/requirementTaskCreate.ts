@@ -12,31 +12,31 @@ import type { RequirementTaskCreateEstimatedBasis } from "./requirementTaskCreat
  * 要件配下からタスクを作成するリクエストschema。
  */
 export interface RequirementTaskCreate {
-  parent_task_id?: number | null;
-  task_code?: string | null;
-  title: string;
-  description?: string | null;
-  task_type?: string;
-  status?: string;
-  priority?: string;
-  assignee_id?: number | null;
-  reporter_id?: number | null;
-  start_date?: string | null;
-  due_date?: string | null;
-  actual_start_date?: string | null;
+  actual_basis?: RequirementTaskCreateActualBasis;
   actual_end_date?: string | null;
+  actual_minutes?: number | null;
+  actual_start_date?: string | null;
+  assignee_id?: number | null;
+  description?: string | null;
+  due_date?: string | null;
+  estimated_basis?: RequirementTaskCreateEstimatedBasis;
+  estimated_minutes?: number | null;
+  parent_task_id?: number | null;
+  phase_assignment?: PhaseAssignment | null;
+  priority?: string;
   /**
    * @minimum 0
    * @maximum 100
    */
   progress_percent?: number;
-  estimated_minutes?: number | null;
-  actual_minutes?: number | null;
-  estimated_basis?: RequirementTaskCreateEstimatedBasis;
-  actual_basis?: RequirementTaskCreateActualBasis;
-  sort_order?: number;
-  tags?: string[];
-  phase_assignment?: PhaseAssignment | null;
-  requirement_id?: number | null;
   relation_type?: string;
+  reporter_id?: number | null;
+  requirement_id?: number | null;
+  sort_order?: number;
+  start_date?: string | null;
+  status?: string;
+  tags?: string[];
+  task_code?: string | null;
+  task_type?: string;
+  title: string;
 }

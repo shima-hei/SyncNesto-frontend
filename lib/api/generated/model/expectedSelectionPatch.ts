@@ -10,10 +10,10 @@ import type { TestPatternExpectedValueInput } from "./testPatternExpectedValueIn
  * 期待値の選択の追加と解除だけを一括で確定する。
  */
 export interface ExpectedSelectionPatch {
-  /** @minimum 1 */
-  version: number;
   /** @maxItems 10000 */
   add: TestPatternExpectedValueInput[];
   /** @maxItems 10000 */
   remove_ids: string[];
+  /** @minimum 1 */
+  version: number;
 }

@@ -9,12 +9,12 @@
  * ケース側から表示する不具合。
  */
 export interface TestCaseIssueRead {
-  id: number;
   case_id: string;
-  task_id: number;
-  task_code: string;
-  title: string;
-  status: string;
-  origin_execution_id: string | null;
   created_at: string;
+  id: number;
+  origin_execution_id: string | null;
+  status: string;
+  task_code: string;
+  task_id: number;
+  title: string;
 }

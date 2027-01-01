@@ -15,48 +15,48 @@ import type { TaskRequirementSummary } from "./taskRequirementSummary";
  * タスク読み取り時に返すschema。
  */
 export interface TaskRead {
-  parent_task_id?: number | null;
-  task_code: string;
-  title: string;
-  description?: string | null;
-  task_type?: string;
-  status?: string;
-  priority?: string;
-  assignee_id?: number | null;
-  reporter_id?: number | null;
-  start_date?: string | null;
-  due_date?: string | null;
-  actual_start_date?: string | null;
+  actual_basis?: TaskReadActualBasis;
   actual_end_date?: string | null;
+  actual_minutes?: number | null;
+  actual_start_date?: string | null;
+  assignee_id?: number | null;
+  created_at: string;
+  created_by?: number | null;
+  description?: string | null;
+  due_date?: string | null;
+  effort_totals?: EffortTotals | null;
+  estimated_basis?: TaskReadEstimatedBasis;
+  estimated_minutes?: number | null;
+  has_children?: boolean;
+  id: number;
+  is_blocked?: boolean;
+  is_overdue?: boolean;
+  parent_summary?: TaskParentSummary | null;
+  parent_task_id?: number | null;
+  phase_archived?: boolean;
+  phase_id?: number | null;
+  phase_name?: string | null;
+  phase_scope?: TaskReadPhaseScope;
+  planned_minutes?: number | null;
+  priority?: string;
   /**
    * @minimum 0
    * @maximum 100
    */
   progress_percent?: number;
-  estimated_minutes?: number | null;
-  actual_minutes?: number | null;
-  estimated_basis?: TaskReadEstimatedBasis;
-  actual_basis?: TaskReadActualBasis;
-  sort_order?: number;
-  tags?: string[];
-  id: number;
   project_id: number;
-  version: number;
-  planned_minutes?: number | null;
   remaining_minutes?: number | null;
-  task_type_name?: string | null;
-  parent_summary?: TaskParentSummary | null;
-  has_children?: boolean;
-  phase_scope?: TaskReadPhaseScope;
-  phase_id?: number | null;
-  phase_name?: string | null;
-  phase_archived?: boolean;
-  effort_totals?: EffortTotals | null;
-  created_by?: number | null;
-  updated_by?: number | null;
-  created_at: string;
-  updated_at: string;
-  is_overdue?: boolean;
-  is_blocked?: boolean;
+  reporter_id?: number | null;
   requirements?: TaskRequirementSummary[];
+  sort_order?: number;
+  start_date?: string | null;
+  status?: string;
+  tags?: string[];
+  task_code: string;
+  task_type?: string;
+  task_type_name?: string | null;
+  title: string;
+  updated_at: string;
+  updated_by?: number | null;
+  version: number;
 }

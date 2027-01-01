@@ -8,10 +8,10 @@ import type { GanttPlanningChange } from "./ganttPlanningChange";
 import type { GanttPlanningConfirmation } from "./ganttPlanningConfirmation";
 
 export interface GanttPlanningBatch {
+  preview?: GanttPlanningConfirmation | null;
   /**
    * @minItems 1
    * @maxItems 100
    */
   rows: GanttPlanningChange[];
-  preview?: GanttPlanningConfirmation | null;
 }

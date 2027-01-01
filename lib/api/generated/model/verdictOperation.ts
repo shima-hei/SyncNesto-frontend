@@ -6,12 +6,12 @@
  */
 
 export interface VerdictOperation {
-  /** @exclusiveMinimum 0 */
-  version: number;
   operation_id: string;
   /**
    * @minLength 1
    * @maxLength 4000
    */
   reason: string;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

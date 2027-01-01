@@ -11,7 +11,7 @@ import type { GuestParticipationRead } from "./guestParticipationRead";
  */
 export interface GuestParticipationList {
   items: GuestParticipationRead[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

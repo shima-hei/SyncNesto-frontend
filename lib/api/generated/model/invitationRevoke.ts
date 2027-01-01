@@ -9,12 +9,12 @@
  * 招待取消の理由を保持する。
  */
 export interface InvitationRevoke {
-  request_id: string;
-  /** @minimum 1 */
-  version: number;
   /**
    * @minLength 1
    * @maxLength 1000
    */
   reason: string;
+  request_id: string;
+  /** @minimum 1 */
+  version: number;
 }

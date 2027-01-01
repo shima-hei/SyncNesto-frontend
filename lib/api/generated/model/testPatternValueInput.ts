@@ -9,10 +9,10 @@
  * パターンの選択水準。
  */
 export interface TestPatternValueInput {
+  factor_id: string;
   id: string;
+  level_id?: string | null;
+  pattern_id: string;
   /** @minimum 0 */
   position?: number;
-  pattern_id: string;
-  factor_id: string;
-  level_id?: string | null;
 }

@@ -9,7 +9,7 @@
  * Q&AからToDoを作る。省略時は件名を使い、担当は自分にする。
  */
 export interface QaTodoCreate {
-  title?: string | null;
   assignee_id?: number | null;
   due_date?: string | null;
+  title?: string | null;
 }

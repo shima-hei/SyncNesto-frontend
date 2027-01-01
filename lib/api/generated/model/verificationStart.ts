@@ -7,11 +7,11 @@
 import type { VerificationChecklist } from "./verificationChecklist";
 
 export interface VerificationStart {
-  /** @exclusiveMinimum 0 */
-  source_requirement_id: number;
   approval_id?: string | null;
+  checklist: VerificationChecklist;
   /** @pattern ^[a-f0-9]{64}$ */
   expected_subject_digest: string;
-  checklist: VerificationChecklist;
   request_id: string;
+  /** @exclusiveMinimum 0 */
+  source_requirement_id: number;
 }

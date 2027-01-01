@@ -8,7 +8,7 @@ import type { SpecificationListItem } from "./specificationListItem";
 
 export interface SpecificationList {
   items: SpecificationListItem[];
-  total: number;
   page: number;
   page_size: number;
+  total: number;
 }

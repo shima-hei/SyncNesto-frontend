@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetImplementation } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetImplementation";
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind";
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind";
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetState";
@@ -19,6 +20,7 @@ export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   dictionary_columns?: boolean;
   unclassified?: boolean;
   state?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState;
+  implementation?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetImplementation;
   /** @maxLength 63 */
   namespace?: string;
   /** @maxLength 200 */

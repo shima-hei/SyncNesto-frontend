@@ -7,20 +7,20 @@
 import type { EstimateWorksheetChangeMethod } from "./estimateWorksheetChangeMethod";
 
 export interface EstimateWorksheetChange {
-  quantity?: number | string | null;
-  unit_hours?: number | string | null;
-  reference_work?: string | null;
-  reference_minutes?: number | null;
+  assumptions?: string | null;
+  change_reason?: string | null;
   factor?: number | string | null;
-  /** @minimum 1 */
-  version: number;
+  likely_minutes?: number | null;
   method: EstimateWorksheetChangeMethod;
   minutes?: number | null;
   optimistic_minutes?: number | null;
-  likely_minutes?: number | null;
   pessimistic_minutes?: number | null;
-  assumptions?: string | null;
-  change_reason?: string | null;
+  quantity?: number | string | null;
+  reference_minutes?: number | null;
+  reference_work?: string | null;
   /** @exclusiveMinimum 0 */
   task_id: number;
+  unit_hours?: number | string | null;
+  /** @minimum 1 */
+  version: number;
 }

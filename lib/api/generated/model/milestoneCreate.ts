@@ -9,8 +9,8 @@
  * マイルストーン作成リクエストで受け取るschema。
  */
 export interface MilestoneCreate {
-  title: string;
   description?: string | null;
-  target_date: string;
   status?: string;
+  target_date: string;
+  title: string;
 }

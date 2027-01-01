@@ -6,6 +6,6 @@
  */
 
 export interface SmartLinkPerson {
-  name: string;
   avatar_url?: string | null;
+  name: string;
 }

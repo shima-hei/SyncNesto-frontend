@@ -15,13 +15,13 @@ export interface TestDesignRename {
    */
   id: number;
   /**
-   * @minimum 1
-   * @maximum 2147483647
-   */
-  version: number;
-  /**
    * @minLength 1
    * @maxLength 200
    */
   name: string;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
 }

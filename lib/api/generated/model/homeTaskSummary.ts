@@ -9,8 +9,8 @@
  * 表示上限とは独立した本人の未完了タスク集計。
  */
 export interface HomeTaskSummary {
-  total: number;
-  overdue: number;
-  due_today: number;
   due_soon: number;
+  due_today: number;
+  overdue: number;
+  total: number;
 }

@@ -181,7 +181,7 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
           </dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-muted-foreground">Owner</dt>
+          <dt className="text-muted-foreground">所有者</dt>
           <dd>
             {tenant.owners.length
               ? tenant.owners.map((owner) => (
@@ -195,7 +195,7 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
                     </Link>
                   </div>
                 ))
-              : "有効なOwnerなし"}
+              : "有効な所有者なし"}
           </dd>
         </div>
       </dl>

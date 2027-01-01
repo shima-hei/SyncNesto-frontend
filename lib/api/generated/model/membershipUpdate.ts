@@ -9,8 +9,8 @@
  * 案件内の機能グループへの所属を置換する。
  */
 export interface MembershipUpdate {
-  /** @minimum 1 */
-  version: number;
   /** @maxItems 40 */
   group_ids: string[];
+  /** @minimum 1 */
+  version: number;
 }

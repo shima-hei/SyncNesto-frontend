@@ -10,19 +10,19 @@ import type { PublicationEventReadActorKind } from "./publicationEventReadActorK
  * 業務上の公開・失効履歴。監査ログと区別する。
  */
 export interface PublicationEventRead {
-  id: string;
-  event_kind: string;
   actor_id: number | null;
-  actor_label?: string | null;
   actor_kind: PublicationEventReadActorKind;
+  actor_label?: string | null;
+  event_kind: string;
+  grant_id: string | null;
+  id: string;
   occurred_at: string;
-  recorded_at: string;
-  reason: string | null;
-  target_state: string | null;
-  target_version: number | null;
+  operation_id: string | null;
+  participation_id: string | null;
   public_digest: string | null;
   publication_id: string | null;
-  participation_id: string | null;
-  grant_id: string | null;
-  operation_id: string | null;
+  reason: string | null;
+  recorded_at: string;
+  target_state: string | null;
+  target_version: number | null;
 }

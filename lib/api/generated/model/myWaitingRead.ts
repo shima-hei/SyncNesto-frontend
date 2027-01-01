@@ -12,12 +12,12 @@ import type { MyWorkProject } from "./myWorkProject";
  * 相手待ちのページ。
  */
 export interface MyWaitingRead {
-  today: string;
-  timezone: string;
-  projects: MyWorkProject[];
-  kind_counts: MyWorkKindCounts;
   items: MyWaitingItem[];
-  total: number;
+  kind_counts: MyWorkKindCounts;
   page: number;
   page_size: number;
+  projects: MyWorkProject[];
+  timezone: string;
+  today: string;
+  total: number;
 }

@@ -10,15 +10,15 @@ import type { AuditLogReadDetails } from "./auditLogReadDetails";
  * 本文・接続情報を含めない監査記録。
  */
 export interface AuditLogRead {
-  id: number;
-  created_at: string;
-  event_type: string;
-  actor_user_id: number | null;
   actor_name: string | null;
+  actor_user_id: number | null;
+  created_at: string;
+  details: AuditLogReadDetails;
+  event_type: string;
+  id: number;
   project_id: number | null;
   project_name: string | null;
-  resource_type: string | null;
   resource_id: number | null;
+  resource_type: string | null;
   source: string;
-  details: AuditLogReadDetails;
 }

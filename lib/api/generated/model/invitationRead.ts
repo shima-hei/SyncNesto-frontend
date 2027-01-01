@@ -9,13 +9,13 @@
  * 管理者には宛先を返し、他組織の所属や登録状態を返さない。
  */
 export interface InvitationRead {
-  id: string;
-  email: string;
+  created_at: string;
+  delivery_state: string;
   display_label: string;
+  email: string;
+  expires_at: string;
+  id: string;
+  participation_expires_at: string;
   state: string;
   version: number;
-  delivery_state: string;
-  expires_at: string;
-  participation_expires_at: string;
-  created_at: string;
 }

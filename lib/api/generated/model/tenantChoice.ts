@@ -12,8 +12,8 @@ import type { TenantChoiceRoleKey } from "./tenantChoiceRoleKey";
 export interface TenantChoice {
   id: number;
   name: string;
+  role_key: TenantChoiceRoleKey;
   slug: string;
   status: string;
   version: number;
-  role_key: TenantChoiceRoleKey;
 }

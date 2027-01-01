@@ -11,8 +11,8 @@ import type { RequirementReviewItemState } from "./requirementReviewItemState";
  * 公開IDで参照する本文と本人の確認状況。
  */
 export interface SharedRequirementReviewNodes {
-  items: PublicationNodeRead[];
-  states: RequirementReviewItemState[];
-  next_cursor: string | null;
   authorization_revision: string;
+  items: PublicationNodeRead[];
+  next_cursor: string | null;
+  states: RequirementReviewItemState[];
 }

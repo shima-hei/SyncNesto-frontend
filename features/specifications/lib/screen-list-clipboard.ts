@@ -1,3 +1,4 @@
+import { implementationLabel } from "./implementation-status";
 import type {
   CollectionRead,
   ScreenListEdit,
@@ -63,6 +64,8 @@ export function screenCellValue(
           : "—";
     case "status":
       return statusLabels[row.status];
+    case "implementation_status":
+      return implementationLabel(row.implementation_status);
     case "updated_at":
       return formatDateTime(row.updated_at);
     case "field_count":

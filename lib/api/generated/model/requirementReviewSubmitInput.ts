@@ -9,8 +9,8 @@
  * 明示した担当者のレビュー結果提出。
  */
 export interface RequirementReviewSubmitInput {
-  /** @exclusiveMinimum 0 */
-  version: number;
   confirm_remaining?: boolean;
   note?: string | null;
+  /** @exclusiveMinimum 0 */
+  version: number;
 }

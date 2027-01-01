@@ -35,7 +35,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -49,11 +55,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -107,7 +115,18 @@ export const consentIntegrationsMcpAuthorizationRequestsRequestIdGet = async (
 
 export const getConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryKey =
   (requestId: string) => {
-    return [`/integrations/mcp/authorization-requests/${requestId}`] as const;
+    const queryKey = [
+      `/integrations/mcp/authorization-requests/${requestId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryOptions =
@@ -166,7 +185,17 @@ export const getConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryOpti
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryResult =
@@ -221,7 +250,13 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 本人の現在の権限で接続候補を返す。
@@ -266,7 +301,13 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 本人の現在の権限で接続候補を返す。
@@ -295,7 +336,13 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 本人の現在の権限で接続候補を返す。
@@ -324,7 +371,13 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryOptions(
@@ -335,7 +388,17 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -632,7 +695,12 @@ export const availabilityIntegrationsMcpAvailabilityGet = async (
 };
 
 export const getAvailabilityIntegrationsMcpAvailabilityGetQueryKey = () => {
-  return [`/integrations/mcp/availability`] as const;
+  const queryKey = [`/integrations/mcp/availability`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getAvailabilityIntegrationsMcpAvailabilityGetQueryOptions = <
@@ -665,7 +733,13 @@ export const getAvailabilityIntegrationsMcpAvailabilityGetQueryOptions = <
     Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+      TError
+    >;
+  };
 };
 
 export type AvailabilityIntegrationsMcpAvailabilityGetQueryResult = NonNullable<
@@ -706,7 +780,11 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+    TError
+  >;
 };
 /**
  * 連携開始前に本人の現在の利用資格だけを返す。
@@ -740,7 +818,11 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+    TError
+  >;
 };
 /**
  * 連携開始前に本人の現在の利用資格だけを返す。
@@ -764,7 +846,11 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+    TError
+  >;
 };
 /**
  * 連携開始前に本人の現在の利用資格だけを返す。
@@ -788,7 +874,11 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getAvailabilityIntegrationsMcpAvailabilityGetQueryOptions(options);
@@ -796,7 +886,13 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -822,7 +918,12 @@ export const connectionsIntegrationsMcpConnectionsGet = async (
 };
 
 export const getConnectionsIntegrationsMcpConnectionsGetQueryKey = () => {
-  return [`/integrations/mcp/connections`] as const;
+  const queryKey = [`/integrations/mcp/connections`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getConnectionsIntegrationsMcpConnectionsGetQueryOptions = <
@@ -853,7 +954,13 @@ export const getConnectionsIntegrationsMcpConnectionsGetQueryOptions = <
     Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ConnectionsIntegrationsMcpConnectionsGetQueryResult = NonNullable<
@@ -890,7 +997,11 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+    TError
+  >;
 };
 /**
  * 秘密を含めず本人の接続だけを返す。
@@ -920,7 +1031,11 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+    TError
+  >;
 };
 /**
  * 秘密を含めず本人の接続だけを返す。
@@ -942,7 +1057,11 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+    TError
+  >;
 };
 /**
  * 秘密を含めず本人の接続だけを返す。
@@ -964,7 +1083,11 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getConnectionsIntegrationsMcpConnectionsGetQueryOptions(options);
@@ -972,7 +1095,13 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

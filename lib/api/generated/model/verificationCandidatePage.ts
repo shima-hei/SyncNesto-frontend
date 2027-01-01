@@ -9,9 +9,9 @@ import type { VerificationCandidatePageAvailableTargetsItem } from "./verificati
 import type { VerificationCandidatePageState } from "./verificationCandidatePageState";
 
 export interface VerificationCandidatePage {
-  items: VerificationCandidate[];
-  state?: VerificationCandidatePageState;
-  reason?: string | null;
-  next_cursor?: string | null;
   available_targets?: VerificationCandidatePageAvailableTargetsItem[];
+  items: VerificationCandidate[];
+  next_cursor?: string | null;
+  reason?: string | null;
+  state?: VerificationCandidatePageState;
 }

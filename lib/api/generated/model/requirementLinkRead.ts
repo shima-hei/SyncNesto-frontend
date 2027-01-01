@@ -9,11 +9,11 @@
  * 要件リンク読み取り時に返すschema。
  */
 export interface RequirementLinkRead {
-  id: number;
-  requirement_id: number;
-  linked_type: string;
-  linked_id: string;
-  linked_url?: string | null;
-  status: string;
   created_at: string;
+  id: number;
+  linked_id: string;
+  linked_type: string;
+  linked_url?: string | null;
+  requirement_id: number;
+  status: string;
 }

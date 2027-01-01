@@ -13,20 +13,20 @@ import type { RequirementTargetCommentReadTargetAnchor } from "./requirementTarg
  * 要件定義対象コメント読み取り時に返すschema。
  */
 export interface RequirementTargetCommentRead {
+  author?: ChangeLogUserRead | null;
+  author_id: number;
+  body: string;
+  created_at: string;
+  document_id: number;
+  id: number;
   images?: CommentImageRead[];
+  is_resolved: boolean;
   /** @maxItems 100 */
   mentions?: CommentMentionOccurrence[];
-  id: number;
-  document_id: number;
-  target_type: string;
-  target_id: number;
-  target_anchor?: RequirementTargetCommentReadTargetAnchor;
   parent_comment_id?: number | null;
-  body: string;
-  author_id: number;
-  author?: ChangeLogUserRead | null;
-  is_resolved: boolean;
-  version: number;
-  created_at: string;
+  target_anchor?: RequirementTargetCommentReadTargetAnchor;
+  target_id: number;
+  target_type: string;
   updated_at: string;
+  version: number;
 }

@@ -6,7 +6,7 @@
  */
 
 export interface ScreenListMember {
+  avatar_url?: string | null;
   id: number;
   name: string;
-  avatar_url?: string | null;
 }

@@ -9,7 +9,7 @@
  * 同じProjectの既存資料添付を選ぶ。
  */
 export interface PreservationSource {
+  attachment_id: string;
   /** @exclusiveMinimum 0 */
   document_id: number;
-  attachment_id: string;
 }

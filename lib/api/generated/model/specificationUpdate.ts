@@ -12,14 +12,14 @@ import type { ScreenSpecification } from "./screenSpecification";
  * 読み込んだ版で本文を更新する。
  */
 export interface SpecificationUpdate {
+  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
+  /** @maxLength 10000 */
+  summary?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   title: string;
-  /** @maxLength 10000 */
-  summary?: string;
-  content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
   /** @minimum 1 */
   version: number;
 }
