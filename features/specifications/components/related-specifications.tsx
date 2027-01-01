@@ -19,6 +19,7 @@ import {
   specificationCode,
   kindLabels,
 } from "../lib/specification";
+import { DesignDeprecatedBadge } from "./workspace/design-implementation-status";
 import { DesignStatusBadge } from "./workspace/design-status-badge";
 
 export function useRelatedSpecifications(
@@ -125,7 +126,12 @@ export function RelatedSpecifications({
                         </span>
                         {row.title}
                       </Link>
-                      <DesignStatusBadge status={row.status} />
+                      <span className="flex flex-wrap gap-1">
+                        <DesignDeprecatedBadge
+                          status={row.implementation_status}
+                        />
+                        <DesignStatusBadge status={row.status} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -174,6 +180,7 @@ export function RelatedSpecifications({
               </Link>
               <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 {kindLabels[row.kind]} <DesignStatusBadge status={row.status} />
+                <DesignDeprecatedBadge status={row.implementation_status} />
               </p>
             </li>
           ))}

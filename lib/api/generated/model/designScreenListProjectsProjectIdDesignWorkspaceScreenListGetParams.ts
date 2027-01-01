@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetDirection } from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetDirection";
+import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetImplementation } from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetImplementation";
 import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetScreenKind } from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetScreenKind";
 import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetSort } from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetSort";
 import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetStatus } from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetStatus";
@@ -18,6 +19,7 @@ export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams 
     unclassified?: boolean;
     screen_kind?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetScreenKind;
     status?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetStatus;
+    implementation?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetImplementation;
     assignee_id?: number | null;
     sort?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetSort;
     direction?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetDirection;

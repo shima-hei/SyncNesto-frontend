@@ -92,6 +92,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "specification.updated": "設計書の更新",
   "specification.deleted": "設計書の削除",
   "specification.status_changed": "設計書の状態の変更",
+  "specification.implementation_changed": "設計書の実装状態の変更",
   "specification.commented": "設計書へのコメント",
   "specification.comment_resolved": "設計書のコメントの解決",
   "specification.comment_reopened": "設計書のコメントの再開",

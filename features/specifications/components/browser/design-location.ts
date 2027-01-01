@@ -1,3 +1,4 @@
+import { implementationFilter } from "../../lib/implementation-status";
 import { designPage } from "@/features/specifications/lib/design-view";
 import { useSearchParams } from "next/navigation";
 import {
@@ -68,6 +69,8 @@ export function useDesignLocation(props: DesignBrowserProps) {
   const setNamespace = (namespace: string) =>
     setBrowser({ namespace, page: "", table: "" });
   const state = browserParams.get("state") ?? "";
+  const implementation =
+    implementationFilter(browserParams.get("implementation")) ?? "";
   const apiId = Number(browserParams.get("api")) || undefined;
   const tableId = Number(browserParams.get("table")) || undefined;
   const schema = useDeferredValue(namespace);
@@ -157,6 +160,7 @@ export function useDesignLocation(props: DesignBrowserProps) {
     search,
     schema,
     state,
+    implementation,
     page,
     view,
     dictionaryAll,

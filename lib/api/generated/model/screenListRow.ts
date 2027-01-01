@@ -7,6 +7,7 @@
 import type { ScreenListGroup } from "./screenListGroup";
 import type { ScreenListMember } from "./screenListMember";
 import type { ScreenListReference } from "./screenListReference";
+import type { ScreenListRowImplementationStatus } from "./screenListRowImplementationStatus";
 import type { ScreenListRowScreenKind } from "./screenListRowScreenKind";
 import type { ScreenListRowStatus } from "./screenListRowStatus";
 
@@ -16,6 +17,7 @@ export interface ScreenListRow {
   route: string;
   screen_kind: ScreenListRowScreenKind;
   status: ScreenListRowStatus;
+  implementation_status?: ScreenListRowImplementationStatus;
   version: number;
   updated_at: string;
   groups: ScreenListGroup[];
