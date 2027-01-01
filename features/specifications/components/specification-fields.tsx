@@ -47,6 +47,7 @@ import type {
 } from "@/lib/api/generated/model";
 import { asObject, asString, initializeOperation } from "../lib/openapi-schema";
 import { reviewElementId, type Values } from "../lib/specification";
+import { ChangedValueNote } from "./workspace/design-revision-editing";
 
 type Review = (path: string, label: string) => void;
 type RenderReadOnlyText = (path: string, value: string) => ReactNode;
@@ -242,6 +243,7 @@ export function TextField({
         <FieldError id={`${id}-error`}>{error}</FieldError>
       )}
       {help && !readOnly && <FieldDescription>{help}</FieldDescription>}
+      {!readOnly && <ChangedValueNote path={path} />}
     </Field>
   );
 }

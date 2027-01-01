@@ -6,7 +6,7 @@ import {
 export const screenColumns = {
   id: { label: "画面ID", width: 110 },
   title: { label: "画面名", width: 230 },
-  implementation_status: { label: "実装状態", width: 104 },
+  implementation_status: { label: "実装状態", width: 160 },
   screen_kind: { label: "画面種別", width: 130 },
   route: { label: "URL・識別子", width: 205 },
   groups: { label: "機能グループ", width: 160 },
@@ -85,7 +85,6 @@ const compactWidths = {
   pending_count: 90,
   assignee: 112,
   status: 124,
-  implementation_status: 90,
 } satisfies Partial<Record<ScreenColumn, number>>;
 
 export function layoutScreenColumns(

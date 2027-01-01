@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { ListTreeIcon, PlusIcon } from "lucide-react";
+import { StatusBadge } from "@/components/shared/display/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ export type LayoutKind = "wireframe" | "html" | "image";
 export function ScreenDesignWorkspace({
   projectId,
   content,
+  marks,
   readOnly,
   onChange,
   onEditLayout,
@@ -38,6 +40,8 @@ export function ScreenDesignWorkspace({
 }: {
   projectId: number;
   content: ScreenSpecification;
+  /** 編集中に追加・変更した項目のIDと、基本情報などの区分。 */
+  marks?: ReadonlyMap<string, "added" | "changed">;
   readOnly: boolean;
   onChange: (next: ScreenSpecification) => void;
   onEditLayout: (kind: LayoutKind, targetId?: string) => void;
@@ -132,6 +136,7 @@ export function ScreenDesignWorkspace({
     next: ScreenSelection,
     depth = 0,
     incomplete = false,
+    mark = marks?.get("id" in next ? next.id : next.type),
   ) => (
     <button
       type="button"
@@ -144,6 +149,11 @@ export function ScreenDesignWorkspace({
       className="block w-full rounded px-2 py-1.5 text-left text-xs break-words hover:bg-accent focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:font-semibold"
     >
       {name} {incomplete && <Badge variant="outline">処理未定義</Badge>}
+      {mark && (
+        <StatusBadge tone="changed">
+          {mark === "added" ? "追加" : "変更"}
+        </StatusBadge>
+      )}
     </button>
   );
   const fieldRows = (parent: string | null, ancestry: Set<string>): ReactNode =>
@@ -435,6 +445,7 @@ export function ScreenDesignWorkspace({
                 {!readOnly && (
                   <Button
                     size="sm"
+                    variant="outline"
                     onClick={() =>
                       onEditLayout(
                         selected.preview.kind,

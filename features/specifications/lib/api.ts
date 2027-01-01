@@ -19,6 +19,8 @@ export {
   relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet as relatedSpecifications,
   specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet as listRevisions,
   readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet as readRevision,
+  readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet as readDesignChanges,
+  withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost as withdrawRevision,
 } from "@/lib/api/generated/specifications/specifications";
 
 export const readReviewThreadCount = (

@@ -24,7 +24,7 @@ import {
 } from "../../lib/specification";
 import {
   implementationFilterLabels,
-  implementationLabel,
+  implementationText,
 } from "../../lib/implementation-status";
 import { designKey } from "../../lib/workspace";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
@@ -41,7 +41,7 @@ import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 export const databaseListColumns = {
   id: { label: "ID", width: 112, required: true },
   title: { label: "論理名", width: 226, required: true },
-  implementation: { label: "実装状態", width: 104, required: false },
+  implementation: { label: "実装状態", width: 160, required: false },
   physical: { label: "物理名", width: 230, required: false },
   schema: { label: "スキーマ", width: 110, required: false },
   model: { label: "DBモデル", width: 180, required: false },
@@ -56,7 +56,7 @@ export const databaseListColumns = {
 export const apiListColumnDefinitions = {
   id: { label: "ID", width: 112, required: true },
   title: { label: "API名", width: 245, required: true },
-  implementation: { label: "実装状態", width: 104 },
+  implementation: { label: "実装状態", width: 160 },
   method: { label: "メソッド", width: 88 },
   path: { label: "パス", width: 260 },
   collection: { label: "仕様セット", width: 180 },
@@ -248,7 +248,7 @@ export function useCatalogGrid(
       foreignKeys: node.foreign_key_count,
       logical: node.logical_relation_count,
       status: statusLabels[node.status],
-      implementation: implementationLabel(node.implementation_status),
+      implementation: implementationText(node),
       updated: formatDateTime(node.updated_at),
     };
   };

@@ -12,8 +12,11 @@ import type { SpecificationListItemStatus } from "./specificationListItemStatus"
  * 本文をロードしない一覧項目。
  */
 export interface SpecificationListItem {
+  /** 実装済みの版から変わった項目の数。1以上が改修予定 */
+  change_count?: number;
   id: number;
   implementation_status?: SpecificationListItemImplementationStatus;
+  implemented_version?: number | null;
   kind: SpecificationListItemKind;
   status: SpecificationListItemStatus;
   summary: string;

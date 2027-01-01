@@ -5,9 +5,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SpecificationProxyApprovalRead } from "./specificationProxyApprovalRead";
+import type { SpecificationRevisionReadChangeKind } from "./specificationRevisionReadChangeKind";
 import type { SpecificationRevisionReadSnapshot } from "./specificationRevisionReadSnapshot";
 
 export interface SpecificationRevisionRead {
+  change_kind?: SpecificationRevisionReadChangeKind;
   created_at: string;
   created_by: number;
   number: number;

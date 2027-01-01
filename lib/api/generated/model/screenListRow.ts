@@ -13,10 +13,12 @@ import type { ScreenListRowStatus } from "./screenListRowStatus";
 
 export interface ScreenListRow {
   assignee: ScreenListMember | null;
+  change_count?: number;
   field_count?: number;
   groups: ScreenListGroup[];
   id: number;
   implementation_status?: ScreenListRowImplementationStatus;
+  implemented_version?: number | null;
   pending_count?: number;
   related_apis: ScreenListReference[];
   related_requirements: ScreenListReference[];

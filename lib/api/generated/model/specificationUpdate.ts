@@ -7,11 +7,14 @@
 import type { ApiSpecification } from "./apiSpecification";
 import type { DatabaseSpecification } from "./databaseSpecification";
 import type { ScreenSpecification } from "./screenSpecification";
+import type { SpecificationUpdateChangeKind } from "./specificationUpdateChangeKind";
 
 /**
  * 読み込んだ版で本文を更新する。
  */
 export interface SpecificationUpdate {
+  /** 実装済みの設計だけで使う。revisionは改修案として保存し、今の実装を残す。wordingは実装を変えない記載の直しで、保存した版を今の実装とする */
+  change_kind?: SpecificationUpdateChangeKind;
   content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
   /** @maxLength 10000 */
   summary?: string;

@@ -16,4 +16,6 @@ export const ListSpecificationsProjectsProjectIdSpecificationsGetImplementation 
     implemented: "implemented",
     deprecated: "deprecated",
     unset: "unset",
+    planned: "planned",
+    needed: "needed",
   } as const;

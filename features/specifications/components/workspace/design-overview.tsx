@@ -20,7 +20,15 @@ import {
   specificationHref,
   statusLabels,
 } from "../../lib/specification";
-import { DesignDeprecatedBadge } from "./design-implementation-status";
+import {
+  isPlanned,
+  type ImplementationFilter,
+} from "../../lib/implementation-status";
+import {
+  DesignDeprecatedBadge,
+  DesignImplementationBadges,
+  DesignPlannedBadge,
+} from "./design-implementation-status";
 import { DesignStatusBadge } from "./design-status-badge";
 import { DesignReviewQueue } from "./design-review-requests";
 
@@ -66,6 +74,8 @@ export function DesignOverview({ projectId }: { projectId: number }) {
   if (!overview.data) return null;
   const {
     counts,
+    implementation_counts = [],
+    implementation_needed = [],
     pending,
     recent,
     groups,
@@ -76,6 +86,24 @@ export function DesignOverview({ projectId }: { projectId: number }) {
     undefined_operations = [],
     unmapped_requirements = [],
   } = overview.data;
+  const implementation = (kind: string, status: string) =>
+    implementation_counts.find(
+      (item) => item.kind === kind && item.status === status,
+    )?.count ?? 0;
+  const listHref = (kind: string, filter: ImplementationFilter) =>
+    `${specificationHref(projectId)}?${new URLSearchParams({
+      kind,
+      view: "list",
+      // 画面一覧の絞り込みは、履歴と同じ1つの値にまとめて渡す。
+      ...(kind === "screen"
+        ? { screenFilters: `implementation=${filter}` }
+        : { implementation: filter }),
+    })}`;
+  const needed = (["screen", "api", "database"] as const).flatMap((kind) => {
+    const count =
+      implementation(kind, "planned") + implementation(kind, "not_implemented");
+    return count ? [{ kind, count }] : [];
+  });
   const row = (
     item: SpecificationListItem,
     tab?: "review" | "impact" | "content" | "spec",
@@ -134,43 +162,126 @@ export function DesignOverview({ projectId }: { projectId: number }) {
           const approved =
             relevant.find((count) => count.status === "approved")?.count ?? 0;
           return (
-            <Link
-              key={kind}
-              {...returnLink(`kind:${kind}`)}
-              href={`${specificationHref(projectId)}?kind=${kind}`}
-              className="group block min-w-0 border-b pb-3"
-            >
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-sm font-medium group-hover:underline">
-                  {kindLabels[kind]}
-                </h2>
-                <span className="text-2xl font-semibold tabular-nums">
-                  {total}
-                  <span className="ml-1 text-xs font-normal">件</span>
-                </span>
-              </div>
-              <div
-                className="my-2 h-1.5 rounded-full bg-muted"
-                aria-hidden="true"
+            <div key={kind} className="min-w-0 space-y-2 border-b pb-3">
+              <Link
+                {...returnLink(`kind:${kind}`)}
+                href={`${specificationHref(projectId)}?kind=${kind}`}
+                className="group block min-w-0"
               >
-                <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${total ? (approved / total) * 100 : 0}%` }}
-                />
-              </div>
-              <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                {Object.entries(statusLabels).map(([status, label]) => (
-                  <span key={status}>
-                    {label}{" "}
-                    {relevant.find((count) => count.status === status)?.count ??
-                      0}
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-medium group-hover:underline">
+                    {kindLabels[kind]}
+                  </h2>
+                  <span className="text-2xl font-semibold tabular-nums">
+                    {total}
+                    <span className="ml-1 text-xs font-normal">件</span>
                   </span>
-                ))}
-              </p>
-            </Link>
+                </div>
+                <div
+                  className="my-2 h-1.5 rounded-full bg-muted"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary/70"
+                    style={{
+                      width: `${total ? (approved / total) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+                <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  {Object.entries(statusLabels).map(([status, label]) => (
+                    <span key={status}>
+                      {label}{" "}
+                      {relevant.find((count) => count.status === status)
+                        ?.count ?? 0}
+                    </span>
+                  ))}
+                </p>
+              </Link>
+              {implementation_counts.some(
+                (item) => item.kind === kind && item.status !== "unset",
+              ) && (
+                <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  {(
+                    [
+                      ["planned", "改修予定"],
+                      ["not_implemented", "未実装"],
+                      ["implemented", "実装済みのまま"],
+                    ] as const
+                  ).map(([status, label]) => {
+                    const count = implementation(kind, status);
+                    return status !== "implemented" && count ? (
+                      <Link
+                        key={status}
+                        {...returnLink(`implementation:${kind}:${status}`)}
+                        href={listHref(kind, status)}
+                        className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {label} {count}
+                      </Link>
+                    ) : (
+                      <span key={status} className="text-muted-foreground">
+                        {label} {count}
+                      </span>
+                    );
+                  })}
+                </p>
+              )}
+            </div>
           );
         })}
       </section>
+      {implementation_needed.length > 0 && (
+        <section>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b pb-2">
+            <h2 className="text-base font-semibold">実装が必要な設計</h2>
+            <p className="flex flex-wrap gap-x-3 text-xs">
+              <span className="text-muted-foreground">一覧で見る</span>
+              {needed.map(({ kind, count }) => (
+                <Link
+                  key={kind}
+                  {...returnLink(`needed:${kind}`)}
+                  href={listHref(kind, "needed")}
+                  className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {kindLabels[kind]} {count}件
+                </Link>
+              ))}
+            </p>
+          </div>
+          <ul className="divide-y border-b">
+            {implementation_needed.map((item) => (
+              <li
+                key={item.id}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2 text-sm sm:grid-cols-[5rem_minmax(0,1fr)_6rem_6rem]"
+              >
+                <span className="font-mono text-xs text-muted-foreground">
+                  {specificationCode(item)}
+                </span>
+                <Link
+                  className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  {...returnLink(`needed:${item.id}`)}
+                  href={`${specificationHref(projectId, item.id)}${isPlanned(item) ? "?rev=diff" : ""}`}
+                >
+                  {item.title}
+                </Link>
+                <span className="text-xs text-muted-foreground max-sm:col-start-2 max-sm:row-start-2">
+                  {isPlanned(item)
+                    ? `変更点 ${item.change_count}件`
+                    : "新しい設計"}
+                </span>
+                <span className="justify-self-end">
+                  {isPlanned(item) ? (
+                    <DesignPlannedBadge />
+                  ) : (
+                    <DesignImplementationBadges row={item} icon />
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <DesignReviewQueue
         projectId={projectId}
         canEdit={canUpdateDocument(currentProjectRole)}

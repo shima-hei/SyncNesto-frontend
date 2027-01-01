@@ -65,6 +65,7 @@ export function ScreenRelatedWorkspace({
   id,
   content,
   canEdit,
+  canEditContent,
   onChange,
   onFocus,
   defaultView = "related",
@@ -74,6 +75,8 @@ export function ScreenRelatedWorkspace({
   id: number;
   content: ScreenSpecification;
   canEdit: boolean;
+  /** 関連の登録と違い、設計の本文を変える操作だけに使う。 */
+  canEditContent: boolean;
   onChange: (content: ScreenSpecification) => void;
   onFocus: (path: string) => void;
   defaultView?: "related" | "impact";
@@ -293,7 +296,7 @@ export function ScreenRelatedWorkspace({
           <ScreenCallMapping
             projectId={projectId}
             content={content}
-            canEdit={canEdit}
+            canEdit={canEditContent}
             onChange={onChange}
             onReview={onReview}
           />
@@ -304,7 +307,7 @@ export function ScreenRelatedWorkspace({
                 projectId={projectId}
                 id={id}
                 content={{ ...content, type: "screen" }}
-                readOnly={!canEdit}
+                readOnly={!canEditContent}
                 onReview={onReview}
                 onChange={(value) => {
                   if (value.type === "screen") onChange(value);
