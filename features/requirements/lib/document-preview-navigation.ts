@@ -23,3 +23,27 @@ export function documentPreviewSourceSearch(
   }
   return params.toString();
 }
+
+export function shouldCloseOutline(
+  event: Pick<
+    MouseEvent,
+    | "button"
+    | "defaultPrevented"
+    | "altKey"
+    | "ctrlKey"
+    | "metaKey"
+    | "shiftKey"
+  >,
+  { compact, editingOutline }: { compact: boolean; editingOutline: boolean },
+) {
+  return (
+    compact &&
+    !editingOutline &&
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  );
+}
