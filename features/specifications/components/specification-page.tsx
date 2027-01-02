@@ -2013,7 +2013,7 @@ function DesignEditor({
                                 レイアウト
                               </h2>
                               <p className="text-sm text-muted-foreground">
-                                見本の番号か、設計アウトラインから編集する項目を選べます。
+                                見本の番号か、設計アウトラインから編集する操作・項目を選べます。
                               </p>
                               <Button size="sm" variant="ghost" asChild>
                                 <Link

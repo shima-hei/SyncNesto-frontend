@@ -679,6 +679,7 @@ function DesignDetailsBody({
               focusAnnotation={annotationId}
               fields={content.fields}
               states={content.states}
+              actions={content.actions}
               onField={openField}
               onAnnotations={(annotations, field) =>
                 set({

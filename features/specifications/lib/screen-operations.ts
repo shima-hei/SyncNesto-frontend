@@ -65,31 +65,73 @@ export function screenOperations(
   });
 }
 
-export type OperationPin = {
+/** 見本に重ねる1つの枠。その項目から始まる操作の番号を、まとめて持つ。 */
+export type SampleFrame = {
   id: string;
-  operation: ScreenOperation;
   area: LayoutAnnotation;
+  /** 操作のない項目では空。番号のない枠で示す。 */
+  operations: ScreenOperation[];
 };
 
 /**
- * 1枚のHTMLに表示する番号。項目の領域を、その項目から始まる操作へ結び付ける。
+ * 1枚のHTMLに重ねる枠。番号は閲覧中も編集中も操作の番号にそろえる。
  * 位置を決めた後にHTMLが変わった領域は、ずれた場所を指すため表示しない。
  */
-export function operationPins(
+export function sampleFrames(
   mockup: HtmlMockup,
   digest: string | undefined,
   annotations: LayoutAnnotation[],
   operations: ScreenOperation[],
-): OperationPin[] {
-  return sampleAreas(mockup, digest, annotations).flatMap((area) =>
-    operations
-      .filter(({ event }) => event.field_id === area.field_id)
-      .map((operation) => ({
-        id: `${area.id}:${operation.id}`,
-        operation,
-        area,
-      })),
+): SampleFrame[] {
+  return sampleAreas(mockup, digest, annotations).map((area) => ({
+    id: area.id ?? `${area.field_id}:${area.x}:${area.y}`,
+    area,
+    operations: operations.filter(
+      ({ event }) => event.field_id === area.field_id,
+    ),
+  }));
+}
+
+/** 1つの項目の位置が、表示中の見本でどうなっているか。 */
+export type SamplePosition = {
+  shown: LayoutAnnotation[];
+  /** この見本に登録はあるが、今のHTMLでは正しい場所を示せない位置。 */
+  outdated: LayoutAnnotation[];
+  /** この見本に登録がないとき、位置が登録されている別の見本。 */
+  elsewhere?: HtmlMockup;
+};
+
+export function samplePosition(
+  fieldId: string,
+  mockup: HtmlMockup,
+  digest: string,
+  annotations: LayoutAnnotation[],
+  mockups: HtmlMockup[],
+): SamplePosition {
+  const own = annotations.filter(
+    (area) => area.target_kind === "html" && area.field_id === fieldId,
   );
+  const here = own.filter(({ target_id }) => target_id === mockup.id);
+  const shown = sampleAreas(mockup, digest, here);
+  return {
+    shown,
+    outdated: here.filter((area) => !shown.includes(area)),
+    elsewhere: here.length
+      ? undefined
+      : mockups.find(({ id }) => own.some(({ target_id }) => target_id === id)),
+  };
+}
+
+type Point = { x: number; y: number };
+export type SampleRectangle = Point & { width: number; height: number };
+
+/** ドラッグの始点と終点（見本に対する0〜1の割合）を、見本の内側の範囲にする。 */
+export function sampleRectangle(from: Point, to: Point): SampleRectangle {
+  const inside = (value: number) =>
+    Math.round(Math.min(1, Math.max(0, value)) * 1e5) / 1e5;
+  const [left, right] = [inside(from.x), inside(to.x)].sort((a, b) => a - b);
+  const [top, bottom] = [inside(from.y), inside(to.y)].sort((a, b) => a - b);
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /** 表示中のHTMLで、位置が今も正しい項目の領域。 */

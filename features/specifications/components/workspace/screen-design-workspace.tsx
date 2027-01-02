@@ -15,21 +15,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type {
+  HtmlMockup,
+  LayoutAnnotation,
   RepresentativePreview,
   ScreenSpecification,
 } from "@/lib/api/generated/model";
 import {
   mockupSource,
-  operationPins,
-  sampleAreas,
+  sampleFrames,
+  samplePosition,
+  type SampleRectangle,
   screenOperations,
 } from "../../lib/screen-operations";
 import {
+  type SampleDraw,
+  SamplePositionEditor,
+  SamplePositionNote,
+  withSampleArea,
+} from "./sample-position";
+import {
   IncompleteOperations,
   OperationList,
-  operationSamplePin,
   SampleScreen,
-  type SamplePin,
 } from "./screen-operation-guide";
 import {
   layoutKindLabels,
@@ -44,7 +51,7 @@ export type LayoutKind = "wireframe" | "html" | "image";
 
 /**
  * 左に見本、右に操作の説明を並べる。項目や基本情報を選ぶと、右側がその仕様に替わる。
- * 閲覧時の番号は操作、編集時の番号は項目を指す。
+ * HTMLの見本の番号は、閲覧中も編集中も操作を指す。
  */
 export function ScreenDesignWorkspace({
   projectId,
@@ -72,9 +79,14 @@ export function ScreenDesignWorkspace({
 }) {
   const fields = content.fields ?? [];
   const events = content.actions ?? [];
-  const [selection, setSelection] = useState<ScreenSelection>({
+  const [selection, changeSelection] = useState<ScreenSelection>({
     type: layoutCount(content) || content.actions?.length ? "layout" : "basic",
   });
+  const [draw, setDraw] = useState<SampleDraw>();
+  const setSelection = (next: ScreenSelection) => {
+    setDraw(undefined);
+    changeSelection(next);
+  };
   const [search, setSearch] = useState("");
   const [onlyUndefined, setOnlyUndefined] = useState(false);
   const [eventTarget, setEventTarget] = useState("");
@@ -147,27 +159,9 @@ export function ScreenDesignWorkspace({
       : undefined;
   const digest = useSourceDigest(mockup ? mockupSource(mockup) : undefined);
   const annotations = content.annotations ?? [];
-  const pins = mockup
-    ? operationPins(mockup, digest, annotations, operations)
+  const frames = mockup
+    ? sampleFrames(mockup, digest, annotations, operations)
     : [];
-  const samplePins: SamplePin[] = readOnly
-    ? pins.map(operationSamplePin)
-    : mockup
-      ? sampleAreas(mockup, digest, annotations).flatMap((area) => {
-          const index = fields.findIndex(({ id }) => id === area.field_id);
-          return index < 0
-            ? []
-            : [
-                {
-                  id: area.id ?? `${area.field_id}:${area.x}:${area.y}`,
-                  target: area.field_id,
-                  number: index + 1,
-                  label: fields[index].name ?? "",
-                  area,
-                },
-              ];
-        })
-      : [];
   const visible = (label: string) =>
     label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   function choose(next: ScreenSelection) {
@@ -212,7 +206,10 @@ export function ScreenDesignWorkspace({
         ancestry.has(field.id)
       )
         return null;
-      const label = `${String(index + 1).padStart(2, "0")} ${field.name}`;
+      // HTMLの見本の番号は操作を指すため、項目には番号を付けない。
+      const label = mockup
+        ? field.name || "名称未設定"
+        : `${String(index + 1).padStart(2, "0")} ${field.name}`;
       return (
         <li key={field.id}>
           {visible(label) &&
@@ -254,10 +251,58 @@ export function ScreenDesignWorkspace({
     readOnly &&
     operations.length > 0 &&
     (selection.type === "layout" || selection.type === "event");
-  const fieldEvents =
-    readOnly && currentField
-      ? operations.filter(({ event }) => event.field_id === currentField)
-      : [];
+  const fieldEvents = currentField
+    ? operations.filter(({ event }) => event.field_id === currentField)
+    : [];
+  const currentEvent = events.find(({ id }) => id && id === eventId);
+  /** 見本の中で場所を示す項目。操作を選んだときは、その対象の項目。 */
+  const placedField = currentField ?? currentEvent?.field_id ?? undefined;
+  const fieldName = (id: string) =>
+    fields.find((field) => field.id === id)?.name || "名称未設定";
+  const drawing =
+    !readOnly &&
+    sampleShown &&
+    digest &&
+    draw &&
+    draw.fieldId === placedField &&
+    draw.mockupId === mockup?.id
+      ? draw
+      : undefined;
+  const endDrawing = () => {
+    setDraw(undefined);
+    editorRegion.current?.focus({ preventScroll: true });
+  };
+  const changeAnnotations = (next: LayoutAnnotation[]) =>
+    onChange({ ...content, annotations: next });
+  const placeArea = (area: SampleRectangle) => {
+    if (!drawing || !mockup || !digest) return;
+    changeAnnotations(
+      withSampleArea(annotations, drawing, mockup, digest, area),
+    );
+    endDrawing();
+  };
+  const showMockup = ({ id }: HtmlMockup) => {
+    setDraw(undefined);
+    if (id) setChosenLayout({ kind: "html", target_id: id });
+  };
+  const positionNote = (fieldId?: string | null) =>
+    mockup && digest && sampleShown ? (
+      <SamplePositionNote
+        whole={!fieldId}
+        position={
+          fieldId
+            ? samplePosition(
+                fieldId,
+                mockup,
+                digest,
+                annotations,
+                content.mockups ?? [],
+              )
+            : undefined
+        }
+        onShow={showMockup}
+      />
+    ) : null;
 
   return (
     <div className="@container min-w-0">
@@ -383,7 +428,7 @@ export function ScreenDesignWorkspace({
                       {items.map((event) => (
                         <li key={event.id}>
                           {row(
-                            event.name || "名称未定のイベント",
+                            `${mockup ? `${events.indexOf(event) + 1} ` : ""}${event.name || "名称未定のイベント"}`,
                             { type: "event", id: event.id! },
                             1,
                             !event.steps?.length,
@@ -472,14 +517,15 @@ export function ScreenDesignWorkspace({
                   className="h-8 min-w-0 max-w-44 rounded border bg-background px-2 text-xs"
                   aria-label="表示するレイアウト"
                   value={selected.preview.target_id}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDraw(undefined);
                     setChosenLayout(
                       layouts.find(
                         ({ preview }) =>
                           preview.target_id === event.target.value,
                       )?.preview,
-                    )
-                  }
+                    );
+                  }}
                 >
                   {(["wireframe", "html", "image"] as const).map((kind) => {
                     const items = layouts.filter(
@@ -549,18 +595,24 @@ export function ScreenDesignWorkspace({
                 key={mockup.id}
                 projectId={projectId}
                 mockup={mockup}
-                pins={samplePins}
-                selected={
-                  readOnly ? (eventId ?? fieldEvents[0]?.id) : currentField
-                }
-                onSelect={(id) =>
+                frames={frames}
+                activeField={placedField}
+                activeOperation={eventId}
+                onOperation={(id) =>
                   choose(
-                    !readOnly
-                      ? { type: "field", id }
-                      : id === eventId
-                        ? { type: "layout" }
-                        : { type: "event", id },
+                    readOnly && id === eventId
+                      ? { type: "layout" }
+                      : { type: "event", id },
                   )
+                }
+                onField={(id) => pick("field", id)}
+                fieldName={fieldName}
+                drawing={
+                  drawing && {
+                    label: fieldName(drawing.fieldId),
+                    onArea: placeArea,
+                    onCancel: endDrawing,
+                  }
                 }
               />
             ) : null}
@@ -595,7 +647,7 @@ export function ScreenDesignWorkspace({
               {explains ? (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    {pins.length && sampleShown
+                    {frames.length && sampleShown
                       ? "番号か操作の名前を選ぶと、何が起きるかを確認できます。"
                       : "操作の名前を選ぶと、何が起きるかを確認できます。"}
                   </p>
@@ -605,7 +657,9 @@ export function ScreenDesignWorkspace({
                     operations={operations}
                     pinned={
                       sampleShown
-                        ? pins.map(({ operation }) => operation.id)
+                        ? frames.flatMap((frame) =>
+                            frame.operations.map(({ id }) => id),
+                          )
                         : []
                     }
                     selected={eventId}
@@ -617,6 +671,7 @@ export function ScreenDesignWorkspace({
                       )
                     }
                     onDefinition={onOpenEvent}
+                    note={({ event }) => positionNote(event.field_id)}
                   />
                 </div>
               ) : (
@@ -630,6 +685,53 @@ export function ScreenDesignWorkspace({
                       <ArrowLeftIcon /> 操作の説明へ戻る
                     </Button>
                   )}
+                  {readOnly && placedField ? positionNote(placedField) : null}
+                  {!readOnly && mockup && (placedField || currentEvent) ? (
+                    <div
+                      role="group"
+                      aria-label="見本の位置"
+                      className="space-y-1.5 border-b pb-3"
+                    >
+                      <h2 className="text-sm font-semibold">見本の位置</h2>
+                      {currentEvent && placedField ? (
+                        <p className="text-xs text-muted-foreground">
+                          対象項目「
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 text-xs whitespace-normal"
+                            onClick={() => pick("field", placedField)}
+                          >
+                            {fieldName(placedField)}
+                          </Button>
+                          」の場所に番号が付きます。
+                        </p>
+                      ) : null}
+                      {!placedField ? (
+                        <SamplePositionNote whole />
+                      ) : (
+                        <SamplePositionEditor
+                          content={content}
+                          mockup={mockup}
+                          digest={digest}
+                          fieldId={placedField}
+                          drawing={drawing}
+                          onDraw={(next) => {
+                            setSampleShown(true);
+                            setDraw(next);
+                          }}
+                          onArea={placeArea}
+                          onChange={changeAnnotations}
+                          onShow={showMockup}
+                        />
+                      )}
+                      {currentEvent && !placedField ? (
+                        <p className="text-xs text-muted-foreground">
+                          番号を付けるときは、下の「対象項目」を選んでください。
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {renderEditor(selection)}
                   {fieldEvents.length > 0 && (
                     <div className="space-y-1 border-t pt-2">

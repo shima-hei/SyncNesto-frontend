@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 
@@ -20,21 +21,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type {
   HtmlMockup,
-  LayoutAnnotation,
   ScreenSpecification,
 } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
 import {
   mockupSource,
-  operationPins,
-  type OperationPin,
+  type SampleFrame,
+  sampleFrames,
+  samplePosition,
+  type SampleRectangle,
+  sampleRectangle,
   type ScreenOperation,
   screenOperations,
 } from "../../lib/screen-operations";
 import { specificationHref } from "../../lib/specification";
 import { designKey, previewMockup } from "../../lib/workspace";
 import { MockupPreviewFrame } from "./mockup-preview-frame";
+import { SamplePositionNote } from "./sample-position";
 import { useSourceDigest } from "./use-source-digest";
 
 /**
@@ -54,8 +58,11 @@ export function ScreenOperationGuide({
   const [selected, setSelected] = useState<string>();
   const mockup = mockups.find(({ id }) => id === mockupId) ?? mockups[0];
   const digest = useSourceDigest(mockup ? mockupSource(mockup) : undefined);
-  const pins = mockup
-    ? operationPins(mockup, digest, content.annotations ?? [], operations)
+  const annotations = content.annotations ?? [];
+  const frames = mockup
+    ? sampleFrames(mockup, digest, annotations, operations).filter(
+        (frame) => frame.operations.length,
+      )
     : [];
   const toggle = (id: string) =>
     setSelected((current) => (current === id ? undefined : id));
@@ -99,17 +106,42 @@ export function ScreenOperationGuide({
             key={mockup.id}
             projectId={projectId}
             mockup={mockup}
-            pins={pins.map(operationSamplePin)}
-            selected={selected}
-            onSelect={toggle}
+            frames={frames}
+            activeField={
+              operations.find(({ id }) => id === selected)?.event.field_id ??
+              undefined
+            }
+            activeOperation={selected}
+            onOperation={toggle}
           />
         ) : null}
         <OperationList
           projectId={projectId}
           operations={operations}
-          pinned={pins.map(({ operation }) => operation.id)}
+          pinned={frames.flatMap((frame) =>
+            frame.operations.map(({ id }) => id),
+          )}
           selected={selected}
           onSelect={toggle}
+          note={({ event }) =>
+            mockup && digest ? (
+              <SamplePositionNote
+                whole={!event.field_id}
+                position={
+                  event.field_id
+                    ? samplePosition(
+                        event.field_id,
+                        mockup,
+                        digest,
+                        annotations,
+                        mockups,
+                      )
+                    : undefined
+                }
+                onShow={({ id }) => setMockupId(id)}
+              />
+            ) : null
+          }
         />
       </div>
     </section>
@@ -142,6 +174,7 @@ export function OperationList({
   selected,
   onSelect,
   onDefinition,
+  note,
 }: {
   projectId: number;
   operations: ScreenOperation[];
@@ -151,6 +184,8 @@ export function OperationList({
   onSelect: (id: string) => void;
   /** 処理手順の定義を開く。 */
   onDefinition?: (id: string) => void;
+  /** 見本で場所を示せない理由。開いた操作だけに出す。 */
+  note?: (item: ScreenOperation) => ReactNode;
 }) {
   const ids = new Set(pinned);
   const shown = operations.filter(({ id }) => ids.has(id));
@@ -165,6 +200,7 @@ export function OperationList({
           open={selected === item.id}
           onToggle={() => onSelect(item.id)}
           onDefinition={onDefinition}
+          note={selected === item.id ? note?.(item) : undefined}
         />
       ))}
     </ol>
@@ -183,28 +219,6 @@ export function OperationList({
     </div>
   );
 }
-
-/** 見本に重ねる番号。操作にも項目にも使う。 */
-export type SamplePin = {
-  id: string;
-  /** 押したときに選ぶ操作または項目のID。 */
-  target: string;
-  number: number;
-  label: string;
-  area: LayoutAnnotation;
-};
-
-export const operationSamplePin = ({
-  id,
-  operation,
-  area,
-}: OperationPin): SamplePin => ({
-  id,
-  target: operation.id,
-  number: operation.number,
-  label: operation.event.name ?? "",
-  area,
-});
 
 function OperationNumber({
   value,
@@ -228,23 +242,55 @@ function OperationNumber({
   );
 }
 
-/** 画面の見本。幅に合わせて縮小し、番号だけは読める大きさで重ねる。 */
+// 見本は画面の配色と関係なく白地が多い。明暗のどちらでも埋もれないよう、色を固定する。
+const frameTone = {
+  // 中の文字を隠さないよう、枠は外側に描く。
+  active: "z-10 shadow-[0_0_0_3px_var(--color-blue-700),0_0_0_5px_white]",
+  idle: "border border-blue-700/50 hover:bg-blue-700/10",
+};
+const numberTone = {
+  active: "h-6 min-w-6 bg-blue-700 text-xs text-white ring-2 ring-white",
+  idle: "h-5 min-w-5 bg-white text-[11px] text-blue-800 ring-1 ring-blue-700",
+};
+/** これより小さいドラッグは、押し間違いとして位置にしない（px）。 */
+const smallestDrag = 6;
+
+/**
+ * 画面の見本。幅に合わせて縮小し、番号だけは読める大きさで重ねる。
+ * 選んだ場所は枠を太くし、そのほかを暗くして示す。
+ */
 export function SampleScreen({
   projectId,
   mockup,
-  pins,
-  selected,
-  onSelect,
+  frames,
+  activeField,
+  activeOperation,
+  onOperation,
+  onField,
+  fieldName,
+  drawing,
 }: {
   projectId: number;
   mockup: HtmlMockup;
-  pins: SamplePin[];
-  selected?: string;
-  onSelect: (id: string) => void;
+  frames: SampleFrame[];
+  /** 場所を強調する項目。操作を選んだときは、その対象の項目。 */
+  activeField?: string;
+  activeOperation?: string;
+  onOperation: (id: string) => void;
+  /** 操作のない項目の枠を押したとき。 */
+  onField?: (id: string) => void;
+  fieldName?: (id: string) => string;
+  /** 位置を決めている間だけ渡す。見本の上のドラッグを範囲として受け取る。 */
+  drawing?: {
+    label: string;
+    onArea: (area: SampleRectangle) => void;
+    onCancel: () => void;
+  };
 }) {
   const width = mockup.width ?? 1024;
   const height = mockup.height ?? 650;
   const frame = useRef<HTMLDivElement>(null);
+  const maskId = useId();
   const [available, setAvailable] = useState(0);
   const [actualSize, setActualSize] = useState(false);
   const preview = useQuery({
@@ -261,8 +307,11 @@ export function SampleScreen({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  const active = drawing
+    ? []
+    : frames.filter(({ area }) => area.field_id === activeField);
   // 一覧で選んだ操作の番号が見本の外にあれば、見本の中だけを動かして見せる。
-  const area = pins.find(({ target }) => target === selected)?.area;
+  const area = active[0]?.area;
   const pinTop = area ? area.y * height : undefined;
   const pinLeft = area ? area.x * width : undefined;
   const scale = actualSize ? 1 : available ? Math.min(1, available / width) : 0;
@@ -287,7 +336,26 @@ export function SampleScreen({
   return (
     // 説明を読む間も見本が見えるよう、ページの題名とタブ（md以上で固定）の下に留める。
     <div className="sticky top-0 z-10 min-w-0 space-y-2 self-start bg-background pb-2 md:top-22">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {drawing ? (
+          <div
+            role="status"
+            className="mr-auto min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
+          >
+            「{drawing.label}」の場所をドラッグで囲んでください
+          </div>
+        ) : null}
+        {drawing ? (
+          <Button
+            autoFocus
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={drawing.onCancel}
+          >
+            指定をやめる
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="ghost"
@@ -337,42 +405,226 @@ export function SampleScreen({
                   annotationOffset={{ x: 0, y: 0 }}
                 />
               </div>
-              {pins.map(({ id, target, number, label, area }) => {
-                const active = selected === target;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`${number} ${label}`}
-                    title={label}
-                    onClick={() => onSelect(target)}
-                    className={cn(
-                      "absolute rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-                      active
-                        ? "z-10 bg-primary/15 ring-2 ring-primary"
-                        : "ring-1 ring-primary/50 hover:bg-primary/10",
-                    )}
-                    style={{
-                      left: `${area.x * 100}%`,
-                      top: `${area.y * 100}%`,
-                      width: `${area.width * 100}%`,
-                      height: `${area.height * 100}%`,
-                    }}
-                  >
-                    <span
-                      aria-hidden
-                      className="absolute top-0 left-0 flex h-5 min-w-5 -translate-x-2/3 -translate-y-2/3 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
-                    >
-                      {number}
-                    </span>
-                  </button>
-                );
-              })}
+              {active.length ? (
+                <svg
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 size-full"
+                  viewBox="0 0 1 1"
+                  preserveAspectRatio="none"
+                >
+                  <mask id={maskId}>
+                    <rect width="1" height="1" fill="white" />
+                    {active.map(({ id, area }) => (
+                      <rect
+                        key={id}
+                        x={area.x}
+                        y={area.y}
+                        width={area.width}
+                        height={area.height}
+                        fill="black"
+                      />
+                    ))}
+                  </mask>
+                  <rect
+                    width="1"
+                    height="1"
+                    fill="black"
+                    fillOpacity="0.25"
+                    mask={`url(#${maskId})`}
+                  />
+                </svg>
+              ) : null}
+              {frames.map((item) => (
+                <SampleFrameMark
+                  key={item.id}
+                  item={item}
+                  active={active.includes(item)}
+                  activeOperation={activeOperation}
+                  name={fieldName?.(item.area.field_id)}
+                  // 番号が見本の左端・上端で切れないよう、はみ出す量を抑える。
+                  room={{
+                    x: item.area.x * width * scale,
+                    y: item.area.y * height * scale,
+                  }}
+                  onOperation={onOperation}
+                  onField={onField}
+                />
+              ))}
+              {drawing ? (
+                <SampleDrawing
+                  onArea={drawing.onArea}
+                  onCancel={drawing.onCancel}
+                />
+              ) : null}
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SampleFrameMark({
+  item: { area, operations },
+  active,
+  activeOperation,
+  name,
+  room,
+  onOperation,
+  onField,
+}: {
+  item: SampleFrame;
+  active: boolean;
+  activeOperation?: string;
+  name?: string;
+  /** 見本の左端と上端までの余白（px）。 */
+  room: { x: number; y: number };
+  onOperation: (id: string) => void;
+  onField?: (id: string) => void;
+}) {
+  const first = operations[0];
+  const overhang = active ? 20 : 14;
+  return (
+    <div
+      className={cn("absolute", active && "z-10")}
+      style={{
+        left: `${area.x * 100}%`,
+        top: `${area.y * 100}%`,
+        width: `${area.width * 100}%`,
+        height: `${area.height * 100}%`,
+      }}
+    >
+      {/* 番号があるときは番号のボタンで同じ操作ができるため、枠は読み上げない。 */}
+      <button
+        type="button"
+        aria-hidden={first ? true : undefined}
+        tabIndex={first ? -1 : undefined}
+        aria-pressed={first ? undefined : active}
+        aria-label={first ? undefined : `${name || "項目"}（操作なし）`}
+        title={first?.event.name ?? name}
+        onClick={() =>
+          first ? onOperation(first.id) : onField?.(area.field_id)
+        }
+        className={cn(
+          "absolute inset-0 rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-700",
+          frameTone[active ? "active" : "idle"],
+        )}
+      />
+      {first ? (
+        <span
+          className="absolute top-0 left-0 z-10 flex gap-0.5"
+          style={{
+            marginLeft: -Math.min(overhang, room.x),
+            marginTop: -Math.min(overhang, room.y),
+          }}
+        >
+          {operations.map(({ id, number, event }) => {
+            // 項目を選んだときは、その項目の番号をすべて強調する。
+            const current =
+              active && (!activeOperation || activeOperation === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={current}
+                aria-label={`${number} ${event.name ?? ""}`}
+                title={event.name}
+                onClick={() => onOperation(id)}
+                className={cn(
+                  "flex items-center justify-center rounded-full px-1 font-semibold tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-700",
+                  numberTone[current ? "active" : "idle"],
+                )}
+              >
+                {number}
+              </button>
+            );
+          })}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** 見本の上のドラッグを範囲に変える。離した時点で決まる。 */
+function SampleDrawing({
+  onArea,
+  onCancel,
+}: {
+  onArea: (area: SampleRectangle) => void;
+  onCancel: () => void;
+}) {
+  const start = useRef<{ x: number; y: number }>(null);
+  const [area, setArea] = useState<SampleRectangle>();
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onCancel();
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [onCancel]);
+  const point = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - box.x) / box.width,
+      y: (event.clientY - box.y) / box.height,
+    };
+  };
+  return (
+    <div
+      className="absolute inset-0 z-20 cursor-crosshair touch-none"
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        start.current = point(event);
+        setArea(undefined);
+        setSmall(false);
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (start.current)
+          setArea(sampleRectangle(start.current, point(event)));
+      }}
+      onPointerUp={(event) => {
+        if (!start.current) return;
+        const next = sampleRectangle(start.current, point(event));
+        start.current = null;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (
+          next.width * box.width >= smallestDrag &&
+          next.height * box.height >= smallestDrag
+        ) {
+          onArea(next);
+          return;
+        }
+        setArea(undefined);
+        setSmall(true);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        setArea(undefined);
+      }}
+    >
+      {area ? (
+        <div
+          className="absolute border-2 border-blue-700 bg-blue-700/20 ring-2 ring-white"
+          style={{
+            left: `${area.x * 100}%`,
+            top: `${area.y * 100}%`,
+            width: `${area.width * 100}%`,
+            height: `${area.height * 100}%`,
+          }}
+        />
+      ) : null}
+      {small ? (
+        <p
+          role="status"
+          className="absolute top-2 left-2 rounded bg-blue-700 px-2 py-1 text-xs text-white"
+        >
+          範囲が小さすぎます。角から角までドラッグしてください。
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -383,12 +635,14 @@ function OperationItem({
   open,
   onToggle,
   onDefinition,
+  note,
 }: {
   projectId: number;
   item: ScreenOperation;
   open: boolean;
   onToggle: () => void;
   onDefinition?: (id: string) => void;
+  note?: ReactNode;
 }) {
   const id = useId();
   const row = useRef<HTMLLIElement>(null);
@@ -429,6 +683,7 @@ function OperationItem({
         />
       </button>
       <div id={id} hidden={!open} className="space-y-3 px-3 pb-3 text-sm">
+        {note}
         {event.description ? (
           <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
             {event.description}

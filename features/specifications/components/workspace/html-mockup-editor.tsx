@@ -24,6 +24,7 @@ import { MockupPreviewFrame } from "./mockup-preview-frame";
 import { LayoutAnnotations, type AnnotationChange } from "./layout-annotations";
 import type {
   LayoutAnnotation,
+  ScreenEvent,
   ScreenState,
   SpecificationField,
 } from "@/lib/api/generated/model";
@@ -59,6 +60,7 @@ export function HtmlMockupEditor({
   onAnnotations,
   onField,
   focusAnnotation,
+  actions = [],
 }: {
   projectId: number;
   items: HtmlMockup[];
@@ -73,6 +75,8 @@ export function HtmlMockupEditor({
   onAnnotations?: AnnotationChange;
   onField?: (id: string) => void;
   focusAnnotation?: string;
+  /** 見本の番号を、画面設計の表示と同じ操作の番号にそろえるために使う。 */
+  actions?: ScreenEvent[];
 }) {
   const focused = focusPath?.match(/^content\/mockups\/([^/]+)\/(html|css)$/);
   const annotationTarget = annotations.find(
@@ -540,6 +544,13 @@ export function HtmlMockupEditor({
                     fields={fields}
                     onField={onField}
                     focusId={focusAnnotation}
+                    numberOf={(fieldId) =>
+                      actions
+                        .flatMap(({ field_id }, index) =>
+                          field_id === fieldId ? [index + 1] : [],
+                        )
+                        .join("・")
+                    }
                     onReview={onReview}
                     onChange={
                       !readOnly &&
