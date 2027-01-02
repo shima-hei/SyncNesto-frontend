@@ -37,7 +37,7 @@ import {
 } from "../../lib/screen-operations";
 import { specificationHref } from "../../lib/specification";
 import { designKey, previewMockup } from "../../lib/workspace";
-import { MockupPreviewFrame } from "./mockup-preview-frame";
+import { cssBlockedReason, MockupPreviewFrame } from "./mockup-preview-frame";
 import { SamplePositionNote } from "./sample-position";
 import { useSourceDigest } from "./use-source-digest";
 
@@ -371,6 +371,11 @@ export function SampleScreen({
           {actualSize ? "幅に合わせる" : "実際の大きさで見る"}
         </Button>
       </div>
+      {preview.data?.css_blocked && (
+        <p role="status" className="text-sm">
+          {cssBlockedReason}
+        </p>
+      )}
       {/* 枠線の分だけ内側の幅を測る。 */}
       <div className="rounded-md border bg-muted/30">
         <div

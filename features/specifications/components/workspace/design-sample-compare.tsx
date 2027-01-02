@@ -30,7 +30,7 @@ import {
 import type { Values } from "../../lib/specification";
 import { diffWireframes, type WireframeMarks } from "../../lib/wireframe-diff";
 import { designKey, previewMockup } from "../../lib/workspace";
-import { MockupPreviewFrame } from "./mockup-preview-frame";
+import { cssBlockedReason, MockupPreviewFrame } from "./mockup-preview-frame";
 
 const WireframePreview = dynamic(() =>
   import("./wireframe-editor").then((module) => module.WireframeEditor),
@@ -190,13 +190,16 @@ export function DesignSampleCompare({
 
 function MarkLegend({
   marks,
+  crowded = false,
   children,
 }: {
   marks: ReadonlySet<LayoutMark>;
+  /** 変更が多く、枠を付けていない。 */
+  crowded?: boolean;
   children?: ReactNode;
 }) {
   const shown = (["added", "changed", "removed", "moved"] as const).filter(
-    (mark) => marks.has(mark),
+    (mark) => !crowded && marks.has(mark),
   );
   return (
     <div className="space-y-1 text-xs" role="status">
@@ -282,15 +285,21 @@ function HtmlCompare({
           item ? previewMockup(projectId, item) : undefined,
         ),
       );
-      return left && right
-        ? markHtmlDocuments(left.document, right.document)
-        : {
-            before: left?.document ?? "",
-            after: right?.document ?? "",
-            marks: new Set<LayoutMark>(),
-            crowded: false,
-            styleOnly: false,
-          };
+      return {
+        ...(left && right
+          ? markHtmlDocuments(left.document, right.document)
+          : {
+              before: left?.document ?? "",
+              after: right?.document ?? "",
+              marks: new Set<LayoutMark>(),
+              crowded: false,
+              styleOnly: false,
+            }),
+        blocked: [
+          ...(left?.css_blocked ? ["今の実装"] : []),
+          ...(right?.css_blocked ? ["改修後"] : []),
+        ],
+      };
     },
     staleTime: Infinity,
     gcTime: 60_000,
@@ -311,16 +320,21 @@ function HtmlCompare({
         onRetry={() => void previews.refetch()}
       />
     );
-  const { marks, crowded, styleOnly } = previews.data;
+  const { marks, crowded, styleOnly, blocked } = previews.data;
   return (
     <div className="space-y-3">
-      <MarkLegend marks={marks}>
-        {styleOnly && (
+      <MarkLegend marks={marks} crowded={crowded}>
+        {blocked.length > 0 && (
+          <p className="text-sm">
+            {blocked.join("と")}の見本は、{cssBlockedReason}
+          </p>
+        )}
+        {styleOnly && !blocked.length && (
           <p>
             見た目（色・余白・配置など）の変更があります。場所を絞れないため、枠は付けていません。
           </p>
         )}
-        {crowded && <CrowdedNote />}
+        {crowded && !blocked.length && <CrowdedNote />}
       </MarkLegend>
       <CompareSides before={before} after={after} arrangement={arrangement}>
         {(side, item) => (
@@ -419,7 +433,7 @@ function WireframeCompare({
   }, [before.item, before.values, after.item, after.values]);
   return (
     <div className="space-y-3">
-      <MarkLegend marks={result?.marks ?? new Set()}>
+      <MarkLegend marks={result?.marks ?? new Set()} crowded={result?.crowded}>
         {result?.crowded && <CrowdedNote />}
         {result && !result.crowded && result.shifted > 0 && (
           <p>
