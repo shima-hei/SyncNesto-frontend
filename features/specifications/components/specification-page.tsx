@@ -146,6 +146,7 @@ import {
   DesignDetails,
   ScreenElementField,
   ScreenEventSteps,
+  triggerExample,
   designTabs,
   detailsTab,
 } from "./workspace/design-details";
@@ -1953,10 +1954,14 @@ function DesignEditor({
                                 path={`content/actions/${event.id}/name`}
                               />
                               <label className="grid gap-1">
-                                トリガー
+                                実行のきっかけ
                                 <Input
                                   value={event.trigger ?? ""}
                                   readOnly={!shownEditable}
+                                  placeholder={
+                                    shownEditable ? triggerExample : undefined
+                                  }
+                                  maxLength={200}
                                   onChange={(input) =>
                                     update({ trigger: input.target.value })
                                   }
@@ -1990,6 +1995,7 @@ function DesignEditor({
                               />
                               <ScreenEventSteps
                                 key={event.id}
+                                compact
                                 projectId={projectId}
                                 groupId={selectedGroups[0]}
                                 content={content}
@@ -2013,7 +2019,7 @@ function DesignEditor({
                                 レイアウト
                               </h2>
                               <p className="text-sm text-muted-foreground">
-                                見本の番号か、設計アウトラインから編集する項目を選べます。
+                                見本の番号か、設計アウトラインから編集する操作・項目を選べます。
                               </p>
                               <Button size="sm" variant="ghost" asChild>
                                 <Link

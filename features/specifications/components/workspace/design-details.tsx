@@ -679,6 +679,7 @@ function DesignDetailsBody({
               focusAnnotation={annotationId}
               fields={content.fields}
               states={content.states}
+              actions={content.actions}
               onField={openField}
               onAnnotations={(annotations, field) =>
                 set({
@@ -1635,6 +1636,8 @@ export function ScreenElementField({
   );
 }
 
+export const triggerExample = "例：「保存」を押したとき";
+
 export function ScreenEventSteps({
   projectId,
   groupId,
@@ -1660,6 +1663,7 @@ export function ScreenEventSteps({
   focusedStep?: string;
   focusPath?: string | null;
   revision?: number;
+  /** 名前ときっかけの欄が外側にあるとき、ここでは重ねて出さない。 */
   compact?: boolean;
 }) {
   const steps = event.steps ?? [];
@@ -1692,38 +1696,19 @@ export function ScreenEventSteps({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <strong>{event.name || "イベント"}</strong>
           <span className="text-muted-foreground">
-            {event.trigger || "トリガー未定"}
+            {event.trigger || "きっかけ未定"}
           </span>
         </div>
       )}
       {!compact && !readOnly && (
         <label className="grid gap-1 text-xs">
           実行のきっかけ
-          <select
-            className={select}
+          <Input
             value={event.trigger ?? ""}
+            placeholder={triggerExample}
+            maxLength={200}
             onChange={(e) => updateEvent({ ...event, trigger: e.target.value })}
-          >
-            <option value="">未定</option>
-            {[
-              ...new Set(
-                [
-                  "初期表示",
-                  "クリック",
-                  "入力変更",
-                  "送信",
-                  "行選択",
-                  "タブ切替",
-                  "モーダル表示",
-                  "モーダル終了",
-                  "その他",
-                  event.trigger,
-                ].filter(Boolean),
-              ),
-            ].map((trigger) => (
-              <option key={trigger}>{trigger}</option>
-            ))}
-          </select>
+          />
         </label>
       )}
       {!steps.length && (
@@ -2428,7 +2413,7 @@ function ScreenEvents({
                 {event.name || "名称未定のイベント"}
               </span>{" "}
               <span className="text-xs text-muted-foreground">
-                {event.trigger || "トリガー未定"} · {field?.name || "画面全体"}
+                {event.trigger || "きっかけ未定"} · {field?.name || "画面全体"}
                 {event.steps?.length
                   ? ` · 処理 ${event.steps.length}件`
                   : " · 処理未定義"}
@@ -2444,7 +2429,7 @@ function ScreenEvents({
                 {(
                   [
                     ["name", "イベント名"],
-                    ["trigger", "トリガー"],
+                    ["trigger", "実行のきっかけ"],
                     ["description", "処理概要"],
                   ] as const
                 ).map(([key, label]) => (
@@ -2455,6 +2440,8 @@ function ScreenEvents({
                     value={event[key]}
                     readOnly={readOnly}
                     multiline={key === "description"}
+                    placeholder={key === "trigger" ? triggerExample : undefined}
+                    maxLength={key === "trigger" ? 200 : undefined}
                     onReview={onReview}
                     onChange={(value) =>
                       changeEvent({ ...event, [key]: value })
@@ -2485,6 +2472,7 @@ function ScreenEvents({
                 )}
                 <ScreenEventSteps
                   key={`${event.id}:${focus?.[2] ?? ""}`}
+                  compact
                   projectId={projectId}
                   groupId={groupId}
                   content={content}

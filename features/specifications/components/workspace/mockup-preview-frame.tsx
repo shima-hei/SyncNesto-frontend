@@ -1,5 +1,9 @@
 export type MockupOffset = { x: number; y: number };
 
+/** CSSが外れた見本を、登録どおりの見た目と取り違えないための説明。 */
+export const cssBlockedReason =
+  "CSSに使えない書き方（「>」や@import、外部の画像など）があるため、見た目の指定をすべて外して表示しています。実際のデザインとは異なります。";
+
 export function MockupPreviewFrame({
   document,
   width = 1024,

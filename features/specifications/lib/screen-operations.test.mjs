@@ -7,10 +7,15 @@ const { outputText } = ts.transpileModule(
   readFileSync(new URL("./screen-operations.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext } },
 );
-const { mockupSource, operationPins, sampleAreas, screenOperations } =
-  await import(
-    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
-  );
+const {
+  mockupSource,
+  sampleFrames,
+  samplePosition,
+  sampleRectangle,
+  screenOperations,
+} = await import(
+  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+);
 
 const mockup = {
   id: "html",
@@ -93,10 +98,10 @@ test("きっかけが空か仮置きの操作を未完成とする", () => {
 test("番号は、位置を決めた時点と同じHTMLにだけ表示する", () => {
   const operations = screenOperations(content);
   const pins = (digest, change = {}) =>
-    operationPins(mockup, digest, [{ ...area, ...change }], operations);
+    sampleFrames(mockup, digest, [{ ...area, ...change }], operations);
   assert.deepEqual(
-    pins("same").map(({ operation }) => operation.id),
-    ["submit"],
+    pins("same").map((frame) => frame.operations.map(({ id }) => id)),
+    [["submit"]],
   );
   assert.equal(pins("changed").length, 0);
   assert.equal(pins(undefined).length, 0);
@@ -112,16 +117,49 @@ test("HTMLとCSSの境目を区別して照合する", () => {
   );
 });
 
-test("項目の番号は、操作がない項目にも付け、位置が古い領域には付けない", () => {
-  const areas = [
-    { ...area, id: "no-operation", field_id: "label" },
-    { ...area, id: "stale", source_fingerprint: "old" },
-    { ...area, id: "scrolled", scroll_y: 200 },
-    { ...area, id: "other", target_id: "another" },
-  ];
-  assert.deepEqual(
-    sampleAreas(mockup, "same", areas).map(({ id }) => id),
-    ["no-operation"],
+test("同じ項目の操作は1つの枠にまとめ、操作がない項目は番号なしの枠にする", () => {
+  const operations = screenOperations({
+    actions: [
+      ...content.actions,
+      { id: "again", name: "もう一度保存する", field_id: "save" },
+    ],
+  });
+  const frames = sampleFrames(
+    mockup,
+    "same",
+    [area, { ...area, id: "label", field_id: "label" }],
+    operations,
   );
-  assert.deepEqual(sampleAreas(mockup, undefined, areas), []);
+  assert.deepEqual(
+    frames.map((frame) => frame.operations.map(({ number }) => number)),
+    [[2, 5], []],
+  );
+});
+
+test("位置が示せない理由を、古い登録・別の見本・未登録に分ける", () => {
+  const other = { ...mockup, id: "other" };
+  const position = (annotations) =>
+    samplePosition("save", mockup, "same", annotations, [mockup, other]);
+  assert.deepEqual(position([area]), {
+    shown: [area],
+    outdated: [],
+    elsewhere: undefined,
+  });
+  const stale = { ...area, source_fingerprint: "old" };
+  const elsewhere = { ...area, target_id: "other" };
+  assert.deepEqual(position([stale, elsewhere]), {
+    shown: [],
+    outdated: [stale],
+    elsewhere: undefined,
+  });
+  assert.equal(position([elsewhere]).elsewhere, other);
+  assert.equal(position([{ ...area, field_id: "label" }]).elsewhere, undefined);
+});
+
+test("逆向きや見本の外へのドラッグも、見本の内側の範囲にする", () => {
+  const drawn = sampleRectangle({ x: 0.7, y: 0.9 }, { x: 1.4, y: 0.2 });
+  assert.equal(drawn.x, 0.7);
+  assert.equal(drawn.y, 0.2);
+  assert.ok(drawn.x + drawn.width <= 1.00000001);
+  assert.ok(Math.abs(drawn.height - 0.7) < 1e-9);
 });

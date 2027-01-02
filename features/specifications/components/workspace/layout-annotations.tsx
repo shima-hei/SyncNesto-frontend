@@ -44,6 +44,7 @@ export function LayoutAnnotations({
   knownImageIds = [],
   focusId,
   onReview,
+  numberOf,
 }: {
   targetId: string;
   targetKind: "html" | "image";
@@ -59,6 +60,8 @@ export function LayoutAnnotations({
   knownImageIds?: string[];
   focusId?: string;
   onReview?: (path: string) => void;
+  /** 項目の並び順の代わりに示す番号。番号がない項目では空文字を返す。 */
+  numberOf?: (fieldId: string) => string;
 }) {
   const digest = useSourceDigest(source);
   const [selecting, setSelecting] = useState(false);
@@ -256,6 +259,8 @@ export function LayoutAnnotations({
               const index = fields.findIndex(
                 (field) => field.id === item.field_id,
               );
+              const number =
+                numberOf?.(item.field_id) ?? String(index + 1).padStart(2, "0");
               return (
                 <div
                   className="absolute border-2 border-blue-600/70"
@@ -268,10 +273,10 @@ export function LayoutAnnotations({
                       item.id ? reviewElementId(reviewPath(item.id)) : undefined
                     }
                     className="pointer-events-auto absolute -top-2 -left-2 rounded-full bg-blue-700 px-1.5 py-0.5 text-[10px] text-white focus-visible:ring-2 focus-visible:ring-blue-600"
-                    aria-label={`項目 ${index + 1} ${fields[index]?.name ?? ""}`}
+                    aria-label={`項目 ${number} ${fields[index]?.name ?? ""}`}
                     onClick={() => onField?.(item.field_id)}
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {number || "項目"}
                   </button>
                 </div>
               );
