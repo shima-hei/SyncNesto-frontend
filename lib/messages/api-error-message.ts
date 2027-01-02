@@ -77,6 +77,9 @@ export const API_ERROR_FALLBACK_MESSAGES = {
   avatarDelete: "アイコン画像の削除に失敗しました。",
 } as const;
 
+/** 直す場所をサーバーだけが示せるため、固定文に置き換えず、そのまま表示するエラー。 */
+const DETAILED_ERROR_CODES = new Set(["SPECIFICATION_MOCKUP_CSS_INVALID"]);
+
 export const getApiErrorMessage = (
   error: unknown,
   fallbackMessage: string = API_ERROR_FALLBACK_MESSAGES.default,
@@ -86,6 +89,10 @@ export const getApiErrorMessage = (
   }
 
   if (error instanceof ApiError) {
+    if (error.code && DETAILED_ERROR_CODES.has(error.code)) {
+      return error.message;
+    }
+
     if (error.code && API_ERROR_MESSAGES[error.code]) {
       return API_ERROR_MESSAGES[error.code];
     }
