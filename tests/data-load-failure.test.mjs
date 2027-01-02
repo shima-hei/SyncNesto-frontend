@@ -5,7 +5,7 @@ import { loadTypeScript } from "./load-typescript.mjs";
 const { ApiError } = loadTypeScript(
   new URL("../lib/api/error.ts", import.meta.url),
 );
-const { dataLoadFailure } = loadTypeScript(
+const { dataLoadFailure, getApiErrorMessage } = loadTypeScript(
   new URL("../lib/messages/api-error-message.ts", import.meta.url),
 );
 const read = (status, code) =>
@@ -39,4 +39,16 @@ test("一時的な障害と通信エラーでは取得だけを再試行でき�
   assert.equal(retry.canRetry, true);
   assert.match(retry.message, /固定内容を取得できません/);
   assert.deepEqual(dataLoadFailure("固定内容", new TypeError()), retry);
+});
+
+test("見本のCSSの誤りだけは、サーバーが示した直す場所をそのまま出す", () => {
+  const message = (code) =>
+    getApiErrorMessage(
+      new ApiError({ status: 400, code, message: "「一覧」の3行目：@import" }),
+    );
+  assert.equal(
+    message("SPECIFICATION_MOCKUP_CSS_INVALID"),
+    "「一覧」の3行目：@import",
+  );
+  assert.equal(message("BAD_REQUEST"), "リクエスト内容を確認してください。");
 });
