@@ -99,7 +99,7 @@ function TaskTypeManager({
           種別を管理
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>この案件のタスク種別</DialogTitle>
           <DialogDescription>

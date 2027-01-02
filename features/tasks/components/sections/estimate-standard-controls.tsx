@@ -110,7 +110,7 @@ export function EstimateStandardControls({
           標準を変更
         </Button>
       )}
-      <label className="flex items-center gap-2 text-muted-foreground">
+      <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-muted-foreground">
         表示方式
         <select
           aria-label="表示方式"

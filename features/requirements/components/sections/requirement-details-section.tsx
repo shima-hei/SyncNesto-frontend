@@ -105,7 +105,7 @@ export function RequirementDetailsSection({
           open={Boolean(createDialog)}
           onOpenChange={(open) => !open && setCreateDialog(null)}
         >
-          <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
+          <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
             <DialogHeader>
               <DialogTitle>
                 {createDialog?.title ?? "実現内容を追加"}
@@ -131,7 +131,7 @@ export function RequirementDetailsSection({
           open={Boolean(editingTarget)}
           onOpenChange={(open) => !open && setEditingTarget(null)}
         >
-          <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
+          <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
             <DialogHeader>
               <DialogTitle>実現内容を編集</DialogTitle>
               <DialogDescription>

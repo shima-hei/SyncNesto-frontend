@@ -105,7 +105,7 @@ export function TaskDependenciesSection({
         )}
       </div>
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-h-[90vh] w-[min(92vw,900px)] overflow-y-auto sm:max-w-none">
+        <DialogContent className="max-h-[90dvh] w-[min(92vw,900px)] overflow-y-auto sm:max-w-none">
           <DialogHeader>
             <DialogTitle>依存関係追加</DialogTitle>
             <DialogDescription>

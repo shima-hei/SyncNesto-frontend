@@ -16,4 +16,6 @@ export const SmartLinkReferenceKind = {
   document: "document",
   project: "project",
   document_attachment: "document_attachment",
+  qa_item: "qa_item",
+  todo: "todo",
 } as const;

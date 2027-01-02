@@ -51,6 +51,8 @@ const groups = [
   { value: "specification", label: "設計" },
   { value: "test", label: "テスト" },
   { value: "document", label: "資料" },
+  { value: "qa", label: "Q&A" },
+  { value: "todo", label: "ToDo" },
   { value: "project", label: "案件" },
 ] as const;
 
@@ -74,9 +76,10 @@ type Selection = {
 function captureSelection(input: HTMLTextAreaElement): Selection {
   const { value: source, selectionStart, selectionEnd } = input;
   const link = editorLinks(source).find(({ start, end }) => {
+    // リンクの直前は「リンクの外」。既存のリンクを置き換えず、その前へ加える。
     const inside =
       selectionStart === selectionEnd
-        ? selectionStart >= start && selectionStart < end
+        ? selectionStart > start && selectionStart < end
         : selectionStart >= start && selectionEnd <= end;
     return inside;
   });

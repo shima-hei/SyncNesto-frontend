@@ -1793,7 +1793,7 @@ export function CasesSection({
           if (!open && !busy) setReviewCase(null);
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>設計変更の確認</DialogTitle>
             <DialogDescription>

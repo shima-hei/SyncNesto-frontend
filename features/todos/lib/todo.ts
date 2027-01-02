@@ -69,13 +69,6 @@ const CONTAINED_KINDS = ["requirement", "test_item", "test_case"];
 // 関連先へのリンク。名前は画面で閲覧権限を確かめて取得する。
 export function todoLinkTarget(projectId: number, link: TodoLinkRead) {
   const relation = RELATION_LABELS[link.relation_type] ?? null;
-  if (link.kind === "qa_item")
-    return {
-      kind: "qa_item" as const,
-      id: link.id,
-      relation,
-      href: `/projects/joined/${projectId}/qa/${link.id}`,
-    };
   if (CONTAINED_KINDS.includes(link.kind) && link.container_id === null)
     return null;
   const kind = link.kind as SmartLinkReference["kind"];
