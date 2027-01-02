@@ -368,7 +368,7 @@ export function HtmlMockupEditor({
               </DialogTrigger>
               {fullscreen && (
                 <DialogContent
-                  className="grid h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] rounded-none sm:max-w-none"
+                  className="grid h-dvh max-h-none max-w-none grid-rows-[auto_minmax(0,1fr)] rounded-none sm:max-w-none"
                   aria-describedby={undefined}
                 >
                   <DialogTitle className="pr-8">

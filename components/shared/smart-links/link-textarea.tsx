@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import type { BodyImageScope } from "@/lib/markdown-body-images";
 import { useMarkdownImageInsert } from "@/components/shared/forms/markdown-image-insert";
@@ -23,6 +23,12 @@ export function LinkTextarea({
   ...props
 }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
+  // 本文を選ばずに挿入した場合も、先頭ではなく本文の続きに加える。
+  useEffect(() => {
+    const field = input.current;
+    if (field && document.activeElement !== field)
+      field.setSelectionRange(field.value.length, field.value.length);
+  }, []);
   const imageInsert = useMarkdownImageInsert({
     value,
     onChange: onValueChange,

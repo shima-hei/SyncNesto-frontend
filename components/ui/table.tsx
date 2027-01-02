@@ -4,11 +4,50 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+const focusable =
+  'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * 横に溢れ、中にフォーカスできるものがない表だけを、キーボードで動かせる領域にする。
+ * 中のリンクやボタンからは矢印キーで動かせるため、Tabで止まる場所を増やさない。
+ */
+function useScrollFocus(container: React.RefObject<HTMLDivElement | null>) {
+  const [needed, setNeeded] = React.useState(false);
+  React.useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const update = () =>
+      setNeeded(
+        !element.querySelector(focusable) &&
+          element.scrollWidth > element.clientWidth + 1 &&
+          getComputedStyle(element).overflowX !== "visible",
+      );
+    const size = new ResizeObserver(update);
+    size.observe(element);
+    for (const child of element.children) size.observe(child);
+    const rows = new MutationObserver(update);
+    rows.observe(element, { childList: true, subtree: true });
+    return () => {
+      size.disconnect();
+      rows.disconnect();
+    };
+  }, [container]);
+  return needed;
+}
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const container = React.useRef<HTMLDivElement>(null);
+  const scrollFocus = useScrollFocus(container);
   return (
     <div
+      ref={container}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      {...(scrollFocus && {
+        tabIndex: 0,
+        role: "region",
+        "aria-label": `${props["aria-label"] ?? "表"}（横にスクロールできます）`,
+      })}
     >
       <table
         data-slot="table"

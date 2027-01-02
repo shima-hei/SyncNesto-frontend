@@ -189,7 +189,7 @@ export function getGanttAuxiliaryRenderer(
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
+                  className="ml-auto h-7 shrink-0 px-1.5 text-xs text-foreground"
                   aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
                   aria-expanded={unscheduledGroup === group.key}
                   aria-controls="planning-unscheduled"

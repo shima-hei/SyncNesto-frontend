@@ -71,7 +71,7 @@ export function EffortControls({
     ),
   ).sort((a, b) => userLabel(a).localeCompare(userLabel(b), "ja"));
   const search = (
-    <label className="relative min-w-40 max-w-80 flex-1">
+    <label className="relative min-w-[min(10rem,100%)] max-w-80 flex-1">
       <SearchIcon
         aria-hidden
         className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground"

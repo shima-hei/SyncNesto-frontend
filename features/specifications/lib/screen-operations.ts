@@ -81,26 +81,34 @@ export function operationPins(
   annotations: LayoutAnnotation[],
   operations: ScreenOperation[],
 ): OperationPin[] {
-  if (!digest) return [];
-  return annotations.flatMap((area) => {
-    if (
-      area.target_kind !== "html" ||
-      area.target_id !== mockup.id ||
-      area.source_fingerprint !== digest ||
-      area.viewport_width !== (mockup.width ?? 1024) ||
-      area.viewport_height !== (mockup.height ?? 650) ||
-      area.scroll_x ||
-      area.scroll_y
-    )
-      return [];
-    return operations
+  return sampleAreas(mockup, digest, annotations).flatMap((area) =>
+    operations
       .filter(({ event }) => event.field_id === area.field_id)
       .map((operation) => ({
         id: `${area.id}:${operation.id}`,
         operation,
         area,
-      }));
-  });
+      })),
+  );
+}
+
+/** 表示中のHTMLで、位置が今も正しい項目の領域。 */
+export function sampleAreas(
+  mockup: HtmlMockup,
+  digest: string | undefined,
+  annotations: LayoutAnnotation[],
+): LayoutAnnotation[] {
+  if (!digest) return [];
+  return annotations.filter(
+    (area) =>
+      area.target_kind === "html" &&
+      area.target_id === mockup.id &&
+      area.source_fingerprint === digest &&
+      area.viewport_width === (mockup.width ?? 1024) &&
+      area.viewport_height === (mockup.height ?? 650) &&
+      !area.scroll_x &&
+      !area.scroll_y,
+  );
 }
 
 export const mockupSource = (mockup: HtmlMockup) =>

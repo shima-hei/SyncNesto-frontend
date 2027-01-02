@@ -11,6 +11,7 @@ const pathKinds = {
   specifications: "specification",
   "test-designs": "test_design",
   documents: "document",
+  qa: "qa_item",
 } as const;
 
 const wholeId = (value: string | undefined) =>
@@ -122,6 +123,12 @@ export function parseSmartLink(
       ? result("test_case", cases[0].toLowerCase(), designId)
       : null;
   }
+  if (section === "todos" && parts.length === 1) {
+    const todos = url.searchParams.getAll("todo");
+    return todos.length === 1 && wholeId(todos[0])
+      ? result("todo", todos[0])
+      : null;
+  }
   if (parts.length !== 2 || !wholeId(id)) return null;
   if (section === "test-designs") {
     const items = url.searchParams.getAll("item");
@@ -167,6 +174,11 @@ export function smartLinkPath(reference: SmartLinkReference): string {
       return `${base}/test-designs/${reference.container_id}?item=${id}`;
     case "test_case":
       return `${base}/test-cases?design=${reference.container_id}&case=${id}`;
+    case "qa_item":
+      return `${base}/qa/${id}`;
+    case "todo":
+      // 担当が自分でないToDoも一覧に出る条件で開く。
+      return `${base}/todos?assignee=all&todo=${id}`;
   }
 }
 
