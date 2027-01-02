@@ -146,6 +146,7 @@ import {
   DesignDetails,
   ScreenElementField,
   ScreenEventSteps,
+  triggerExample,
   designTabs,
   detailsTab,
 } from "./workspace/design-details";
@@ -1953,10 +1954,14 @@ function DesignEditor({
                                 path={`content/actions/${event.id}/name`}
                               />
                               <label className="grid gap-1">
-                                トリガー
+                                実行のきっかけ
                                 <Input
                                   value={event.trigger ?? ""}
                                   readOnly={!shownEditable}
+                                  placeholder={
+                                    shownEditable ? triggerExample : undefined
+                                  }
+                                  maxLength={200}
                                   onChange={(input) =>
                                     update({ trigger: input.target.value })
                                   }
@@ -1990,6 +1995,7 @@ function DesignEditor({
                               />
                               <ScreenEventSteps
                                 key={event.id}
+                                compact
                                 projectId={projectId}
                                 groupId={selectedGroups[0]}
                                 content={content}
