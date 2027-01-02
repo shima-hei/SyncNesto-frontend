@@ -222,26 +222,12 @@ export function ScreenDesignWorkspace({
         </li>
       );
     });
-  const eventGroups = Map.groupBy(
-    events.filter(
-      (event) =>
-        event.id &&
-        visible(event.name || "名称未定のイベント") &&
-        (!onlyUndefined || !event.steps?.length) &&
-        (!eventTarget || (event.field_id ?? "screen") === eventTarget),
-    ),
-    (event) => {
-      const trigger = event.trigger?.trim().toLowerCase() ?? "";
-      if (["load", "onload", "initial", "初期表示"].includes(trigger))
-        return "初期表示";
-      if (
-        ["click", "submit", "change", "input", "ユーザー操作"].includes(trigger)
-      )
-        return "ユーザー操作";
-      if (["internal", "timer", "内部処理"].includes(trigger))
-        return "内部処理";
-      return "未分類";
-    },
+  const shownEvents = events.filter(
+    (event) =>
+      event.id &&
+      visible(event.name || "名称未定のイベント") &&
+      (!onlyUndefined || !event.steps?.length) &&
+      (!eventTarget || (event.field_id ?? "screen") === eventTarget),
   );
   const currentField = selection.type === "field" ? selection.id : undefined;
   const eventId = selection.type === "event" ? selection.id : undefined;
@@ -419,26 +405,19 @@ export function ScreenDesignWorkspace({
                       : [],
                   )}
                 </select>
-                {[...eventGroups].map(([name, items]) => (
-                  <details key={name} open>
-                    <summary className="cursor-pointer px-2 text-xs text-muted-foreground">
-                      {name} {items.length}件
-                    </summary>
-                    <ul>
-                      {items.map((event) => (
-                        <li key={event.id}>
-                          {row(
-                            `${mockup ? `${events.indexOf(event) + 1} ` : ""}${event.name || "名称未定のイベント"}`,
-                            { type: "event", id: event.id! },
-                            1,
-                            !event.steps?.length,
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-                {!eventGroups.size && (
+                <ul>
+                  {shownEvents.map((event) => (
+                    <li key={event.id}>
+                      {row(
+                        `${mockup ? `${events.indexOf(event) + 1} ` : ""}${event.name || "名称未定のイベント"}`,
+                        { type: "event", id: event.id! },
+                        0,
+                        !event.steps?.length,
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {!shownEvents.length && (
                   <p className="px-2 text-xs text-muted-foreground">
                     該当するイベントはありません。
                   </p>
