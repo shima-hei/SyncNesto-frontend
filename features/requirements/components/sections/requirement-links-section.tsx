@@ -179,7 +179,7 @@ export function RequirementLinksSection({
       ) : null}
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>関連成果物を追加</DialogTitle>
             <DialogDescription>
@@ -201,7 +201,7 @@ export function RequirementLinksSection({
         open={Boolean(editTarget)}
         onOpenChange={(open) => !open && setEditTarget(null)}
       >
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>関連成果物を編集</DialogTitle>
             <DialogDescription>

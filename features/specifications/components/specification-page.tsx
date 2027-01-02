@@ -1876,6 +1876,9 @@ function DesignEditor({
                       }
                       onEditLayout={startLayout}
                       onOpenSpec={() => chooseTab("spec")}
+                      onOpenEvent={(id) =>
+                        chooseTab("events", `content/actions/${id}/name`)
+                      }
                       switchScreen={
                         <ScreenNavigation
                           projectId={projectId}
@@ -2010,7 +2013,7 @@ function DesignEditor({
                                 レイアウト
                               </h2>
                               <p className="text-sm text-muted-foreground">
-                                中央のレイアウトから項目やイベントを選択できます。
+                                見本の番号か、設計アウトラインから編集する項目を選べます。
                               </p>
                               <Button size="sm" variant="ghost" asChild>
                                 <Link

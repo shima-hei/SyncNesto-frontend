@@ -6,6 +6,8 @@ import {
   FlaskConicalIcon,
   FolderKanbanIcon,
   LayoutTemplateIcon,
+  ListTodoIcon,
+  MessageCircleQuestionIcon,
   SquareCheckIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -44,5 +46,9 @@ export function smartLinkKind({
     case "document":
     case "document_attachment":
       return { icon: FileIcon, label: "資料" };
+    case "qa_item":
+      return { icon: MessageCircleQuestionIcon, label: "Q&A" };
+    case "todo":
+      return { icon: ListTodoIcon, label: "ToDo" };
   }
 }

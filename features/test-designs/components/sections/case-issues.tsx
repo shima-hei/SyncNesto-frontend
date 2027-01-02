@@ -390,7 +390,7 @@ export function CaseIssues({
         }}
       >
         <DialogContent
-          className="max-h-[85vh] overflow-auto wrap-anywhere sm:max-w-xl"
+          className="max-h-[85dvh] overflow-auto wrap-anywhere sm:max-w-xl"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             searchButton.current?.focus();

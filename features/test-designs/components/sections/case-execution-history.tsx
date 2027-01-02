@@ -114,7 +114,7 @@ function EvidenceThumbnail({
         )}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-4xl">
+        <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{name}</DialogTitle>
             <DialogDescription>

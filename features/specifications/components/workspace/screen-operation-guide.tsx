@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type {
   HtmlMockup,
+  LayoutAnnotation,
   ScreenSpecification,
 } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
@@ -56,41 +57,15 @@ export function ScreenOperationGuide({
   const pins = mockup
     ? operationPins(mockup, digest, content.annotations ?? [], operations)
     : [];
-  const pinned = new Set(pins.map(({ operation }) => operation.id));
-  const shown = operations.filter(({ id }) => pinned.has(id));
-  const others = operations.filter(({ id }) => !pinned.has(id));
-  const incomplete = operations.filter((item) => item.incomplete).length;
   const toggle = (id: string) =>
     setSelected((current) => (current === id ? undefined : id));
-
-  const list = (items: ScreenOperation[]) => (
-    <ol className="divide-y rounded-md border">
-      {items.map((item) => (
-        <OperationItem
-          key={item.id}
-          projectId={projectId}
-          item={item}
-          open={selected === item.id}
-          onToggle={() => toggle(item.id)}
-        />
-      ))}
-    </ol>
-  );
 
   return (
     <section className="@container min-w-0 space-y-3" aria-label="操作の説明">
       <p className="text-sm text-muted-foreground">
         番号か操作の名前を選ぶと、何が起きるかを確認できます。
       </p>
-      {incomplete ? (
-        <p className="text-sm">
-          <StatusIndicator tone="warning">未完成</StatusIndicator>
-          <span className="ms-2">
-            {operations.length}件中{incomplete}
-            件は、何をしたときの動きかが書かれていません。
-          </span>
-        </p>
-      ) : null}
+      <IncompleteOperations operations={operations} />
       {mockups.length > 1 ? (
         <Tabs
           value={mockup?.id ?? ""}
@@ -120,32 +95,116 @@ export function ScreenOperationGuide({
         )}
       >
         {mockup ? (
-          <OperationScreen
+          <SampleScreen
             key={mockup.id}
             projectId={projectId}
             mockup={mockup}
-            pins={pins}
+            pins={pins.map(operationSamplePin)}
             selected={selected}
             onSelect={toggle}
           />
         ) : null}
-        <div className="min-w-0 space-y-4">
-          {shown.length ? list(shown) : null}
-          {others.length ? (
-            <div className="space-y-2">
-              {shown.length ? (
-                <h3 className="text-sm font-semibold">
-                  この見本に番号がない操作
-                </h3>
-              ) : null}
-              {list(others)}
-            </div>
-          ) : null}
-        </div>
+        <OperationList
+          projectId={projectId}
+          operations={operations}
+          pinned={pins.map(({ operation }) => operation.id)}
+          selected={selected}
+          onSelect={toggle}
+        />
       </div>
     </section>
   );
 }
+
+export function IncompleteOperations({
+  operations,
+}: {
+  operations: ScreenOperation[];
+}) {
+  const incomplete = operations.filter((item) => item.incomplete).length;
+  if (!incomplete) return null;
+  return (
+    <p className="text-sm">
+      <StatusIndicator tone="warning">未完成</StatusIndicator>
+      <span className="ms-2">
+        {operations.length}件中{incomplete}
+        件は、何をしたときの動きかが書かれていません。
+      </span>
+    </p>
+  );
+}
+
+/** 操作の説明。見本に番号がある操作を先に並べる。 */
+export function OperationList({
+  projectId,
+  operations,
+  pinned,
+  selected,
+  onSelect,
+  onDefinition,
+}: {
+  projectId: number;
+  operations: ScreenOperation[];
+  /** 表示中の見本に番号がある操作のID。 */
+  pinned: string[];
+  selected?: string;
+  onSelect: (id: string) => void;
+  /** 処理手順の定義を開く。 */
+  onDefinition?: (id: string) => void;
+}) {
+  const ids = new Set(pinned);
+  const shown = operations.filter(({ id }) => ids.has(id));
+  const others = operations.filter(({ id }) => !ids.has(id));
+  const list = (items: ScreenOperation[]) => (
+    <ol className="divide-y rounded-md border">
+      {items.map((item) => (
+        <OperationItem
+          key={item.id}
+          projectId={projectId}
+          item={item}
+          open={selected === item.id}
+          onToggle={() => onSelect(item.id)}
+          onDefinition={onDefinition}
+        />
+      ))}
+    </ol>
+  );
+  return (
+    <div className="min-w-0 space-y-4">
+      {shown.length ? list(shown) : null}
+      {others.length ? (
+        <div className="space-y-2">
+          {shown.length ? (
+            <h3 className="text-sm font-semibold">この見本に番号がない操作</h3>
+          ) : null}
+          {list(others)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** 見本に重ねる番号。操作にも項目にも使う。 */
+export type SamplePin = {
+  id: string;
+  /** 押したときに選ぶ操作または項目のID。 */
+  target: string;
+  number: number;
+  label: string;
+  area: LayoutAnnotation;
+};
+
+export const operationSamplePin = ({
+  id,
+  operation,
+  area,
+}: OperationPin): SamplePin => ({
+  id,
+  target: operation.id,
+  number: operation.number,
+  label: operation.event.name ?? "",
+  area,
+});
 
 function OperationNumber({
   value,
@@ -170,7 +229,7 @@ function OperationNumber({
 }
 
 /** 画面の見本。幅に合わせて縮小し、番号だけは読める大きさで重ねる。 */
-function OperationScreen({
+export function SampleScreen({
   projectId,
   mockup,
   pins,
@@ -179,7 +238,7 @@ function OperationScreen({
 }: {
   projectId: number;
   mockup: HtmlMockup;
-  pins: OperationPin[];
+  pins: SamplePin[];
   selected?: string;
   onSelect: (id: string) => void;
 }) {
@@ -203,7 +262,7 @@ function OperationScreen({
     return () => observer.disconnect();
   }, []);
   // 一覧で選んだ操作の番号が見本の外にあれば、見本の中だけを動かして見せる。
-  const area = pins.find(({ operation }) => operation.id === selected)?.area;
+  const area = pins.find(({ target }) => target === selected)?.area;
   const pinTop = area ? area.y * height : undefined;
   const pinLeft = area ? area.x * width : undefined;
   const scale = actualSize ? 1 : available ? Math.min(1, available / width) : 0;
@@ -278,16 +337,16 @@ function OperationScreen({
                   annotationOffset={{ x: 0, y: 0 }}
                 />
               </div>
-              {pins.map(({ id, operation, area }) => {
-                const active = selected === operation.id;
+              {pins.map(({ id, target, number, label, area }) => {
+                const active = selected === target;
                 return (
                   <button
                     key={id}
                     type="button"
                     aria-pressed={active}
-                    aria-label={`${operation.number} ${operation.event.name ?? ""}`}
-                    title={operation.event.name}
-                    onClick={() => onSelect(operation.id)}
+                    aria-label={`${number} ${label}`}
+                    title={label}
+                    onClick={() => onSelect(target)}
                     className={cn(
                       "absolute rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
                       active
@@ -305,7 +364,7 @@ function OperationScreen({
                       aria-hidden
                       className="absolute top-0 left-0 flex h-5 min-w-5 -translate-x-2/3 -translate-y-2/3 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
                     >
-                      {operation.number}
+                      {number}
                     </span>
                   </button>
                 );
@@ -323,11 +382,13 @@ function OperationItem({
   item,
   open,
   onToggle,
+  onDefinition,
 }: {
   projectId: number;
   item: ScreenOperation;
   open: boolean;
   onToggle: () => void;
+  onDefinition?: (id: string) => void;
 }) {
   const id = useId();
   const row = useRef<HTMLLIElement>(null);
@@ -438,6 +499,17 @@ function OperationItem({
               ))}
             </ul>
           </details>
+        ) : null}
+        {onDefinition ? (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={() => onDefinition(item.id)}
+          >
+            処理手順の定義とコメントを開く
+          </Button>
         ) : null}
       </div>
     </li>

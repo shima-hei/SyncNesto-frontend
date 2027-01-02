@@ -16,4 +16,6 @@ export const FindSmartLinksSearchSmartLinksGetGroup = {
   specification: "specification",
   test: "test",
   document: "document",
+  qa: "qa",
+  todo: "todo",
 } as const;

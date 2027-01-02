@@ -1524,7 +1524,7 @@ export function ScreenElementField({
         readOnly={readOnly}
         onChange={(name) => update({ ...field, name })}
       />
-      <label className="grid gap-1">
+      <label className="grid gap-1 text-xs">
         分類
         <DefinitionSelect
           className={select}

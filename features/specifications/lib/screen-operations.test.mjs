@@ -7,9 +7,10 @@ const { outputText } = ts.transpileModule(
   readFileSync(new URL("./screen-operations.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext } },
 );
-const { mockupSource, operationPins, screenOperations } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
-);
+const { mockupSource, operationPins, sampleAreas, screenOperations } =
+  await import(
+    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+  );
 
 const mockup = {
   id: "html",
@@ -109,4 +110,18 @@ test("HTMLとCSSの境目を区別して照合する", () => {
     mockupSource({ html: "a", css: "b" }),
     mockupSource({ html: "ab", css: "" }),
   );
+});
+
+test("項目の番号は、操作がない項目にも付け、位置が古い領域には付けない", () => {
+  const areas = [
+    { ...area, id: "no-operation", field_id: "label" },
+    { ...area, id: "stale", source_fingerprint: "old" },
+    { ...area, id: "scrolled", scroll_y: 200 },
+    { ...area, id: "other", target_id: "another" },
+  ];
+  assert.deepEqual(
+    sampleAreas(mockup, "same", areas).map(({ id }) => id),
+    ["no-operation"],
+  );
+  assert.deepEqual(sampleAreas(mockup, undefined, areas), []);
 });

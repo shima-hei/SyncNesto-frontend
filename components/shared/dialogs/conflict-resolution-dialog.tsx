@@ -85,7 +85,7 @@ export function ConflictResolutionDialog<
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex max-h-[60vh] min-w-0 flex-col gap-3 overflow-y-auto">
+        <div className="flex max-h-[60dvh] min-w-0 flex-col gap-3 overflow-y-auto">
           {comparison}
           {fields.length ? (
             fields.map((field) => {

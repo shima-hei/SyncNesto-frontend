@@ -55,6 +55,8 @@ export function TableCopyButton({
           type="button"
           variant="outline"
           size="sm"
+          // 文字を拡大した狭い画面では、ラベルを折り返して画面内に収める。
+          className="h-auto min-h-8 max-w-full shrink whitespace-normal"
           aria-label={compactLabel ? label : undefined}
           disabled={count === 0}
           onClick={() => void copy()}

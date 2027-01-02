@@ -69,7 +69,7 @@ export function MilestoneDialogs({
   return (
     <>
       <Dialog open={createOpen} onOpenChange={onCreateOpenChange}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,720px)] overflow-y-auto p-6 sm:max-w-none">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(94vw,720px)] overflow-y-auto p-6 sm:max-w-none">
           <DialogHeader>
             <DialogTitle>マイルストーン登録</DialogTitle>
             <DialogDescription>
@@ -89,7 +89,7 @@ export function MilestoneDialogs({
       </Dialog>
 
       <Dialog open={listOpen} onOpenChange={onListOpenChange}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(94vw,760px)] overflow-y-auto p-6 sm:max-w-none">
           <DialogHeader>
             <DialogTitle>マイルストーン一覧</DialogTitle>
             <DialogDescription>
@@ -167,7 +167,7 @@ export function MilestoneDialogs({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,720px)] overflow-y-auto p-6 sm:max-w-none">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(94vw,720px)] overflow-y-auto p-6 sm:max-w-none">
           <DialogHeader>
             <DialogTitle>マイルストーン編集</DialogTitle>
             <DialogDescription>

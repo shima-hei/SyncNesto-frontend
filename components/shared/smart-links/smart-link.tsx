@@ -350,10 +350,16 @@ function PreviewBody({ item, href }: { item: SmartLinkRead; href: string }) {
   if (
     details?.assignee ||
     item.kind === "task" ||
-    item.kind === "requirement"
+    item.kind === "requirement" ||
+    item.kind === "qa_item" ||
+    item.kind === "todo"
   ) {
     fields.push([
-      item.kind === "test_case" ? "実行者" : "担当者",
+      item.kind === "test_case"
+        ? "実行者"
+        : item.kind === "qa_item"
+          ? "回答者"
+          : "担当者",
       <UserDisplay
         key="assignee"
         name={details?.assignee?.name}
@@ -364,6 +370,11 @@ function PreviewBody({ item, href }: { item: SmartLinkRead; href: string }) {
   if (item.kind === "task")
     fields.push([
       "終了予定日",
+      details?.due_date ? formatDate(details.due_date) : "未設定",
+    ]);
+  if (item.kind === "qa_item" || item.kind === "todo")
+    fields.push([
+      item.kind === "qa_item" ? "回答希望日" : "期限",
       details?.due_date ? formatDate(details.due_date) : "未設定",
     ]);
   if (details?.test_item_count != null)
@@ -426,7 +437,9 @@ function PreviewBody({ item, href }: { item: SmartLinkRead; href: string }) {
           ) : details.status ? (
             <StatusIndicator
               tone={
-                ["approved", "passed"].includes(details.status)
+                ["approved", "passed", "resolved", "done"].includes(
+                  details.status,
+                )
                   ? "success"
                   : details.status === "failed"
                     ? "danger"
@@ -441,6 +454,12 @@ function PreviewBody({ item, href }: { item: SmartLinkRead; href: string }) {
                 failed: "不合格",
                 not_run: "未実施",
                 blocked: "実施不可",
+                awaiting_answer: "回答待ち",
+                awaiting_confirmation: "確認待ち",
+                resolved: "解決済み",
+                withdrawn: "取り下げ",
+                open: "未完了",
+                done: "完了",
               }[details.status] ?? details.status}
             </StatusIndicator>
           ) : null}
